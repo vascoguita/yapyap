@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.3](https://github.com/vascoguita/yapyap/compare/v0.3.2...v0.3.3) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** move tar to 8.0.4 and ws to 8.23.1 ([ffa95d0](https://github.com/vascoguita/yapyap/commit/ffa95d0e86afbb0295f2f409a74ed8d3daeee37b)), closes [#776](https://github.com/vascoguita/yapyap/issues/776)
+* **deps:** move tar to 8.0.4 and ws to 8.23.1 ([#777](https://github.com/vascoguita/yapyap/issues/777)) ([5fcb684](https://github.com/vascoguita/yapyap/commit/5fcb6849310bd82b35f15abffbec06b8025c5ec7))
+* **tray:** let YapYap live in the macOS menu bar alone ([1e9d3e0](https://github.com/vascoguita/yapyap/commit/1e9d3e0085987adc9534fd6adb015e599eda5d83)), closes [#708](https://github.com/vascoguita/yapyap/issues/708)
+* **tray:** let YapYap live in the macOS menu bar alone ([#772](https://github.com/vascoguita/yapyap/issues/772)) ([a3d7536](https://github.com/vascoguita/yapyap/commit/a3d7536fde356d34fd7c76b1480a4273fe30e640))
+
 ## [0.3.2](https://github.com/vascoguita/yapyap/compare/v0.3.1...v0.3.2) (2026-11-25)
 
 
