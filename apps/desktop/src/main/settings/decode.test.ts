@@ -1,13 +1,15 @@
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { decodeSettings, defaultSettings } from './decode.ts';
+
+const MACOS = process.platform === 'darwin';
 
 const DEFAULTS = {
   schemaVersion: 1,
   general: {
     startMinimized: false,
     autostart: false,
-    closeToTray: false,
+    closeToTray: !MACOS,
     betaUpdates: false,
     doNotDisturb: false,
   },
@@ -49,7 +51,7 @@ const DEFAULTS = {
   agents: { enabled: false, port: 0 },
   shortcuts: { custom: {}, global: { toggleWindow: '' } },
   downloads: { askWhere: false, openWhenDone: false, folder: '' },
-  spelling: { enabled: false, languages: [] },
+  spelling: { enabled: MACOS, languages: [] },
 };
 
 /**
@@ -78,6 +80,28 @@ describe('defaultSettings', () => {
   it('gives every setting its default', () => {
     expect(defaultSettings()).toEqual(DEFAULTS);
   });
+
+  it.each([
+    ['darwin', false, true],
+    ['linux', true, false],
+    ['win32', true, false],
+  ])(
+    'on %s, closes to the tray: %s, and checks spelling: %s (#706)',
+    async (platform, tray, spelling) => {
+      const real = process.platform;
+      Object.defineProperty(process, 'platform', { value: platform });
+      try {
+        vi.resetModules();
+        const fresh = await import('./decode.ts');
+        const settings = fresh.defaultSettings();
+        expect(settings.general.closeToTray).toBe(tray);
+        expect(settings.spelling.enabled).toBe(spelling);
+      } finally {
+        Object.defineProperty(process, 'platform', { value: real });
+        vi.resetModules();
+      }
+    },
+  );
 });
 
 describe('decodeSettings', () => {

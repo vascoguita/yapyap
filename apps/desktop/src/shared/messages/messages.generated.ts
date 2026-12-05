@@ -286,6 +286,9 @@ export interface Messages {
     readonly guide: string;
     readonly language: string;
     readonly languageNote: string;
+    readonly spelling: string;
+    readonly spellingNote: string;
+    readonly spellingNoteMac: string;
     readonly look: string;
     readonly closing: string;
     readonly notifications: string;

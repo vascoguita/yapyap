@@ -17,10 +17,11 @@ browser. YapYap does not read, copy or upload them.
   a new one; installs from Flatpak, DEB, RPM and Arch Linux never ask.
 - **No hidden downloads.** Chromium normally fetches a spelling dictionary
   from Google whenever a window opens, which tells Google your language and
-  your IP address. YapYap stops that, so spell checking is off until you
-  turn it on under Settings → Spelling. Then, on Windows and Linux,
-  Chromium downloads the dictionary for your language from Google once;
-  macOS uses its own spell checker and downloads nothing. Words you add to
+  your IP address. YapYap stops that. On Windows and Linux, spell checking is
+  off until you pick a language in the welcome or turn it on under
+  Settings → Spelling; then Chromium downloads the dictionary for each
+  language from Google once. macOS uses its own spell checker and
+  downloads nothing, so there it is on from the start. Words you add to
   the dictionary stay in YapYap's data folder.
 - **Passwords stay encrypted.** A proxy password you ask YapYap to remember
   is encrypted with your system's keychain (Keychain on macOS, DPAPI on

@@ -874,6 +874,12 @@ body.sidebar .sharing .dot {
  * The Welcome's assistant step (ADR 0017): each way to run it is a row of a
  * card, the whole row its button, as a switch's row is in Settings.
  */
+/* Every dictionary would make the welcome long; the list scrolls instead (#706). */
+main.welcome .welcome-spelling ul.languages {
+  max-block-size: 16rem;
+  overflow-y: auto;
+}
+
 main.welcome .option {
   gap: 2px;
 }

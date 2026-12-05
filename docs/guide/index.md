@@ -245,9 +245,11 @@ YapYap reopens where you left it, at the same size, and maximized or full
 screen if it was. If that spot is on a monitor that is no longer connected,
 it opens at its default size instead.
 
-On Windows and Linux, closing the window quits YapYap, unless you turn on
-**Close to the tray** under Settings → General: then YapYap keeps running in
-the tray, and notifications keep coming. **Hide the menu bar** under
+On Windows and Linux, closing the window keeps YapYap running in the tray,
+so notifications keep coming; choose **Quit** from the tray or the menu to
+quit. Turn off **Close to the tray** under Settings → General to make
+closing the window quit YapYap. Where Linux has no tray, launching YapYap
+again brings the window back. **Hide the menu bar** under
 Settings → Appearance hides the menu until you press <kbd>Alt</kbd>.
 <kbd>Ctrl</kbd>+<kbd>,</kbd> opens Settings either way. On macOS, closing
 the window keeps YapYap running, as other Mac apps do: click its Dock icon
@@ -372,9 +374,11 @@ click one of its **Copy** buttons.
 ## Spelling
 
 Right-click in WhatsApp's message box for **Cut**, **Copy**, **Paste** and
-**Select All**; right-click selected text elsewhere to copy it. Spell
-checking is off at first, because on Windows and Linux it needs a dictionary
-downloaded from Google (see [Privacy](/privacy)). Turn it on under
+**Select All**; right-click selected text elsewhere to copy it. On macOS,
+spell checking is on from the start. On Windows and Linux it is off at
+first, because it needs a dictionary downloaded from Google (see
+[Privacy](/privacy)): the welcome at the first launch lists the languages,
+and picking one turns spell checking on. Later, turn it on under
 Settings → Spelling, or by ticking **Check Spelling** in the right-click menu,
 which opens that page. It checks your system's language, unless you pick
 others: Settings → Spelling lists every language YapYap has a dictionary

@@ -11,6 +11,12 @@ import { MODEL_SERVER } from '../../shared/model-server.ts';
  */
 export const SETTINGS_VERSION = 1;
 
+/**
+ * Some defaults differ by platform (#706). The platform never changes while
+ * YapYap runs, so the schema reads it once.
+ */
+const MACOS = process.platform === 'darwin';
+
 export const SettingsSchema = Type.Object(
   {
     schemaVersion: Type.Literal(SETTINGS_VERSION),
@@ -18,7 +24,9 @@ export const SettingsSchema = Type.Object(
       {
         startMinimized: Type.Boolean({ default: false }),
         autostart: Type.Boolean({ default: false }),
-        closeToTray: Type.Boolean({ default: false }),
+        // On by default so notifications keep coming, as in most chat apps (#706). On
+        // macOS a closed window already keeps YapYap in the Dock, and this would hide it.
+        closeToTray: Type.Boolean({ default: !MACOS }),
         betaUpdates: Type.Boolean({ default: false }),
         doNotDisturb: Type.Boolean({ default: false }),
       },
@@ -26,7 +34,9 @@ export const SettingsSchema = Type.Object(
     ),
     spelling: Type.Object(
       {
-        enabled: Type.Boolean({ default: false }),
+        // Elsewhere it downloads dictionaries from Google, so it waits for the
+        // user's consent; macOS checks spelling itself (C24 and C55 in ADR 0008).
+        enabled: Type.Boolean({ default: MACOS }),
         // Empty means the system language. Codes such as en-GB are only ever
         // used when Chromium has a dictionary of that name, so the schema
         // checks no pattern: a pattern would leave a bad code unrepairable.
