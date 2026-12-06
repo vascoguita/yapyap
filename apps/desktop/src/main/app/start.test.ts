@@ -1617,6 +1617,34 @@ describe('startApp', () => {
     });
   });
 
+  it.each([
+    ['linux', 'YapYap is still running, so notifications keep coming.'],
+    ['darwin', 'YapYap is still running in the menu bar, so notifications keep coming.'],
+  ])(
+    'says once on %s that YapYap is still running when the window closes to the tray (#706)',
+    async (platform, said) => {
+      const f = fakes();
+      f.platform = platform;
+      f.dock = { hide: vi.fn(), show: vi.fn(() => Promise.resolve()) };
+      const settings = defaultSettings();
+      f.settings.current = () => ({
+        ...settings,
+        general: { ...settings.general, closeToTray: true },
+      });
+      await startApp(f);
+      const closes = (f.window.on.mock.calls as [string, (event: object) => void][]).filter(
+        ([event]) => event === 'close',
+      );
+      for (const [, listener] of [...closes, ...closes]) {
+        listener({ preventDefault: vi.fn() });
+      }
+      expect(f.notify).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(said));
+      expect(f.hintsFile.write).toHaveBeenCalledExactlyOnceWith(
+        '{"version":1,"never":["closeToTray"]}\n',
+      );
+    },
+  );
+
   it('shows the window when the user opens YapYap, even set to start in the background', async () => {
     const f = fakes();
     const settings = defaultSettings();

@@ -8,15 +8,22 @@ import { readChecked, type TextFile } from '../support/atomic-write.ts';
 /** The features YapYap tips the user about while they are off (#706). */
 export type HintId = 'spelling' | 'blurWhenIdle';
 
+/** What `hints.json` remembers: the tips, and the notice that YapYap keeps running when closed. */
+type Remembered = HintId | 'closeToTray';
+
 const FORMAT_VERSION = 1;
 
 const HintsSchema = Type.Object(
   {
     version: Type.Literal(FORMAT_VERSION),
-    never: Type.Array(Type.Union([Type.Literal('spelling'), Type.Literal('blurWhenIdle')]), {
-      uniqueItems: true,
-      maxItems: 2,
-    }),
+    never: Type.Array(
+      Type.Union([
+        Type.Literal('spelling'),
+        Type.Literal('blurWhenIdle'),
+        Type.Literal('closeToTray'),
+      ]),
+      { uniqueItems: true, maxItems: 3 },
+    ),
   },
   { additionalProperties: false },
 );
@@ -25,8 +32,8 @@ const HintsSchema = Type.Object(
 const CHECK_MS = 5000;
 
 export interface HintsDependencies {
-  /** `hints.json`: the tips the user answered for good. */
-  readonly file: TextFile;
+  /** The tips the user answered for good. */
+  readonly answered: Answered;
   readonly settings: Pick<SettingsService, 'current' | 'update' | 'onChange'>;
   readonly platform: string;
   /** Seconds since the user last used the computer. */
@@ -38,7 +45,6 @@ export interface HintsDependencies {
   readonly openSpelling: () => void;
   /** The tip to show changed. */
   readonly onChange: () => void;
-  readonly warn: (message: string) => void;
 }
 
 export interface Hints {
@@ -71,23 +77,37 @@ function act(id: HintId, deps: HintsDependencies): void {
   }));
 }
 
-/** The tips answered for good, kept in `hints.json`; a write that fails keeps them for this run. */
-interface Answered {
-  readonly has: (id: HintId) => boolean;
-  readonly add: (id: HintId) => void;
+/** What was answered or said for good, kept in `hints.json`; a write that fails keeps it for this run. */
+export interface Answered {
+  readonly has: (id: Remembered) => boolean;
+  readonly add: (id: Remembered) => void;
 }
 
-function answeredFile(deps: Pick<HintsDependencies, 'file' | 'warn'>): Answered {
-  const never = new Set<HintId>(readChecked(deps.file, HintsSchema)?.never ?? []);
-  const add = (id: HintId): void => {
+export function answeredIn(file: TextFile, warn: (message: string) => void): Answered {
+  const never = new Set<Remembered>(readChecked(file, HintsSchema)?.never ?? []);
+  const add = (id: Remembered): void => {
     never.add(id);
     try {
-      deps.file.write(`${JSON.stringify({ version: FORMAT_VERSION, never: [...never] })}\n`);
+      file.write(`${JSON.stringify({ version: FORMAT_VERSION, never: [...never] })}\n`);
     } catch {
-      deps.warn('Could not save which tips not to show again.');
+      warn('Could not save which tips not to show again.');
     }
   };
-  return { has: (id: HintId) => never.has(id), add };
+  return { has: (id: Remembered) => never.has(id), add };
+}
+
+/**
+ * Says once, the first time the window closes to the tray, that YapYap is
+ * still running: stock GNOME has no tray, and Windows hides new tray icons,
+ * so closing looks like quitting (#706).
+ */
+export function noticeOnce(answered: Answered, notify: () => void): () => void {
+  return () => {
+    if (!answered.has('closeToTray')) {
+      answered.add('closeToTray');
+      notify();
+    }
+  };
 }
 
 /**
@@ -116,7 +136,7 @@ function watchAway(deps: HintsDependencies, returned: () => void): void {
  * `settings.json`, like `window-state.json`.
  */
 export function createHints(deps: HintsDependencies): Hints {
-  const answered = answeredFile(deps);
+  const { answered } = deps;
   const later = new Set<HintId>();
   let returned = false;
   const open = (id: HintId): boolean =>

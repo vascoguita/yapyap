@@ -340,8 +340,11 @@ export async function launchApp(
   if (!firstRun) {
     await seedSettings(profile, {}, 'wx').catch(() => undefined);
   }
-  // YapYap's tips would join the bar in tests about other things; a test about them writes its own (#706).
-  await seedHints(profile, ['spelling', 'blurWhenIdle'], 'wx').catch(() => undefined);
+  // YapYap's tips would join the bar, and its close-to-tray notice the
+  // notifications, in tests about other things; a test about them writes its own (#706).
+  await seedHints(profile, ['spelling', 'blurWhenIdle', 'closeToTray'], 'wx').catch(
+    () => undefined,
+  );
   const started = Date.now();
   const app = await electron.launch({
     args: [MAIN, `--user-data-dir=${profile}`, ...args],

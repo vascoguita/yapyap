@@ -923,5 +923,7 @@ export interface Messages {
     readonly downloaded: (params: { readonly name: string | number }) => string;
     readonly downloadFailed: (params: { readonly name: string | number }) => string;
     readonly saved: (params: { readonly name: string | number }) => string;
+    readonly closedToTray: string;
+    readonly closedToMenuBar: string;
   };
 }

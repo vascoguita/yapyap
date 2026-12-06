@@ -247,7 +247,8 @@ it opens at its default size instead.
 
 On Windows and Linux, closing the window keeps YapYap running in the tray,
 so notifications keep coming; choose **Quit** from the tray or the menu to
-quit. Turn off **Close to the tray** under Settings → General to make
+quit. The first time you close it, a notification says so. Turn off
+**Close to the tray** under Settings → General to make
 closing the window quit YapYap. Where Linux has no tray, launching YapYap
 again brings the window back. **Hide the menu bar** under
 Settings → Appearance hides the menu until you press <kbd>Alt</kbd>.

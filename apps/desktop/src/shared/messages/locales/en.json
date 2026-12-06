@@ -1016,6 +1016,8 @@
     "newRelease": "YapYap {{version}} is available. Click to open its download page.",
     "downloaded": "Downloaded {{name}} to your Downloads folder.",
     "downloadFailed": "Could not download {{name}}.",
-    "saved": "Saved {{name}}."
+    "saved": "Saved {{name}}.",
+    "closedToTray": "YapYap is still running, so notifications keep coming. To quit, use Quit in the tray or the menu.",
+    "closedToMenuBar": "YapYap is still running in the menu bar, so notifications keep coming. To quit, use Quit there or in the menu."
   }
 }

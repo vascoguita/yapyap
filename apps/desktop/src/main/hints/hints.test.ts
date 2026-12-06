@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { defaultSettings } from '../settings/decode.ts';
 import type { Settings } from '../settings/schema.ts';
 import { IDLE_SECONDS } from '../privacy/privacy-screen.ts';
-import { createHints } from './hints.ts';
+import { answeredIn, createHints, noticeOnce } from './hints.ts';
 
 function setup({
   platform = 'linux',
@@ -30,8 +30,9 @@ function setup({
   };
   let idle = 0;
   const onScreen = vi.fn(() => true);
+  const warn = vi.fn();
   const deps = {
-    file,
+    answered: answeredIn(file, warn),
     settings: {
       current: () => settings,
       update: vi.fn((next: (current: Settings) => Settings) => {
@@ -53,7 +54,7 @@ function setup({
     }),
     openSpelling: vi.fn(),
     onChange: vi.fn(),
-    warn: vi.fn(),
+    warn,
   };
   const hints = createHints(deps);
   /** The user goes away for the idle time, then comes back. */
@@ -161,5 +162,21 @@ describe('createHints', () => {
     expect(t.deps.warn).toHaveBeenCalledExactlyOnceWith(
       'Could not save which tips not to show again.',
     );
+  });
+});
+
+describe('noticeOnce', () => {
+  it('says that YapYap is still running the first time only, even after a restart (#706)', () => {
+    const t = setup();
+    const notify = vi.fn();
+    const closed = noticeOnce(t.deps.answered, notify);
+    closed();
+    closed();
+    expect(notify).toHaveBeenCalledOnce();
+    expect(t.file.write).toHaveBeenCalledExactlyOnceWith('{"version":1,"never":["closeToTray"]}\n');
+    const next = setup({ saved: '{"version":1,"never":["closeToTray"]}' });
+    noticeOnce(next.deps.answered, notify)();
+    expect(notify).toHaveBeenCalledOnce();
+    expect(next.hints.current()).toBe('spelling');
   });
 });
