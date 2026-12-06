@@ -41,3 +41,22 @@ Repeat the review before each release that changes a trust boundary.
 | 3   | Packaged builds honour `YAPYAP_TEST_WHATSAPP_ORIGIN`.                                                   | Accepted: loopback HTTP only, logged when used, and environment variables are trusted (C2).                |
 | 4   | Subframes may navigate anywhere.                                                                        | Accepted: WhatsApp plays link previews in third-party iframes; the sandbox and its CSP confine them (C14). |
 | 5   | With `composer:insert-draft`, an extension may replace the user's draft, not only add to it.            | Gone: YapYap has no extensions (ADR 0018).                                                                 |
+
+## The MCP server and headless mode
+
+Electron's checklist does not cover a listening port, so the MCP server
+([ADR 0019](/adr/0019-mcp-server)) is reviewed on its own:
+
+- YapYap opens no port but this one, on `127.0.0.1` only, while **Let AI
+  agents connect** is on or for a whole `--headless` run
+  ([ADR 0021](/adr/0021-headless-mode)). `no-endpoint.test.ts` fails if any
+  other file opens a server.
+- Every request passes `agents/request-checks.ts` and a token before the
+  MCP SDK sees it, and each tool checks the token's accounts, scopes and
+  chats again before it touches WhatsApp.
+- Tokens are kept only as SHA-256 fingerprints in `agent-tokens.json`; the
+  names and numbers of the chats a token lists are encrypted in
+  `secrets.json`. The `agents` settings section is never exported.
+- Headless, YapYap keeps every protection above, still refuses to start
+  without Chromium's sandbox, and never turns on SwiftShader. The login QR
+  code goes only to a terminal, never to the log.

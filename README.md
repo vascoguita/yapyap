@@ -36,11 +36,17 @@ model server you choose.
 ## Install
 
 Download YapYap for Linux, Windows or macOS from the
-[releases page](https://github.com/vascoguita/yapyap/releases), or add the
-apt, dnf or pacman repository at `packages.guita.org`, as the
-[install guide](https://yapyap.guita.org/guide/install) explains, then
-[get started](https://yapyap.guita.org/guide/get-started) in six steps. Each
-release's changes are in [`CHANGELOG.md`](CHANGELOG.md).
+[releases page](https://github.com/vascoguita/yapyap/releases), or install
+it with your package manager:
+
+- **Debian, Ubuntu, Fedora and Arch Linux:** add the apt, dnf or pacman
+  repository at `packages.guita.org`.
+- **macOS:** `brew install --cask yapyap` from YapYap's Homebrew tap.
+- **Any Linux:** the Flatpak or the AppImage from a release.
+
+The [install guide](https://yapyap.guita.org/guide/install) has the commands
+for each, then [get started](https://yapyap.guita.org/guide/get-started) in
+five steps. Each release's changes are in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Status
 

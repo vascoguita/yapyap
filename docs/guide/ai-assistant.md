@@ -1,8 +1,9 @@
 # AI Assistant
 
 YapYap's AI assistant helps you write, in the message box itself. It
-suggests what to send next in the open chat, and rewrites what you type in
-the tone you choose.
+suggests what to send next in the open chat, sums up a pile of unread
+messages when you open a busy chat, and rewrites what you type in the tone
+you choose.
 
 You stay in charge of every message:
 
@@ -18,8 +19,9 @@ The AI assistant is part of YapYap. There is nothing to install.
 
 Open **Settings → AI Assistant**, or choose **AI Assistant settings** at
 the end of the menu by the message box's rewrite button, which opens
-Settings there. The first time you start YapYap, the Welcome offers the
-same choices.
+Settings there. The first time you start YapYap, the welcome asks where it
+should run: Claude or OpenAI with your own key, or a model server it finds
+on this computer. **Later** leaves it off until you choose in Settings.
 
 Until you choose a provider, the AI assistant is off, and nothing is sent
 anywhere. Under **Provider**, choose one. Only the one you choose opens and
@@ -186,9 +188,9 @@ Settings to stop them.
 ### Summaries of unread messages
 
 When you open a chat with 10 or more unread messages, such as a busy
-group (set how many under **Summarize unread messages**, with **From −
-10 + unread messages**), the AI assistant summarizes them for you, with no click, in a box
-at the top of the chat, on the right:
+group, the AI assistant summarizes them for you, with no click, in a box
+at the top of the chat, on the right. **Unread messages that start a
+summary**, in Settings, sets how many it takes, from 2 to 200:
 
 - While it is written, the box says **Writing the summary…**.
 - Its title, **Summary of 12 unread messages**, says how many it covers.
@@ -258,7 +260,8 @@ fixes it: **Set Up…**, **Paste a Key…** or **Open Settings**.
 - The AI assistant reads a chat only in the chats you chose, or in every chat
   if you chose **All chats**, to suggest what to send each time you open
   one or something new appears in it, to rewrite what you typed, and to
-  summarize unread messages when you ask. No phone number is sent.
+  summarize unread messages when you open a chat with many. No phone
+  number is sent.
 - Nothing is sent anywhere until you set up a provider.
 - **Settings → AI Assistant**, under the list of providers, says where what
   you ask about goes right now: nowhere off your computer with a model
@@ -290,5 +293,7 @@ This Computer** checks again.
 `http://` works only on this computer and your home network; use
 `https://` for anything else.
 
-**The bar does not show.** Open a chat: the bar sits above its message
-box. Check that **Show the AI assistant in chats** is on in Settings.
+**No suggestions or rewrite button.** Open a chat: the suggestions sit
+above its message box, and the rewrite button appears once you type. Check
+that **Show the AI assistant in chats** is on in Settings, and that the
+chat is one the AI assistant works in.

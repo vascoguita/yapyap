@@ -6,7 +6,9 @@ chats and the open chat, write drafts in the message box and, only if you
 allow it, send messages.
 
 It is off until you turn it on, and it is reachable only from your own
-computer: nothing on the network can connect to it.
+computer: nothing on the network can connect to it. To run it on a server
+with no display, see [Headless mode](/guide/headless), which keeps it on
+for the whole run.
 
 ## Turn it on
 
@@ -30,7 +32,8 @@ may do:
 | Limits         | Calls a minute and, for sending, messages a minute and a day. Each can be **Unlimited**                                |
 | Expires        | In 1, 7, 30 or 90 days, or never. A token that sends expires within 30 days                                            |
 
-**Read Only** and **Read and Draft** set the usual choices for you. List
+**Read Only** and **Read and Draft** set the usual choices for you. You
+can keep up to 20 tokens, and each lists up to 100 chats. List
 a chat by its name exactly as WhatsApp shows it, by its international
 number (`+44 7700 900123`), or both, then choose **Add**. **Use the Open
 Chat** fills in the name of the chat open in YapYap.

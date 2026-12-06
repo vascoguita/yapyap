@@ -22,7 +22,7 @@ the [profile folder](#files).
 | Tray icon                                 | `appearance.trayIcon`               | App icon              | `color`, `auto`, `light` or `dark`; one-color icons are templates on macOS                                                                            |
 | Compact account sidebar                   | `appearance.compactSidebar`         | Off                   | Avatars only; the sidebar shows with two or more accounts                                                                                             |
 | Hide the menu bar                         | `appearance.autoHideMenuBar`        | Off                   | Windows and Linux; <kbd>Alt</kbd> shows it                                                                                                            |
-| Interface scale                           | `appearance.zoom`                   | 100%                  | 50% to 200% in Settings; the View menu goes in 5% steps up to 300%                                                                                    |
+| Interface scale                           | `appearance.zoom`                   | 100%                  | A factor from `0.5` to `3`; Settings offers 50% to 200%, and the View menu goes in 5% steps up to 300%                                                |
 | Show the AI assistant in chats            | `assistant.enabled`                 | On                    | Off hides the rewrite button and the suggestions                                                                                                      |
 | Provider                                  | `assistant.provider`                | None                  | `none`, `anthropic`, `openai` or `server`; see [AI Assistant](/guide/ai-assistant)                                                                    |
 | Model                                     | `assistant.model`                   | Auto                  | `auto`, or a model's ID from the provider's list                                                                                                      |
@@ -51,10 +51,8 @@ the [profile folder](#files).
 | Ask where to save each file               | `downloads.askWhere`                | Off                   | Off saves to the Downloads folder; on starts the dialog in the last folder chosen                                                                     |
 | Save files to                             | `downloads.folder`                  | Your Downloads folder | Set with Change… in Settings; a folder that is gone means Downloads again                                                                             |
 | Open files when they finish downloading   | `downloads.openWhenDone`            | Off                   | PDFs, pictures, sound, video and text only; nothing that could run                                                                                    |
-
-The file also has entries for features that are not built yet. YapYap
-ignores them until those features arrive, and the settings window shows a
-setting only once YapYap acts on it.
+| Keyboard shortcuts                        | `shortcuts.custom`                  | YapYap's own keys     | Only the shortcuts you changed; see [keyboard shortcuts](#keyboard-shortcuts)                                                                         |
+| Show or hide YapYap from any app          | `shortcuts.global`                  | None                  | Keys that work while you use other apps                                                                                                               |
 
 YapYap checks `settings.json` every time it starts, and never fails to start
 because of it. An invalid value goes back to its default. A damaged file, or
@@ -112,9 +110,12 @@ protection between WhatsApp Web and your computer.
 [Troubleshooting](/guide/troubleshooting#sandbox) explains what to do if
 your system triggers this.
 
-YapYap reads no environment variables of its own. `YAPYAP_TEST_WHATSAPP_ORIGIN`
-exists only for YapYap's automated tests. It points YapYap at a local fake
-WhatsApp page and accepts only loopback `http` addresses.
+YapYap reads no environment variables of its own, beside Electron's
+`ELECTRON_OZONE_PLATFORM_HINT` on Linux. `YAPYAP_TEST_WHATSAPP_ORIGIN` and
+`YAPYAP_TEST_MODEL_PORTS` exist only for YapYap's automated tests: the
+first points YapYap at a local fake WhatsApp page, and accepts only
+loopback `http` addresses; the second lists the ports where an unpackaged
+build looks for model servers. A packaged YapYap ignores the second.
 
 ## Chat links
 

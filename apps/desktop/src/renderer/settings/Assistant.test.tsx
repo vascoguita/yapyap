@@ -108,7 +108,7 @@ describe('AssistantSection', () => {
     expect(document.querySelectorAll('.status-line')).toHaveLength(1);
     expect(
       screen.getByText(
-        'Sends the last 10 messages of the open chat, plus its instructions, to Anthropic. When rewriting, it sends only what you typed. YapYap logs none of it.',
+        'Sends the last 10 messages of the open chat, plus its instructions, to Anthropic, to suggest replies, sum up unread messages and rewrite what you type. YapYap logs none of it.',
       ),
     ).toBeTruthy();
     for (const name of ['Show the AI assistant in chats', 'Suggest replies']) {
@@ -203,7 +203,7 @@ describe('AssistantSection', () => {
     );
     expect(await screen.findByText('Paste your API key for OpenAI to start.')).toBeTruthy();
     expect(document.querySelector('.status-line')?.classList.contains('warning')).toBe(true);
-    expect(screen.getByText(/to OpenAI\. When rewriting/)).toBeTruthy();
+    expect(screen.getByText(/to OpenAI, to suggest replies/)).toBeTruthy();
   });
 
   it('saves a key, which it never shows, then tests, replaces and removes it', async () => {
@@ -291,7 +291,7 @@ describe('AssistantSection', () => {
     });
     expect(
       screen.getByText(
-        'Sends the last 10 messages of the open chat, plus its instructions, to models.example. When rewriting, it sends only what you typed. YapYap logs none of it.',
+        'Sends the last 10 messages of the open chat, plus its instructions, to models.example, to suggest replies, sum up unread messages and rewrite what you type. YapYap logs none of it.',
       ),
     ).toBeTruthy();
   });
@@ -308,7 +308,7 @@ describe('AssistantSection', () => {
 
   it('names a server on the home network as where messages go', async () => {
     setup({ ...VIEW, inUse: 'server' }, choosing('server', { 'assistant.server': HOME }));
-    expect(await screen.findByText(/to 192\.168\.1\.20:11434\. When rewriting/)).toBeTruthy();
+    expect(await screen.findByText(/to 192\.168\.1\.20:11434, to suggest replies/)).toBeTruthy();
   });
 
   it('lists the chats it works in, each with Remove', async () => {

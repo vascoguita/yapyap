@@ -4,6 +4,14 @@ YapYap's own windows, such as Settings, Accounts and Downloads, aim for WCAG
 2.2 AA. WhatsApp itself runs as Meta ships it; YapYap does not change its
 page for accessibility, and its zoom setting scales it.
 
+YapYap's controls inside WhatsApp's page aim for the same: the suggested
+replies, the rewrite button and its menu, the summary box, the tips above
+the message box and the chat list's resizable edge. They are native buttons
+with names from the message catalog, reachable with Tab, and the menu and
+the edge follow the arrow keys; status lines such as "Writing
+suggestions…" are announced politely. Include them in the manual checks
+below.
+
 ## What is checked automatically
 
 - **axe** runs in the E2E suite (`e2e/accessibility.spec.ts`) on every

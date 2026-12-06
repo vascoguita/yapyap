@@ -46,7 +46,7 @@ describe('Welcome', () => {
     expect(screen.getByText(/YapYap is in English for now/)).toBeTruthy();
     expect(
       screen
-        .getByRole('link', { name: 'New to YapYap? Read the six-step guide' })
+        .getByRole('link', { name: 'New to YapYap? Read the five-step guide' })
         .getAttribute('href'),
     ).toBe('https://yapyap.guita.org/guide/get-started');
     expect(screen.getByRole('switch', { name: 'Check spelling' })).toBeTruthy();

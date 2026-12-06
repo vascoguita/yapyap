@@ -14,9 +14,9 @@ uses instead, so it depends on those namespaces.
 
 Choose one of these safe options:
 
-- **Use the Flatpak, DEB or RPM package.** The Flatpak brings its own
-  sandbox, and the DEB and RPM packages install Chromium's helper, so none of
-  them depend on user namespaces. See [Install](./install.md).
+- **Use the Flatpak, or the DEB, RPM or Arch Linux package.** The Flatpak
+  brings its own sandbox, and the others install Chromium's helper, so none
+  of them depend on user namespaces. See [Install](./install.md).
 - **Allow the AppImage with an AppArmor profile.** Save this as
   `/etc/apparmor.d/yapyap-appimage`, changing the path to where you keep the
   AppImage, then run `sudo apparmor_parser -r /etc/apparmor.d/yapyap-appimage`:

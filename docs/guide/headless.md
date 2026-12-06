@@ -30,7 +30,7 @@ AI agents connect to http://127.0.0.1:51234/mcp
 ```
 
 Ctrl+C, `SIGTERM` or shutting the computer down quits YapYap, and with it
-the MCP server. While it runs, the server is on whatever **Settings ›
+the MCP server. While it runs, the server is on whatever **Settings →
 Agents** says, and the setting is left as it was.
 
 ## Link an account
@@ -38,7 +38,7 @@ Agents** says, and the setting is left as it was.
 An account that is not linked shows WhatsApp's QR code in the terminal:
 
 1. Start `yapyap --headless --ozone-platform=headless` in a terminal.
-2. On your phone, open WhatsApp and go to **Settings › Linked devices ›
+2. On your phone, open WhatsApp and go to **Settings → Linked devices →
    Link a device**.
 3. Scan the code in the terminal. WhatsApp changes it about every 20
    seconds, and YapYap shows each new one.
@@ -53,13 +53,24 @@ linked when YapYap later runs as a service.
 
 ## Tokens
 
-Agents and scripts need a token from **Settings › Agents** (see
+Agents and scripts need a token from **Settings → Agents** (see
 [create a token](/guide/ai-agents#create-a-token)). Tokens cannot be created
 from the terminal yet, so create the first one in a desktop session on the
 same profile.
 
 ## What it leaves out
 
-Headless, YapYap shows no tray, welcome, update notice or crash report,
-since nobody could answer them. Update it the way you installed it. It
-still refuses to start without Chromium's sandbox, and says why in its log.
+Headless, nobody could see or answer a window, so YapYap leaves out:
+
+- the tray, dialogs and notifications. Startup notices, such as safe mode,
+  go to the terminal instead.
+- the welcome. A first run with `--headless` keeps it for the first
+  launch with a window.
+- the AI assistant's suggestions, summaries and rewrite button, which live
+  in WhatsApp's page.
+- the **Show or hide YapYap** shortcut from any app.
+- update checks and the review of a crash report, which wait for a launch
+  with a window. Update YapYap the way you installed it.
+
+It still refuses to start without Chromium's sandbox, and says why in its
+log.

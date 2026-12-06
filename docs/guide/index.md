@@ -1,6 +1,6 @@
 # User guide
 
-New to YapYap? [Get started](/guide/get-started) in six short steps.
+New to YapYap? [Get started](/guide/get-started) in five short steps.
 
 YapYap wraps the official [WhatsApp Web](https://web.whatsapp.com) in a
 hardened desktop app. Link it like any other device: open YapYap, then on
@@ -26,8 +26,8 @@ follow what comes next on the
 The first time YapYap starts, a short welcome asks for the choices most
 people make at once: where the AI assistant thinks, the theme, whether
 closing the window keeps YapYap in the tray, starting at login, and how much
-notifications show. Each choice
-applies as you make it; press <kbd>Esc</kbd> or **Start Using YapYap** when
+notifications show, and on Windows and Linux the languages to check your
+spelling in. Each choice applies as you make it; press <kbd>Esc</kbd> or **Start Using YapYap** when
 you are done. Everything it asks is also in Settings.
 
 ## AI Assistant
@@ -50,7 +50,7 @@ may only read, write drafts or also send. See
 ## Settings
 
 Open **File → Settings…** (on macOS, **YapYap → Settings…**), or press
-<kbd>Ctrl</kbd>+<kbd>,</kbd> (<kbd>⌘</kbd>+<kbd>,</kbd> on macOS). Every
+<kbd>Ctrl</kbd>+<kbd>,</kbd> (<kbd>⌘</kbd><kbd>,</kbd> on macOS). Every
 setting is a native control, so the window works fully from the keyboard,
 and <kbd>Esc</kbd> closes it.
 
@@ -60,7 +60,7 @@ the moment you change them; if the settings file is ever damaged, YapYap
 starts with the last good copy and tells you.
 
 To move your settings to another computer, or keep a copy, use **Export
-Settings…** under **Backup**, then **Import Settings…** on the other side.
+Settings…** in Settings → Backup, then **Import Settings…** on the other side.
 The file holds only your preferences, never your WhatsApp login or chats.
 YapYap checks an imported file the same way it checks its own settings, and
 asks before replacing yours. It refuses a file from another version of
@@ -96,7 +96,8 @@ On Linux, YapYap runs natively on Wayland when your desktop uses it, and on
 X11 otherwise. If the window is blank, blurry or in the wrong place, try the
 other one with **Display backend** in Settings → Advanced, then restart.
 If YapYap does not start at all, run `yapyap --ozone-platform=x11` (or
-`=wayland`) once; the command line always wins over the setting. YapYap
+`=wayland`) once; the command line, and the `ELECTRON_OZONE_PLATFORM_HINT`
+environment variable some launchers set, win over the setting. YapYap
 ignores a setting whose display server is missing and uses the automatic
 choice instead.
 
@@ -197,10 +198,12 @@ cache and storage; nothing is shared between them.
   crossed-out bell instead of a count, and a moon at the bottom says Do
   Not Disturb is on.
 - Every account keeps running in the background, so its messages keep
-  arriving. The window title shows the account you see, and the unread count
-  on YapYap's icon adds up all of them.
+  arriving. The window title shows the account you see, and ends in
+  “(offline)” while your computer has no connection; the unread count on
+  YapYap's icon adds up all of them.
+- YapYap holds up to 32 accounts.
 - **Account → Manage Accounts…** renames an account, gives it a color, or
-  turns it off. Changes apply when you choose **Save**; <kbd>Esc</kbd> closes
+  turns it off by unticking **Run this account**. Changes apply when you choose **Save**; <kbd>Esc</kbd> closes
   the window, asking first if you changed something. An account that is off
   keeps its login and data but receives no messages until you turn it on
   again. At least one account keeps running.
@@ -217,6 +220,13 @@ cache and storage; nothing is shared between them.
 Each account uses one of WhatsApp's linked-device slots for its number.
 
 ## When WhatsApp misbehaves
+
+YapYap watches for WhatsApp failing to load, crashing or saying the browser
+is not supported. Then it shows a screen that says what went wrong, with
+**Try Again**, **Clear Cache and Try Again** (you stay logged in) and **Copy
+Diagnostics** for a bug report. If WhatsApp stops while you use it, YapYap
+reloads it and tells you, and it reloads a page that keeps using too much
+memory (see [Memory limit](reference.md#memory-limit)).
 
 Three fixes act on the account you see, from the lightest to the last
 resort:
@@ -235,8 +245,8 @@ resort:
 
 Only one YapYap runs at a time: starting it again brings the open window
 back. Clicking a `whatsapp://` link, or opening a `https://wa.me/` or
-`https://api.whatsapp.com/send` link with YapYap, opens that chat in WhatsApp,
-with any prefilled text. YapYap accepts only the phone number and the text
+`https://api.whatsapp.com/send` link with YapYap, opens that chat in the
+account on screen, with any prefilled text. YapYap accepts only the phone number and the text
 from these links.
 
 ## Window and quitting
@@ -269,15 +279,18 @@ YapYap's tray icon shows the window again; on macOS it sits in the menu bar
 and opens its menu. It is there whenever YapYap runs, however it started.
 On a Mac with a notch, macOS hides menu bar icons that do not fit beside
 the menus of the app in front, and YapYap's menus are wide; switch to
-another app, or turn on **Close to the menu bar**, to see the icon. The menu shows or hides the window, lists your running
-accounts to switch to, and has **Settings…** and **Quit YapYap**. Its
+another app, or turn on **Close to the menu bar**, to see the icon. The
+menu shows or hides the window, lists your running accounts to switch to,
+and has **Do Not Disturb**, **Privacy Screen**, **Settings…** and **Quit
+YapYap**; while you share your screen it starts with **Stop Sharing
+Screen**, and while AI agents can connect it offers **Stop AI Agents**. Its
 tooltip shows how many chats have unread messages across all accounts, and
 on macOS the number also appears next to the icon. Some Linux desktops have
 no tray; there, starting YapYap again always brings its window back.
 
 **Tray icon** (**Menu bar icon** on macOS) under Settings → Appearance swaps the colorful app icon for a
-one-color one that matches the other icons of your panel. **Automatic**
-picks a light or dark shade to stand out against the panel, following your
+one-color one that matches the other icons of your panel: **One color,
+light**, **One color, dark**, or **One color, automatic**, which picks a light or dark shade to stand out against the panel, following your
 color scheme (on Windows, the taskbar's own setting). On macOS every
 one-color choice becomes a menu bar template, which macOS colors itself.
 
@@ -313,6 +326,11 @@ it can also come on by itself: whenever another window is in front of
 YapYap, until you click YapYap again, or after five minutes away from your
 computer, until you are back. If you come back to chats left on screen
 while that is off, a tip above the message box offers **Blur When Away**.
+
+While YapYap is hidden or minimized, WhatsApp does not mark new messages in
+the open chat as read, so you still see them as unread when you come back.
+Turn off **Keep chats unread while YapYap is hidden** under Settings →
+Notifications & privacy if you prefer the open chat to keep reading.
 
 ## Tips
 
@@ -352,11 +370,11 @@ WhatsApp cannot change size by accident.
 
 ## Proxy
 
-By default YapYap connects the way your system is set up, proxy included,
+By default (**System**) YapYap connects the way your system is set up, proxy included,
 unless you start it with one of Chromium's proxy options (see the
 [command line](reference.md#command-line)).
-Under Settings → Network, **Proxy** can instead connect directly, or through
-a proxy you name, such as `socks5://127.0.0.1:1080` or
+Under Settings → Network, **Proxy** can be **None**, to connect directly,
+or **Custom**, to go through a proxy you name, such as `socks5://127.0.0.1:1080` or
 `http://proxy.example.org:3128`. Update checks use the same proxy. Changes apply at once, and
 connections made before them are closed. A manual proxy that has no address, or that YapYap
 cannot use, blocks every connection rather than letting WhatsApp go around
@@ -398,7 +416,10 @@ for, searchable by its own name, its English name or its code, and you can
 check up to ten at once; **Use System Language** goes back to your
 system's. With spell checking on, **Languages…** in the right-click menu
 opens the same page. On macOS the system's own spell checker picks the
-languages, under System Settings → Keyboard → Text Input. Right-click an underlined word for up to five suggestions, or **Add
+languages, under System Settings → Keyboard → Text Input. Dictionaries
+stay on your computer once downloaded: under **Dictionaries** in Settings →
+Spelling, **Show Folder** opens their folder, and **Remove Unused** deletes
+the ones no language you check needs. Right-click an underlined word for up to five suggestions, or **Add
 to Dictionary** to stop YapYap from flagging it. Unticking **Check
 Spelling** in the same menu turns it off at once.
 
@@ -430,3 +451,28 @@ keeps the list only while it runs.
 Voice notes, videos, GIFs and status videos play with sound in every YapYap
 package, including the AppImage and Flatpak, with no extra codecs to install:
 YapYap brings the ones WhatsApp needs.
+
+## Updates
+
+How YapYap updates depends on how you installed it (see
+[Install](/guide/install)):
+
+- The AppImage, the Windows installer and the macOS app, Homebrew's
+  included, check GitHub at startup and then daily, download a new
+  release in the background and verify it, then ask before installing it:
+  **Restart and Install**, or **Later** to keep working. Nothing installs
+  without your yes.
+- The Windows portable build tells you when a release is out; click the
+  notification to open its download page.
+- The apt, dnf and pacman repositories update YapYap with the rest of your
+  system. A Flatpak bundle, or a DEB or RPM installed without the
+  repository, never checks; install the next release by hand.
+
+Builds that check can also offer betas, with **Get beta updates** under
+Settings → General (see [Betas](/guide/install#betas)).
+
+## Headless mode
+
+`yapyap --headless` runs YapYap with no window, tray or dialog, for AI
+agents on a server or a computer you reach over SSH. The terminal shows the
+QR code to link each account. See [Headless mode](/guide/headless).

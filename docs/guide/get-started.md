@@ -1,6 +1,6 @@
 # Get started
 
-Six short steps from installing YapYap to using it every day. Each links to
+Five short steps from installing YapYap to using it every day. Each links to
 the full guide when you want the details.
 
 ## 1. Install YapYap
@@ -35,8 +35,9 @@ color. [More about accounts](/guide/#accounts).
 
 New messages show as your system's notifications, from every account.
 Clicking one opens the chat. The tray icon shows that something is unread;
-its menu has **Do Not Disturb**, and Settings → General can keep YapYap
-running in the tray when you close the window.
+its menu has **Do Not Disturb**. On Windows and Linux, closing the window
+keeps YapYap running in the tray, so messages keep coming; the first time,
+a notification says so. Quit from the tray or the menu.
 [More about notifications](/guide/#notifications).
 
 ## 5. Write with the AI assistant
