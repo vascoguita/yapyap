@@ -184,6 +184,19 @@ export function takeGlobalShortcuts<Window extends WindowPort>(
   });
 }
 
+/**
+ * Whether the main window starts out of sight: started in the background at
+ * login, or headless, where nobody is there to see it (ADR 0021).
+ */
+export function windowStartsHidden<Window extends WindowPort>(
+  deps: StartDependencies<Window>,
+): boolean {
+  return (
+    startsHidden(deps.settings.current().general.startMinimized, deps) ||
+    headlessRequested(deps.argv)
+  );
+}
+
 /** Opens the main window where the user left it. */
 export function openMainWindow<Window extends WindowPort>(
   deps: StartDependencies<Window>,
@@ -197,7 +210,7 @@ export function openMainWindow<Window extends WindowPort>(
     settings: deps.settings,
     app: deps.app,
     warn: deps.warn,
-    hidden: startsHidden(deps.settings.current().general.startMinimized, deps),
+    hidden: windowStartsHidden(deps),
     leaveDock: dockFollowsWindow(window, {
       dock: deps.dock,
       focus: () => {

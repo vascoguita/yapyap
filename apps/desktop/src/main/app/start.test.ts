@@ -1922,6 +1922,18 @@ describe('startApp headless', () => {
     expect(f.createWindow).toHaveBeenCalledWith(expect.objectContaining({ show: false }));
   });
 
+  it('keeps a window last left maximized out of sight, and off the macOS Dock', async () => {
+    const f = { ...headless(), platform: 'darwin' as const };
+    const dock = { hide: vi.fn(), show: vi.fn(() => Promise.resolve()) };
+    f.dock = dock;
+    f.windowState.read.mockReturnValueOnce(
+      JSON.stringify({ bounds: { x: 0, y: 0, width: 900, height: 600 }, maximized: true }),
+    );
+    await startApp(f);
+    expect(f.window.maximize).not.toHaveBeenCalled();
+    expect(dock.hide).toHaveBeenCalledOnce();
+  });
+
   it('shows a logged-out account’s code in the terminal until it is linked', async () => {
     const f = headless();
     let state = { view: 'logged-out', chatOpen: false, unread: 0 };

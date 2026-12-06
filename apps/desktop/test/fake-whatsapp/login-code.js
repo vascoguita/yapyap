@@ -1,6 +1,6 @@
 // Draws a QR-shaped code as WhatsApp's logged-out screen does: dark modules
 // on a white canvas, with the three finder patterns. It encodes nothing, so
-// no phone could link with it; it only has the shape YapYap reads (ADR 0020).
+// no phone could link with it; it only has the shape YapYap reads (ADR 0021).
 const canvas = document.querySelector('[data-ref] canvas');
 const context = canvas.getContext('2d');
 const SIZE = 25;
