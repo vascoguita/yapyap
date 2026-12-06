@@ -19,7 +19,7 @@ interface Download {
 /** What the YapYap package is, as each package manager describes it. */
 export const ABOUT = {
   name: 'YapYap',
-  summary: 'Unofficial desktop client for WhatsApp Web',
+  summary: 'Unofficial WhatsApp desktop app with an AI writing assistant',
   homepage: 'https://yapyap.guita.org/',
   author: 'Vasco Guita',
   license: 'MIT',

@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>org.guita.YapYap</id>
   <name>YapYap</name>
-  <summary>Fast, private desktop client for WhatsApp Web</summary>
+  <summary>WhatsApp Web with an AI assistant</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <developer id="org.guita">
@@ -15,8 +15,15 @@
       logging out.
     </p>
     <p>
-      It has a built-in AI writing assistant, with the provider or model server you choose, that
-      only ever inserts drafts. It has no telemetry and keeps its logs local and redacted.
+      It has a built-in AI writing assistant, with the provider or model server you choose: it
+      suggests replies, rewrites your drafts and summarizes what you missed, in the chats you
+      choose, and only ever inserts drafts. It has no telemetry and keeps its logs local and
+      redacted.
+    </p>
+    <p>
+      If you allow it, AI agents on your computer can use your chats through an MCP server, each
+      only as far as the token you give it. YapYap can also run with no window or display, such as
+      on a home server, and link an account from the terminal.
     </p>
     <p>YapYap is unofficial and is not affiliated with, endorsed by, or sponsored by WhatsApp or Meta.</p>
   </description>
@@ -36,7 +43,7 @@
       <image type="source" width="1640" height="1280">https://yapyap.guita.org/screenshots/assistant.png</image>
     </screenshot>
     <screenshot>
-      <caption>Settings, one page at a time: starting up, the tray, spelling and more</caption>
+      <caption>Settings, one page at a time: here, starting up and the tray</caption>
       <image type="source" width="1640" height="1280">https://yapyap.guita.org/screenshots/settings.png</image>
     </screenshot>
     <screenshot>

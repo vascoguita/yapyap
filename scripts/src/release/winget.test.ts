@@ -80,7 +80,7 @@ describe('wingetFiles', () => {
       PackageUrl: 'https://yapyap.guita.org/',
       License: 'MIT',
       LicenseUrl: 'https://github.com/vascoguita/yapyap/blob/master/LICENSE',
-      ShortDescription: 'Unofficial desktop client for WhatsApp Web',
+      ShortDescription: 'Unofficial WhatsApp desktop app with an AI writing assistant',
       Moniker: 'yapyap',
       Tags: ['chat', 'electron', 'messaging', 'whatsapp'],
       ReleaseNotesUrl: 'https://github.com/vascoguita/yapyap/releases/tag/v10.20.30',

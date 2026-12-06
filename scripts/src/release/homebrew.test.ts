@@ -13,7 +13,7 @@ const cask = (name: string, title: string, version: string, other: string) =>
     '',
     '  url "https://github.com/vascoguita/yapyap/releases/download/v#{version}/YapYap-#{version}-mac-universal.dmg"',
     `  name "${title}"`,
-    '  desc "Unofficial desktop client for WhatsApp Web"',
+    '  desc "Unofficial WhatsApp desktop app with an AI writing assistant"',
     '  homepage "https://yapyap.guita.org/"',
     '',
     '  livecheck do',

@@ -2,7 +2,7 @@
   "name": "@yapyap/desktop",
   "version": "0.3.2",
   "private": true,
-  "description": "YapYap desktop app",
+  "description": "Unofficial WhatsApp desktop app with an AI writing assistant",
   "license": "MIT",
   "author": "Vasco Guita",
   "type": "module",

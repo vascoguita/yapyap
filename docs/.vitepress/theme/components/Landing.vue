@@ -40,6 +40,14 @@ const everyday: readonly Highlight[] = [
     text: 'Write in several languages at once, and zoom WhatsApp to exactly the size you like.',
   },
   {
+    title: 'AI agents, on your terms',
+    text: 'If you allow it, AI agents on your computer can read chats, write drafts and send, each only in the chats its token lists.',
+  },
+  {
+    title: 'Runs on a server',
+    text: 'Headless mode needs no window or display: link an account by scanning a QR code in the terminal.',
+  },
+  {
     title: 'Fixes itself',
     text: 'A stuck or blank WhatsApp gets a recovery screen and a repair that keeps you logged in.',
   },
@@ -66,12 +74,12 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
   {
     question: 'Is it safe for my account?',
     answer:
-      'You link YapYap with the QR code, like any browser. It never automates your account: every message is sent by you, and the AI only sends on your click.',
+      'You link YapYap with the QR code, like any browser. YapYap never automates your account on its own, and its AI assistant only writes drafts for you to send. Only an AI agent you allow can send, and only to the chats you pick for it.',
   },
   {
     question: 'What does YapYap send about me?',
     answer:
-      'Nothing. No telemetry, no analytics, no sign-up. The AI assistant sends only what you approve, to the provider you pick, or to no one at all with a model on your own computer.',
+      'Nothing. No telemetry, no analytics, no sign-up. The AI assistant sends only the chats you choose, to the provider you pick, or to no one at all with a model on your own computer.',
   },
   {
     question: 'How much does it cost?',
@@ -120,14 +128,16 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
         <h2>An AI co-writer in every chat.</h2>
         <p>
           Get reply ideas as messages arrive, and put one in the message box with a click. Turn a
-          rushed draft into something polished, shorter, gentler or more formal. Bring Claude,
-          OpenAI, or a model that runs on your own machine and never leaves it.
+          rushed draft into something polished, shorter, gentler or more formal, and catch up on a
+          busy group in a few lines. Bring Claude, OpenAI, or a model that runs on your own machine
+          and never leaves it.
         </p>
         <ul>
           <li>Built in: set it up once in Settings, no install</li>
           <li>Works with Claude, OpenAI, or your own model server, such as Ollama</li>
           <li>Works only in the chats you choose, and never sends a message for you</li>
           <li>Suggestions and rewrites right in the message box</li>
+          <li>A summary of a busy chat’s unread messages, at the top of the chat</li>
         </ul>
         <a class="more" href="/guide/ai-assistant">Meet the AI assistant</a>
       </div>

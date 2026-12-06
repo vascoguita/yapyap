@@ -15,7 +15,8 @@ const fromHere = (path: string): string => fileURLToPath(new URL(path, import.me
 
 export default defineConfig({
   title: 'YapYap',
-  description: 'A fast, private desktop client for WhatsApp Web, with an AI assistant. Unofficial.',
+  description:
+    'An unofficial WhatsApp desktop app for Linux, Windows and macOS, with an AI writing assistant, multiple accounts and no telemetry.',
   lang: 'en-US',
   cleanUrls: true,
   lastUpdated: true,
