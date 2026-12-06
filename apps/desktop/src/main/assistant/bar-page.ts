@@ -1,8 +1,13 @@
-import { assistantBarRender, type BarContent } from '../../adapter/assistant-bar.ts';
+import {
+  assistantBarRender,
+  type BarContent,
+  type HintContent,
+} from '../../adapter/assistant-bar.ts';
 import { composerToolRender, type ToolContent } from '../../adapter/composer-tool.ts';
 import { runInAdapterWorld, type AdapterPage } from '../../adapter/world.ts';
 import type { AssistantBarState, BarSummary } from '../../shared/api/assistant-bar-api.ts';
 import { en } from '../../shared/messages/en.ts';
+import type { HintId } from '../hints/hints.ts';
 import { POLISH_STYLES } from './rewrites.ts';
 
 /** Where the assistant shows and sends its state, once the main window has accounts. */
@@ -24,13 +29,45 @@ export interface InPageBarPort {
   readonly activePage: () => AdapterPage;
   /** Whether the main window is visible and focused, the only time the assistant needs putting back. */
   readonly onScreen: () => boolean;
+  /** YapYap's tip to show above the message box, if any, even with the assistant off (#706). */
+  readonly hint: () => HintId | null;
 }
 
-/** The bar's labels in the user's words, and the state as plain JSON. */
-function contentOf(state: AssistantBarState, visible: boolean): BarContent {
-  const text = en.assistant.bar;
+/** A tip in the user's words; spelling's waits for typing, where it applies (#706). */
+function hintContentOf(id: HintId | null): HintContent | null {
+  if (id === null) {
+    return null;
+  }
+  const text = en.assistant.bar.hints;
   return {
-    visible,
+    label: text.label,
+    text: text[id].text,
+    action: text[id].action,
+    later: text.later,
+    never: text.never,
+    whenTyping: id === 'spelling',
+  };
+}
+
+/** With the assistant off, the bar holds only YapYap's tip. */
+const QUIET: Pick<AssistantBarState, 'suggestions' | 'notice' | 'writing' | 'summary'> = {
+  suggestions: [],
+  notice: null,
+  writing: false,
+  summary: null,
+};
+
+/** The bar's labels in the user's words, and the state as plain JSON. */
+function contentOf(
+  assistant: AssistantBarState,
+  visible: boolean,
+  hint: HintContent | null,
+): BarContent {
+  const text = en.assistant.bar;
+  const state = visible ? assistant : { ...assistant, ...QUIET };
+  return {
+    visible: visible || hint !== null,
+    hint,
     labels: {
       label: text.label,
       suggestions: text.suggestions,
@@ -96,14 +133,19 @@ function toolContentOf(state: AssistantBarState, visible: boolean): ToolContent 
  * the page. Each is on its own, so a page that cannot take one still gets
  * the other.
  */
-const renderCode = (state: AssistantBarState, visible: boolean): string =>
-  `(() => { try { ${assistantBarRender(contentOf(state, visible))}; } catch { /* The button still shows. */ } ` +
+const renderCode = (state: AssistantBarState, visible: boolean, hint: HintContent | null): string =>
+  `(() => { try { ${assistantBarRender(contentOf(state, visible, hint))}; } catch { /* The button still shows. */ } ` +
   `try { ${composerToolRender(toolContentOf(state, visible))}; } catch { /* The bar still shows. */ } })()`;
 
 /** A page that went away, or one between loads, simply has neither until the next render. */
-async function renderIn(page: AdapterPage, state: AssistantBarState, visible: boolean) {
+async function renderIn(
+  page: AdapterPage,
+  state: AssistantBarState,
+  visible: boolean,
+  hint: HintContent | null,
+) {
   try {
-    await runInAdapterWorld(page, renderCode(state, visible));
+    await runInAdapterWorld(page, renderCode(state, visible, hint));
   } catch {
     // Nothing to do: the next render tries again, and the page's text is never logged.
   }
@@ -114,7 +156,8 @@ async function renderIn(page: AdapterPage, state: AssistantBarState, visible: bo
  * above the message box (ADR 0013). It renders the current state there
  * whenever it changes or the account on screen does, takes it out of the
  * page of an account no longer on screen, and puts it back about once a
- * second while it shows and the window is on screen.
+ * second while it shows and the window is on screen. YapYap's tip keeps it
+ * there too, even with the assistant off (#706).
  */
 export function inPageAssistantBar(
   state: () => AssistantBarState,
@@ -126,23 +169,29 @@ export function inPageAssistantBar(
   const render = (): void => {
     const page = port.activePage();
     if (last !== undefined && last !== page) {
-      void renderIn(last, state(), false);
+      void renderIn(last, state(), false, null);
     }
     last = page;
-    void renderIn(page, state(), visible);
+    void renderIn(page, state(), visible, hintContentOf(port.hint()));
   };
   const tick = (): void => {
     if (port.onScreen()) {
       render();
     }
   };
+  const publish = (): void => {
+    const shows = visible || port.hint() !== null;
+    if (shows !== (timer !== undefined)) {
+      clearInterval(timer);
+      timer = shows ? setInterval(tick, RENDER_EVERY_MS) : undefined;
+    }
+    render();
+  };
   return {
     show: (shown) => {
       visible = shown;
-      clearInterval(timer);
-      timer = shown ? setInterval(tick, RENDER_EVERY_MS) : undefined;
-      render();
+      publish();
     },
-    publish: render,
+    publish,
   };
 }

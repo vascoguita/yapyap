@@ -50,6 +50,8 @@ export const ASSISTANT_ICONS = {
   /** A chevron pointing down, to fold the suggestions away towards the message box. */
   fold: 'M6 9l6 6 6-6',
   check: 'M5 12.5l4.5 4.5L19 7.5',
+  /** A light bulb: YapYap's own tips, apart from the assistant's sparkle (#706). */
+  bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3 1.1 2.2h5c0-.9.5-1.7 1.1-2.2A6 6 0 0 0 12 3z',
   /** A cross, to dismiss. */
   close: 'M6 6l12 12M18 6L6 18',
 } as const;

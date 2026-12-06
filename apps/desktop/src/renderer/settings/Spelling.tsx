@@ -203,7 +203,7 @@ function LanguageList(props: PickerProps & { readonly query: string }): JSX.Elem
   );
 }
 
-function Picker(props: PickerProps): JSX.Element {
+export function Picker(props: PickerProps): JSX.Element {
   const [query, setQuery] = useState('');
   return (
     <>
@@ -277,8 +277,16 @@ function Dictionaries(props: {
   );
 }
 
-/** The page's languages and dictionaries, and what changes them. */
-function useSpelling(api: ChromeApi, checking: boolean) {
+/** The languages and dictionaries, and what changes them. */
+interface Spelling {
+  readonly state: SpellingLanguages | undefined;
+  readonly setState: (state: SpellingLanguages) => void;
+  readonly choose: (languages: readonly string[]) => void;
+  readonly retry: () => void;
+}
+
+/** The languages and dictionaries, shared by Settings and the welcome (#706). */
+export function useSpelling(api: ChromeApi, checking: boolean): Spelling {
   const [state, setState] = useState<SpellingLanguages>();
   // Turning spell checking on starts the downloads, so the page asks again (#741).
   useEffect(() => {

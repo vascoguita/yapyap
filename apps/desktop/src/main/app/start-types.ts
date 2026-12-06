@@ -192,6 +192,8 @@ export interface StartDependencies<Window extends WindowPort> {
   readonly ipc: WhatsAppIpc<ShareSender>;
   /** Each account's chat list width, apart from settings and `accounts.json` (#79). */
   readonly chatListWidths: ChatListWidths;
+  /** `hints.json`: the tips the user answered for good (#706). */
+  readonly hintsFile: TextFile;
   /** `process.versions.chrome`: the identity must match the bundled engine. */
   readonly chromeVersion: string;
   readonly platform: string;

@@ -6,6 +6,7 @@ import { useEscapeToClose } from '../shared/escape.ts';
 import { Field, type Change } from '../settings/Field.tsx';
 import { useSnapshot } from '../settings/Settings.tsx';
 import { AssistantStep } from './AssistantStep.tsx';
+import { SpellingStep } from './SpellingStep.tsx';
 
 /** The six-step guide on the website, which opens in the browser (#385). */
 const GET_STARTED = 'https://yapyap.guita.org/guide/get-started';
@@ -71,6 +72,7 @@ export function Welcome({ api }: { readonly api: ChromeApi }): JSX.Element | nul
         <h2>{text.language}</h2>
         <p class="hint">{text.languageNote}</p>
       </section>
+      <SpellingStep api={api} snapshot={snapshot} onChange={change} />
       {GROUPS.map((group) => (
         <Group key={group.title} group={group} snapshot={snapshot} onChange={change} />
       ))}

@@ -63,6 +63,14 @@ export interface AssistantBarState {
  */
 export const ASSISTANT_BAR_BRIDGE = 'yapyapAssistantBar';
 
+/**
+ * What the user does with a tip above the message box (#706): its button,
+ * Later (the cross: until YapYap next starts), or Don’t Show Again.
+ */
+export type HintChoice = 'act' | 'later' | 'never';
+
+export const HINT_CHOICES: readonly HintChoice[] = ['act', 'later', 'never'];
+
 /** Fixed channels, one per user action, from WhatsApp's page to the main process. */
 export const ASSISTANT_BAR_CHANNELS = {
   polish: 'whatsapp:assistant-bar-polish',
@@ -73,6 +81,7 @@ export const ASSISTANT_BAR_CHANNELS = {
   settings: 'whatsapp:assistant-bar-settings',
   summarize: 'whatsapp:assistant-bar-summarize',
   closeSummary: 'whatsapp:assistant-bar-close-summary',
+  hint: 'whatsapp:assistant-bar-hint',
 } as const;
 
 /**
@@ -96,4 +105,6 @@ export interface AssistantBarBridge {
   readonly summarize: () => void;
   /** Closes the summary. */
   readonly closeSummary: () => void;
+  /** Answers the tip above the message box (#706). */
+  readonly hint: (choice: string) => void;
 }

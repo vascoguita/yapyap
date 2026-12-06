@@ -376,6 +376,9 @@
     "guide": "New to YapYap? Read the six-step guide",
     "language": "Language",
     "languageNote": "YapYap is in English for now. More languages are on their way.",
+    "spelling": "Spelling",
+    "spellingNote": "Choose the languages you write in, and YapYap underlines misspelled words as you type.",
+    "spellingNoteMac": "YapYap underlines misspelled words as you type, in the languages macOS checks.",
     "look": "Look",
     "closing": "Starting and closing",
     "notifications": "Notifications",
@@ -592,6 +595,19 @@
       "retry": "Try Again",
       "close": "Close",
       "undo": "Undo",
+      "hints": {
+        "label": "Tip",
+        "later": "Later",
+        "never": "Don’t Show Again",
+        "spelling": {
+          "text": "Check your spelling as you type? Choose the languages you write in.",
+          "action": "Choose Languages…"
+        },
+        "blurWhenIdle": {
+          "text": "Your chats stayed on screen while you were away. Blur them next time?",
+          "action": "Blur When Away"
+        }
+      },
       "styles": {
         "polish": "Polish",
         "shorten": "Shorten",
