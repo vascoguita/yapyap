@@ -63,6 +63,8 @@ interface Said {
   readonly codes: Map<string, string>;
   /** Accounts already told to start YapYap in a terminal. */
   readonly told: Set<string>;
+  /** Accounts last seen logged out, which are told once they are linked. */
+  readonly out: Set<string>;
 }
 
 /** Shows the account's code when it is new; without a terminal, says once how to see it. */
@@ -86,12 +88,26 @@ async function showCode(account: PairingAccount, terminal: Terminal, said: Said)
   terminal.write(`${en.headless.scan({ account: account.name })}\n${renderCode(code)}`);
 }
 
+/**
+ * Says the account is linked when it moves from logged out to its chats,
+ * and forgets what was said, so an account logged out again later hears
+ * it all again.
+ */
+function linked(account: PairingAccount, terminal: Terminal, said: Said): void {
+  said.codes.delete(account.id);
+  said.told.delete(account.id);
+  if (said.out.delete(account.id)) {
+    terminal.write(`${en.headless.linked({ account: account.name })}\n`);
+  }
+}
+
 async function check(account: PairingAccount, terminal: Terminal, said: Said): Promise<void> {
   const state = parsePageState(await runInAdapterWorld(account.page, PAGE_STATE_PROBE));
   if (state?.view === 'logged-out') {
+    said.out.add(account.id);
     await showCode(account, terminal, said);
-  } else if (state?.view === 'chats' && said.codes.delete(account.id)) {
-    terminal.write(`${en.headless.linked({ account: account.name })}\n`);
+  } else if (state?.view === 'chats') {
+    linked(account, terminal, said);
   }
 }
 
@@ -101,7 +117,7 @@ async function check(account: PairingAccount, terminal: Terminal, said: Said): P
  * never to the log, and only when the output is a terminal.
  */
 export function showPairingCodes(deps: PairingDependencies): void {
-  const said: Said = { codes: new Map(), told: new Set() };
+  const said: Said = { codes: new Map(), told: new Set(), out: new Set() };
   // Electron holds a probe back until a loading page has loaded, and
   // WhatsApp loads for longer than a check, so probes would pile up.
   const asking = new Set<string>();

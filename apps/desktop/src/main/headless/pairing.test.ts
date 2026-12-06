@@ -128,6 +128,36 @@ describe('showPairingCodes', () => {
     expect(terminal.write).toHaveBeenLastCalledWith(`${en.headless.linked({ account: 'Work' })}\n`);
   });
 
+  it('without a terminal, says it is linked, and again how to link once logged out anew', async () => {
+    let state: unknown = LOGGED_OUT;
+    const { terminal, tick } = setUp(false, [{ id: 'a', name: 'Work', page: pageOf(() => state) }]);
+    await tick();
+    state = CHATS;
+    await tick();
+    await tick();
+    state = LOGGED_OUT;
+    await tick();
+    expect(terminal.write.mock.calls).toEqual([
+      [`${en.headless.notTerminal({ account: 'Work' })}\n`],
+      [`${en.headless.linked({ account: 'Work' })}\n`],
+      [`${en.headless.notTerminal({ account: 'Work' })}\n`],
+    ]);
+  });
+
+  it('shows the same code again to an account logged out anew', async () => {
+    let state: unknown = LOGGED_OUT;
+    const { terminal, tick } = setUp(true, [{ id: 'a', name: 'Work', page: pageOf(() => state) }]);
+    await tick();
+    state = CHATS;
+    await tick();
+    state = LOGGED_OUT;
+    await tick();
+    expect(terminal.write).toHaveBeenCalledTimes(3);
+    expect(terminal.write).toHaveBeenLastCalledWith(
+      `${en.headless.scan({ account: 'Work' })}\n${renderCode(CODE)}`,
+    );
+  });
+
   it('says nothing for an account that was already linked, loading or unreadable', async () => {
     const pages = [
       pageOf(() => CHATS),
