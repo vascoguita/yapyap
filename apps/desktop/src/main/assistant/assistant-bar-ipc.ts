@@ -1,4 +1,9 @@
-import { ASSISTANT_BAR_CHANNELS, BAR_BUTTON_IDS } from '../../shared/api/assistant-bar-api.ts';
+import {
+  ASSISTANT_BAR_CHANNELS,
+  BAR_BUTTON_IDS,
+  HINT_CHOICES,
+  type HintChoice,
+} from '../../shared/api/assistant-bar-api.ts';
 import { argumentsOf, noArguments, type PayloadCheck } from '../ipc/arguments.ts';
 import {
   registerWhatsAppListeners,
@@ -17,6 +22,8 @@ export interface BarIpcDependencies extends WhatsAppSenders {
   readonly activePage: () => object;
   /** Opens Settings, where the assistant is the first section. */
   readonly openSettings: () => void;
+  /** Answers YapYap's tip above the message box (#706). */
+  readonly hint: (choice: HintChoice) => void;
 }
 
 const isIndex = (index: unknown): boolean =>
@@ -25,6 +32,9 @@ const isIndex = (index: unknown): boolean =>
 const isStyle = (value: unknown): boolean => (POLISH_STYLES as readonly unknown[]).includes(value);
 
 const isButton = (id: unknown): boolean => (BAR_BUTTON_IDS as readonly unknown[]).includes(id);
+
+const isHintChoice = (choice: unknown): boolean =>
+  (HINT_CHOICES as readonly unknown[]).includes(choice);
 
 type BarActions = Pick<
   AssistantBar,
@@ -70,5 +80,6 @@ export function listenToAssistantBar(
     on(channels.settings, noArguments, deps.openSettings),
     on(channels.summarize, noArguments, bar.summarize),
     on(channels.closeSummary, noArguments, bar.closeSummary),
+    on(channels.hint, argumentsOf(isHintChoice), deps.hint),
   ]);
 }

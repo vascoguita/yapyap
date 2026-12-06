@@ -27,7 +27,7 @@ describe('openSettings', () => {
     expect(saved.general).toEqual({
       startMinimized: false,
       autostart: true,
-      closeToTray: false,
+      closeToTray: process.platform !== 'darwin',
       betaUpdates: false,
       doNotDisturb: false,
     });

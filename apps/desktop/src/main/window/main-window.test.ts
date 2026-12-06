@@ -42,6 +42,7 @@ function setup(platform = 'linux', autoHideMenuBar = false, closeToTray = false,
     warn: vi.fn(),
     hidden,
     leaveDock: vi.fn(),
+    closedToTray: vi.fn(),
   };
   const close = () => {
     const preventDefault = vi.fn();
@@ -152,6 +153,7 @@ describe('manageMainWindow', () => {
     expect(t.window.hide).toHaveBeenCalledOnce();
     expect(t.deps.store.write).toHaveBeenCalledTimes(2);
     expect(t.deps.leaveDock).not.toHaveBeenCalled();
+    expect(t.deps.closedToTray).not.toHaveBeenCalled();
   });
 
   it('closes to the menu bar alone on macOS, if the setting says so', () => {
@@ -160,6 +162,7 @@ describe('manageMainWindow', () => {
     expect(t.close()).toHaveBeenCalledOnce();
     expect(t.window.hide).toHaveBeenCalledOnce();
     expect(t.deps.leaveDock).toHaveBeenCalledOnce();
+    expect(t.deps.closedToTray).toHaveBeenCalledOnce();
     t.appListeners.get('before-quit')?.();
     expect(t.close()).not.toHaveBeenCalled();
     expect(t.deps.leaveDock).toHaveBeenCalledOnce();
@@ -170,8 +173,10 @@ describe('manageMainWindow', () => {
     manageMainWindow(t.window, { maximized: false, fullScreen: false }, t.deps);
     expect(t.close()).toHaveBeenCalledOnce();
     expect(t.window.hide).toHaveBeenCalledOnce();
+    expect(t.deps.closedToTray).toHaveBeenCalledOnce();
     t.appListeners.get('before-quit')?.();
     expect(t.close()).not.toHaveBeenCalled();
+    expect(t.deps.closedToTray).toHaveBeenCalledOnce();
   });
 
   it('follows the menu bar setting live outside macOS', () => {

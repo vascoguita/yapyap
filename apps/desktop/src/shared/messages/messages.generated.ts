@@ -286,6 +286,9 @@ export interface Messages {
     readonly guide: string;
     readonly language: string;
     readonly languageNote: string;
+    readonly spelling: string;
+    readonly spellingNote: string;
+    readonly spellingNoteMac: string;
     readonly look: string;
     readonly closing: string;
     readonly notifications: string;
@@ -504,6 +507,13 @@ export interface Messages {
       readonly retry: string;
       readonly close: string;
       readonly undo: string;
+      readonly hints: {
+        readonly label: string;
+        readonly later: string;
+        readonly never: string;
+        readonly spelling: { readonly text: string; readonly action: string };
+        readonly blurWhenIdle: { readonly text: string; readonly action: string };
+      };
       readonly styles: {
         readonly polish: string;
         readonly shorten: string;
@@ -913,5 +923,7 @@ export interface Messages {
     readonly downloaded: (params: { readonly name: string | number }) => string;
     readonly downloadFailed: (params: { readonly name: string | number }) => string;
     readonly saved: (params: { readonly name: string | number }) => string;
+    readonly closedToTray: string;
+    readonly closedToMenuBar: string;
   };
 }

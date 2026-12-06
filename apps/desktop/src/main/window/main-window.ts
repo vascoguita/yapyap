@@ -33,6 +33,8 @@ export interface MainWindowDependencies {
   readonly hidden: boolean;
   /** Takes YapYap off the macOS Dock until the window shows again (#708). */
   readonly leaveDock: () => void;
+  /** The window closed to the tray, or the macOS menu bar, leaving YapYap running (#706). */
+  readonly closedToTray: () => void;
 }
 
 /** The saved state, with bounds kept only while they land on a connected display. */
@@ -129,6 +131,7 @@ export function manageMainWindow(
     window.hide();
     if (closeToTray) {
       deps.leaveDock();
+      deps.closedToTray();
     }
   });
 }

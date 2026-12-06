@@ -8,6 +8,6 @@ These add to the repository's root `CLAUDE.md`, which applies here too.
   its body; check `out/preload/whatsapp.cjs` after changing it. It exposes
   four bridges (`bridge.ts`): notifications (show, close, click) and screen
   shares (started, ended, stop) in WhatsApp's main world, and the assistant
-  bar's six actions and the chat list divider's two (resize, reset) in the
-  adapter's isolated world only. The main process checks everything they
-  send.
+  bar's actions (YapYap's tips' answers included) and the chat list
+  divider's two (resize, reset) in the adapter's isolated world only. The
+  main process checks everything they send.

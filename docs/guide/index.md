@@ -245,9 +245,12 @@ YapYap reopens where you left it, at the same size, and maximized or full
 screen if it was. If that spot is on a monitor that is no longer connected,
 it opens at its default size instead.
 
-On Windows and Linux, closing the window quits YapYap, unless you turn on
-**Close to the tray** under Settings → General: then YapYap keeps running in
-the tray, and notifications keep coming. **Hide the menu bar** under
+On Windows and Linux, closing the window keeps YapYap running in the tray,
+so notifications keep coming; choose **Quit** from the tray or the menu to
+quit. The first time you close it, a notification says so. Turn off
+**Close to the tray** under Settings → General to make
+closing the window quit YapYap. Where Linux has no tray, launching YapYap
+again brings the window back. **Hide the menu bar** under
 Settings → Appearance hides the menu until you press <kbd>Alt</kbd>.
 <kbd>Ctrl</kbd>+<kbd>,</kbd> opens Settings either way. On macOS, closing
 the window keeps YapYap running, as other Mac apps do: click its Dock icon
@@ -308,7 +311,18 @@ Turn it on and off from the tray menu, or with **View → Privacy Screen**
 While it is on, nothing behind it can be clicked. Under Settings → Notifications & privacy
 it can also come on by itself: whenever another window is in front of
 YapYap, until you click YapYap again, or after five minutes away from your
-computer, until you are back.
+computer, until you are back. If you come back to chats left on screen
+while that is off, a tip above the message box offers **Blur When Away**.
+
+## Tips
+
+A few features are off until you choose them. YapYap mentions each once,
+in a tip above the message box, where it would help: spell checking the
+first time you type (on Windows and Linux), and blurring WhatsApp when you
+come back to chats left on screen. A tip's button turns its feature on or
+opens the place to choose it. The cross, **Later**, hides the tip until
+YapYap next starts; **Don’t Show Again** hides it for good. A tip shows even
+with the AI assistant off, and never shows for a feature that is already on.
 
 ## Chat list width
 
@@ -372,9 +386,11 @@ click one of its **Copy** buttons.
 ## Spelling
 
 Right-click in WhatsApp's message box for **Cut**, **Copy**, **Paste** and
-**Select All**; right-click selected text elsewhere to copy it. Spell
-checking is off at first, because on Windows and Linux it needs a dictionary
-downloaded from Google (see [Privacy](/privacy)). Turn it on under
+**Select All**; right-click selected text elsewhere to copy it. On macOS,
+spell checking is on from the start. On Windows and Linux it is off at
+first, because it needs a dictionary downloaded from Google (see
+[Privacy](/privacy)): the welcome at the first launch lists the languages,
+and picking one turns spell checking on. Later, turn it on under
 Settings → Spelling, or by ticking **Check Spelling** in the right-click menu,
 which opens that page. It checks your system's language, unless you pick
 others: Settings → Spelling lists every language YapYap has a dictionary

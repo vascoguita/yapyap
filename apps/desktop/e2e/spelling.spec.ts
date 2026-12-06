@@ -5,19 +5,27 @@ import { chromePage, clickMenu, showSettingsPage } from './chrome-helpers.ts';
 import { clickLastItem, lastMenu, recordMenus, shownMenus } from './menu-helpers.ts';
 
 test('offers editing on a right click in the message box, and leads to Settings › Spelling', async ({
-  app,
-  window,
+  fakeWhatsApp,
+  profile,
 }) => {
-  await recordMenus(app);
-  await window.getByTestId('composer').click({ button: 'right' });
-  await expect
-    .poll(() => lastMenu(app))
-    .toEqual(['Cut', 'Copy', 'Paste', '', 'Select All', '', 'Check Spelling']);
-  const opened = app.waitForEvent('window');
-  await clickLastItem(app);
-  const settings = await opened;
-  await settings.waitForURL('app://chrome/settings.html#spelling');
-  await expect(settings.getByRole('switch', { name: 'Check spelling' })).not.toBeChecked();
+  // Off, as Windows and Linux start, which macOS does not (#706).
+  await seedSettings(profile, { spelling: { enabled: false } });
+  const app = await launchApp(fakeWhatsApp.origin, profile);
+  try {
+    const window = await whatsAppPage(app);
+    await recordMenus(app);
+    await window.getByTestId('composer').click({ button: 'right' });
+    await expect
+      .poll(() => lastMenu(app))
+      .toEqual(['Cut', 'Copy', 'Paste', '', 'Select All', '', 'Check Spelling']);
+    const opened = app.waitForEvent('window');
+    await clickLastItem(app);
+    const settings = await opened;
+    await settings.waitForURL('app://chrome/settings.html#spelling');
+    await expect(settings.getByRole('switch', { name: 'Check spelling' })).not.toBeChecked();
+  } finally {
+    await closeApp(app);
+  }
 });
 
 // macOS selects the word under the pointer on a right click, so Copy is offered there.

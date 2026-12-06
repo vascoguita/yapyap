@@ -5,6 +5,7 @@ import type { AccountMenu, ChromeRuntime } from '../chrome/feature.ts';
 import { listenToAssistantBar } from '../assistant/assistant-bar-ipc.ts';
 import { followOpenChat } from '../assistant/auto-suggest.ts';
 import { inPageAssistantBar } from '../assistant/bar-page.ts';
+import { answeredIn, createHints, type Answered, type Hints } from '../hints/hints.ts';
 import { listenToChatList } from '../chat-list/chat-list-ipc.ts';
 import { inPageChatList, type InPageChatList } from '../chat-list/chat-list-page.ts';
 import { watchConnectivity } from '../connectivity/connectivity.ts';
@@ -559,13 +560,18 @@ type BarWiring<Window extends WindowPort> = Pick<
 function attachAssistantBar<Window extends WindowPort>(
   { deps, chrome, window, security, origin }: BarWiring<Window>,
   running: RunningAccounts<OpenedAccount>,
+  answered: Answered,
 ): void {
   const activePage = (): AccountContents => running.active().page.contents;
   chrome.attachAssistantBar((bar) => {
+    const hints = hintsFor(deps, window, chrome, answered, () => {
+      view.publish(bar.state());
+    });
     listenToAssistantBar(deps.ipc, bar, {
       origin,
       activePage,
       openSettings: chrome.openAssistantSettings,
+      hint: hints.choose,
       views: security.views,
       warn: deps.warn,
     });
@@ -582,7 +588,28 @@ function attachAssistantBar<Window extends WindowPort>(
       every: setInterval,
       focused: (callback) => window.on('focus', callback),
     });
-    return inPageAssistantBar(bar.state, { activePage, onScreen });
+    const view = inPageAssistantBar(bar.state, { activePage, onScreen, hint: hints.current });
+    return view;
+  });
+}
+
+/** YapYap's one-time tips, shown in the assistant's bar (#706). */
+function hintsFor<Window extends WindowPort>(
+  deps: StartDependencies<Window>,
+  window: Window,
+  chrome: Pick<BarWiring<Window>['chrome'], 'openSpellingSettings'>,
+  answered: Answered,
+  changed: () => void,
+): Hints {
+  return createHints({
+    answered,
+    settings: deps.settings,
+    platform: deps.platform,
+    idleSeconds: deps.idleSeconds,
+    onScreen: () => window.isVisible(),
+    every: setInterval,
+    openSpelling: chrome.openSpellingSettings,
+    onChange: changed,
   });
 }
 
@@ -695,7 +722,9 @@ async function openWindow<Window extends WindowPort>(
   origin: string,
   proxy: ProxyController,
 ): Promise<void> {
-  const window = openMainWindow(deps);
+  // The tips and the close-to-tray notice share `hints.json`, so one place writes it.
+  const answered = answeredIn(deps.hintsFile, deps.warn);
+  const window = openMainWindow(deps, answered);
   takeGlobalShortcuts(deps, window);
   const chatList = attachChatList(deps, window, security, origin);
   const running = openAccounts({
@@ -714,7 +743,7 @@ async function openWindow<Window extends WindowPort>(
     account: running.active().account.id,
     page: running.active().page.contents,
   }));
-  attachAssistantBar({ deps, chrome, window, security, origin }, running);
+  attachAssistantBar({ deps, chrome, window, security, origin }, running, answered);
   instances.attach(window, wireMainWindow(deps, window, running));
   // A failed load must not end startup: the monitor shows the recovery screen.
   await Promise.all(running.opened().map(({ page }) => page.loaded));

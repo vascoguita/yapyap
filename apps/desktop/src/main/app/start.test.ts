@@ -55,6 +55,12 @@ function fakeContents() {
   return { contents, fire };
 }
 
+/** The defaults with spell checking off, as on Windows and Linux; macOS starts with it on (#706). */
+function spellingOff(): Settings {
+  const settings = defaultSettings();
+  return { ...settings, spelling: { ...settings.spelling, enabled: false } };
+}
+
 function fakes(env: Record<string, string | undefined> = {}, argv: readonly string[] = []) {
   const web = fakeContents();
   const listeners = new Map<string, (...args: never[]) => void>();
@@ -352,6 +358,12 @@ function fakes(env: Record<string, string | undefined> = {}, argv: readonly stri
       get: vi.fn<(account: string) => number | undefined>(() => undefined),
       set: vi.fn(),
       forget: vi.fn(),
+    },
+    hintsFile: {
+      read: vi.fn((): string => {
+        throw new Error('ENOENT');
+      }),
+      write: vi.fn(),
     },
     windowState: {
       read: vi.fn((): string => {
@@ -942,6 +954,26 @@ describe('startApp', () => {
     expect(f.runtime.openSettings).not.toHaveBeenCalled();
   });
 
+  it('shows YapYap’s tip in the bar, and draws the bar again once it is answered (#706)', async () => {
+    const f = fakes();
+    f.settings.current = spellingOff;
+    await startApp(f);
+    f.runtime.assistantBarView?.show(false);
+    expect(f.web.contents.executeJavaScriptInIsolatedWorld).toHaveBeenLastCalledWith(1000, [
+      { code: expect.stringContaining('"action":"Choose Languages…"') as unknown },
+    ]);
+    const fromPage = { sender: f.web.contents, senderFrame: { url: `${WHATSAPP_ORIGIN}/` } };
+    f.ipcListeners.get('whatsapp:assistant-bar-hint')?.(fromPage, 'never');
+    await vi.waitFor(() => {
+      expect(f.hintsFile.write).toHaveBeenCalledExactlyOnceWith(
+        '{"version":1,"never":["spelling"]}\n',
+      );
+    });
+    expect(f.web.contents.executeJavaScriptInIsolatedWorld).toHaveBeenLastCalledWith(1000, [
+      { code: expect.stringContaining('"visible":false,"hint":null') as unknown },
+    ]);
+  });
+
   it('puts the assistant bar back only while the window is on screen', async () => {
     vi.useFakeTimers();
     const f = fakes();
@@ -1486,6 +1518,7 @@ describe('startApp', () => {
 
   it('keeps spell checking off, and fetches no dictionary, until the user turns it on', async () => {
     const f = fakes();
+    f.settings.current = spellingOff;
     await startApp(f);
     expect(f.accountSession.setSpellCheckerLanguages).toHaveBeenLastCalledWith([]);
     expect(f.accountSession.setSpellCheckerEnabled).toHaveBeenLastCalledWith(false);
@@ -1583,6 +1616,34 @@ describe('startApp', () => {
       expect(f.app.focus).toHaveBeenCalledExactlyOnceWith({ steal: true });
     });
   });
+
+  it.each([
+    ['linux', 'YapYap is still running, so notifications keep coming.'],
+    ['darwin', 'YapYap is still running in the menu bar, so notifications keep coming.'],
+  ])(
+    'says once on %s that YapYap is still running when the window closes to the tray (#706)',
+    async (platform, said) => {
+      const f = fakes();
+      f.platform = platform;
+      f.dock = { hide: vi.fn(), show: vi.fn(() => Promise.resolve()) };
+      const settings = defaultSettings();
+      f.settings.current = () => ({
+        ...settings,
+        general: { ...settings.general, closeToTray: true },
+      });
+      await startApp(f);
+      const closes = (f.window.on.mock.calls as [string, (event: object) => void][]).filter(
+        ([event]) => event === 'close',
+      );
+      for (const [, listener] of [...closes, ...closes]) {
+        listener({ preventDefault: vi.fn() });
+      }
+      expect(f.notify).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(said));
+      expect(f.hintsFile.write).toHaveBeenCalledExactlyOnceWith(
+        '{"version":1,"never":["closeToTray"]}\n',
+      );
+    },
+  );
 
   it('shows the window when the user opens YapYap, even set to start in the background', async () => {
     const f = fakes();

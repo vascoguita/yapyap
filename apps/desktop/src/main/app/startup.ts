@@ -19,6 +19,7 @@ import type { ChromeRuntime } from '../chrome/feature.ts';
 import type { StartDependencies, WindowPort } from './start-types.ts';
 import type { Environment } from '../support/environment.ts';
 import { startsHidden } from '../autostart/login-launch.ts';
+import { noticeOnce, type Answered } from '../hints/hints.ts';
 
 /** Starts without hardware acceleration, for when graphics problems stop YapYap from starting. */
 const SAFE_MODE_FLAG = '--safe-mode';
@@ -177,7 +178,10 @@ export function takeGlobalShortcuts<Window extends WindowPort>(
 }
 
 /** Opens the main window where the user left it. */
-export function openMainWindow<Window extends WindowPort>(deps: StartDependencies<Window>): Window {
+export function openMainWindow<Window extends WindowPort>(
+  deps: StartDependencies<Window>,
+  answered: Answered,
+): Window {
   const { state, bounds } = restoreWindowState(deps.windowState, deps.workAreas());
   const window = deps.createWindow({ ...MAIN_WINDOW, ...bounds });
   manageMainWindow(window, state, {
@@ -193,6 +197,11 @@ export function openMainWindow<Window extends WindowPort>(deps: StartDependencie
         deps.app.focus({ steal: true });
       },
       warn: deps.warn,
+    }),
+    closedToTray: noticeOnce(answered, () => {
+      deps.notify(
+        deps.platform === 'darwin' ? en.notices.closedToMenuBar : en.notices.closedToTray,
+      );
     }),
   });
   return window;

@@ -8,6 +8,7 @@ import { Welcome } from './Welcome.tsx';
 const SNAPSHOT: SettingsSnapshot = {
   values: {
     'appearance.theme': 'system',
+    'spelling.enabled': false,
     'general.autostart': false,
     'privacy.notificationSender': true,
     'privacy.notificationText': true,
@@ -28,7 +29,8 @@ function setup(get: () => Promise<SettingsSnapshot> = () => Promise.resolve(SNAP
     view: vi.fn(() => new Promise<never>(() => undefined)),
     findServers: vi.fn(() => new Promise<never>(() => undefined)),
   };
-  render(<Welcome api={fakeChromeApi({ settings, assistant })} />);
+  const spelling = { languages: vi.fn(() => new Promise<never>(() => undefined)) };
+  render(<Welcome api={fakeChromeApi({ settings, assistant, spelling })} />);
   return { settings };
 }
 
@@ -47,6 +49,7 @@ describe('Welcome', () => {
         .getByRole('link', { name: 'New to YapYap? Read the six-step guide' })
         .getAttribute('href'),
     ).toBe('https://yapyap.guita.org/guide/get-started');
+    expect(screen.getByRole('switch', { name: 'Check spelling' })).toBeTruthy();
     expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeTruthy();
     expect(screen.getByLabelText('Start at login')).toBeTruthy();
     // Close to the tray is not in the snapshot, as on macOS.

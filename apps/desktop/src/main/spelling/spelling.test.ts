@@ -41,7 +41,8 @@ const DICTIONARIES = { watch: vi.fn() };
 
 describe('followSpellingSetting', () => {
   it('lists no language while spelling is off, so no dictionary is fetched', () => {
-    const settings = fakeSettings({ spelling: { languages: ['pt-PT'] } });
+    // Off, as on Windows and Linux; macOS starts with it on (#706).
+    const settings = fakeSettings({ spelling: { enabled: false, languages: ['pt-PT'] } });
     const page = session();
     followSpellingSetting(settings, () => ['en-GB'], DICTIONARIES).guard(page);
     expect(page.setSpellCheckerLanguages).toHaveBeenCalledExactlyOnceWith([]);

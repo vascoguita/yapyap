@@ -44,6 +44,10 @@ These add to the repository's root `CLAUDE.md`, which applies here too.
   `expect(...).toPass()` or a web-first assertion, never `expect.poll`.
 - E2E tests find fake model servers through `YAPYAP_TEST_MODEL_PORTS`; a
   packaged build ignores it.
+- `launchApp` marks YapYap's tips answered and its close-to-tray notice
+  shown (`hints.json`), as it skips the welcome, so they never join the bar
+  or the notifications in tests about other things. A test
+  about tips writes its own with `seedHints` before launching (#706).
 - Packaged builds disable the Node inspector fuse, so Playwright's Electron
   launcher cannot drive them. The smoke test connects over CDP through the
   `DevToolsActivePort` file in the profile directory instead.
