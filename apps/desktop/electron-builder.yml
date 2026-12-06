@@ -41,8 +41,8 @@ linux:
   icon: build/icons
   # electron-builder derives the desktop entry's Categories and Comment from these.
   category: Network;InstantMessaging;Chat
-  synopsis: Desktop client for WhatsApp Web (unofficial)
-  description: Desktop client for WhatsApp Web (unofficial)
+  synopsis: Unofficial WhatsApp desktop app with an AI writing assistant
+  description: Unofficial WhatsApp desktop app with an AI writing assistant
   maintainer: Vasco Guita <https://github.com/vascoguita>
   vendor: Vasco Guita
   desktop:

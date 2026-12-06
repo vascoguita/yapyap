@@ -8,7 +8,7 @@ import { useSnapshot } from '../settings/Settings.tsx';
 import { AssistantStep } from './AssistantStep.tsx';
 import { SpellingStep } from './SpellingStep.tsx';
 
-/** The six-step guide on the website, which opens in the browser (#385). */
+/** The five-step guide on the website, which opens in the browser (#385). */
 const GET_STARTED = 'https://yapyap.guita.org/guide/get-started';
 
 const text = en.welcome;

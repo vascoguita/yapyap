@@ -59,8 +59,9 @@ checked channels.
 
 - **WhatsApp** runs in one view per account inside the main window, each on
   its own persistent partition, so logins, storage and caches never cross
-  accounts. The page reaches only WhatsApp's own origin: navigation and
-  `window.open` guards send every other link to your browser. Its one
+  accounts. The page navigates only within WhatsApp's own origin, and
+  loads media from WhatsApp's servers: navigation and `window.open` guards
+  send every other link to your browser. Its one
   preload replaces the page's `Notification` and has three operations,
   each checked by the main process ([ADR 0011](/adr/0011-whatsapp-notifications)).
   All knowledge of WhatsApp's page lives in the adapter
@@ -77,7 +78,8 @@ checked channels.
   permissions and updates. It denies every permission by default
   ([ADR 0001](/adr/0001-process-model-and-security-boundaries)).
 - **The MCP server** for AI agents is part of the main process and off by
-  default. Once turned on, it listens on `127.0.0.1` alone, and checks
+  default, unless YapYap runs with `--headless`
+  ([ADR 0021](/adr/0021-headless-mode)). Once on, it listens on `127.0.0.1` alone, and checks
   every call against the token the agent presents: its scopes, accounts
   and chats ([ADR 0019](/adr/0019-mcp-server)).
 
@@ -105,11 +107,11 @@ The AI assistant is part of YapYap ([ADR 0017](/adr/0017-assistant-is-part-of-ya
 
 1. About every second and a half, the main process asks the open chat's
    page, in the adapter's isolated world, for hashes of the chat and its
-   newest messages. No text leaves the page. When someone else wrote the
-   chat's last message, and it stays the newest for 600 ms, suggestions
-   start on their own.
+   newest messages. No text leaves the page. When you open a chat, or its
+   newest message changes or is edited and stays so for 600 ms,
+   suggestions start on their own, whoever wrote it.
 2. The main process reads the open chat through the adapter, at most the
-   number of messages you set, only if Settings → Assistant lets it read
+   number of messages you set, only if Settings → AI Assistant lets it read
    that chat: all chats, or the ones you chose.
 3. The main process sends it to the provider you chose, with your API key
    from the system keychain, through a session of its own that reaches
@@ -118,6 +120,11 @@ The AI assistant is part of YapYap ([ADR 0017](/adr/0017-assistant-is-part-of-ya
 4. The suggestions appear right above the message box as plain text, in
    a closed shadow root. You click one to put it in the message box, and
    send it yourself.
+
+A summary of unread messages and a rewrite of your text take the same path
+from step 2: the summary starts when you open a chat with enough unread
+messages, and a rewrite when you click the rewrite button, and each puts
+plain text in the page, never markup.
 
 See the [AI Assistant guide](/guide/ai-assistant) for the settings and
 the [privacy page](/privacy) for everything YapYap keeps on disk.
@@ -145,3 +152,4 @@ Each design choice is recorded in an
 | No extensions, marketplace or call recording           | [0018](/adr/0018-no-extensions)                         |
 | The MCP server for AI agents                           | [0019](/adr/0019-mcp-server)                            |
 | Keeping pinned versions current with Renovate          | [0020](/adr/0020-renovate)                              |
+| Headless mode                                          | [0021](/adr/0021-headless-mode)                         |

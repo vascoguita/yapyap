@@ -18,7 +18,7 @@
     <rect x="122" y="316" width="104" height="24" rx="12" fill="#3F2FB8" fill-opacity="0.55"/>
   </g>
   <text x="440" y="318" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="112" font-weight="800" fill="#FFFFFF" letter-spacing="-3">YapYap</text>
-  <text x="444" y="390" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="36" fill="#C9C3FF">A fast, private, extensible desktop</text>
-  <text x="444" y="436" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="36" fill="#C9C3FF">client for WhatsApp Web</text>
+  <text x="444" y="390" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="36" fill="#C9C3FF">A WhatsApp desktop app with</text>
+  <text x="444" y="436" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="36" fill="#C9C3FF">an AI writing assistant</text>
   <text x="444" y="492" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="24" fill="#8F88C9">Unofficial · not affiliated with WhatsApp or Meta</text>
 </svg>

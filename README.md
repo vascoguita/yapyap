@@ -21,10 +21,10 @@
 [![Technical debt](https://sonarcloud.io/api/project_badges/measure?project=vascoguita_yapyap&metric=sqale_index)](https://sonarcloud.io/summary/new_code?id=vascoguita_yapyap)
 [![Lines of code](https://sonarcloud.io/api/project_badges/measure?project=vascoguita_yapyap&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=vascoguita_yapyap)
 
-A fast, private desktop client for WhatsApp Web, for Linux, Windows and
-macOS, with a built-in AI assistant that helps you write: reply ideas and
-rewrites, right in the message box, with the AI service or model server
-you choose.
+An unofficial WhatsApp desktop app for Linux, Windows and macOS, with a
+built-in AI assistant that helps you write: reply ideas, rewrites and
+summaries of what you missed, right in WhatsApp, with the AI service or
+model server you choose.
 
 <p align="center"><img src="https://github.com/user-attachments/assets/bd83d775-f05b-4a54-8e21-2c6d0ec60129" alt="YapYap with two WhatsApp accounts: the AI Assistant suggests replies, one is picked and sent, a rough draft is rewritten with Elaborate and sent, then a group with 16 unread messages opens and the AI Assistant summarizes them in a box at the top of the chat" width="800"></p>
 
@@ -36,11 +36,17 @@ you choose.
 ## Install
 
 Download YapYap for Linux, Windows or macOS from the
-[releases page](https://github.com/vascoguita/yapyap/releases), or add the
-apt, dnf or pacman repository at `packages.guita.org`, as the
-[install guide](https://yapyap.guita.org/guide/install) explains, then
-[get started](https://yapyap.guita.org/guide/get-started) in six steps. Each
-release's changes are in [`CHANGELOG.md`](CHANGELOG.md).
+[releases page](https://github.com/vascoguita/yapyap/releases), or install
+it with your package manager:
+
+- **Debian, Ubuntu, Fedora and Arch Linux:** add the apt, dnf or pacman
+  repository at `packages.guita.org`.
+- **macOS:** `brew install --cask yapyap` from YapYap's Homebrew tap.
+- **Any Linux:** the Flatpak or the AppImage from a release.
+
+The [install guide](https://yapyap.guita.org/guide/install) has the commands
+for each, then [get started](https://yapyap.guita.org/guide/get-started) in
+five steps. Each release's changes are in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Status
 
@@ -54,11 +60,14 @@ YapYap is young and not yet at 1.0. Follow what comes next on the
   when someone writes to you, and rewrites what you type to polish,
   shorten, elaborate, soften or formalize it. Use Claude or OpenAI with
   your own key, or any model server that speaks OpenAI's API, such as
-  Ollama on your computer. It works only in the chats you choose, and
-  never sends a message on its own.
+  Ollama on your computer. It also sums up the unread messages of a busy
+  chat. It works only in the chats you choose, and never sends a message
+  on its own.
 - An opt-in MCP server: AI agents on your computer can read chats, write
   drafts and, only if you allow it, send messages, as far as the token you
   give each one allows
+- A headless mode for a home server or container: no window or display,
+  with accounts linked by scanning a QR code in the terminal
 - Multiple accounts with fully isolated sessions
 - Native notifications, tray or menu bar with unread counts, and do-not-disturb
 - Recovery tools that fix a stuck session without logging you out

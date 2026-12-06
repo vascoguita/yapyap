@@ -11,7 +11,8 @@ and covers setup, commands, workflow, repository settings and secrets.
 3. Branch as `type/short-description` and make small, signed
    [Conventional Commits](https://www.conventionalcommits.org/).
 4. Keep coverage at 100%. Mutation scores must stay at or above 90% for
-   security-critical modules.
+   the security-critical modules listed in `scripts/src/mutation/scope.ts`;
+   a pull request's CI mutates only the files it changes there.
 5. Open a pull request that links the issue and includes test evidence.
 
 To translate YapYap, see [Translations](/translations).

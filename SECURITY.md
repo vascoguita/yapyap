@@ -5,9 +5,13 @@ seriously and handle them privately.
 
 ## Supported versions
 
-Only the latest release receives security fixes. Self-updating builds
-(AppImage, Windows installer, signed macOS builds) update automatically.
-Other formats are updated through their package manager.
+Only the latest release receives security fixes. The AppImage, the Windows
+installer and the signed macOS app, Homebrew's included, download each
+release in the background and install it when you agree to restart. The
+Windows portable build tells you when a release is out. The apt, dnf and
+pacman repositories update with the rest of your system. A Flatpak bundle,
+or a DEB, RPM or PKGBUILD installed without the repository, is updated by
+hand.
 
 ## Reporting a vulnerability
 
@@ -16,8 +20,9 @@ Other formats are updated through their package manager.
 
 Please include:
 
-- the affected version and package format (Flatpak, AppImage, DEB, RPM, Arch Linux,
-  Windows installer or portable, macOS)
+- the affected version and package format (Flatpak, AppImage, DEB, RPM,
+  the apt, dnf or pacman repository, Arch Linux PKGBUILD, Homebrew, Windows
+  installer or portable, macOS)
 - steps to reproduce, or a proof of concept
 - the impact as you understand it
 
@@ -34,7 +39,8 @@ ID.
 In scope:
 
 - the YapYap app
-- release and update infrastructure
+- release and update infrastructure, including `packages.guita.org` and the
+  Homebrew tap
 
 Out of scope: vulnerabilities in WhatsApp itself (report them to Meta's bug
 bounty program).

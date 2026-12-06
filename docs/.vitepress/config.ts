@@ -15,7 +15,8 @@ const fromHere = (path: string): string => fileURLToPath(new URL(path, import.me
 
 export default defineConfig({
   title: 'YapYap',
-  description: 'A fast, private desktop client for WhatsApp Web, with an AI assistant. Unofficial.',
+  description:
+    'An unofficial WhatsApp desktop app for Linux, Windows and macOS, with an AI writing assistant, multiple accounts and no telemetry.',
   lang: 'en-US',
   cleanUrls: true,
   lastUpdated: true,
@@ -75,12 +76,12 @@ export default defineConfig({
         {
           text: 'User guide',
           items: [
+            { text: 'Install', link: '/guide/install' },
             { text: 'Get started', link: '/guide/get-started' },
+            { text: 'User guide', link: '/guide/' },
             { text: 'AI Assistant', link: '/guide/ai-assistant' },
             { text: 'AI agents (MCP)', link: '/guide/ai-agents' },
             { text: 'Headless mode', link: '/guide/headless' },
-            { text: 'User guide', link: '/guide/' },
-            { text: 'Install', link: '/guide/install' },
             { text: 'Troubleshooting', link: '/guide/troubleshooting' },
             { text: 'Reference', link: '/guide/reference' },
             { text: 'FAQ', link: '/guide/faq' },
@@ -129,6 +130,7 @@ export default defineConfig({
             { text: '0018 No extensions', link: '/adr/0018-no-extensions' },
             { text: '0019 MCP server for agents', link: '/adr/0019-mcp-server' },
             { text: '0020 Renovate', link: '/adr/0020-renovate' },
+            { text: '0021 Headless mode', link: '/adr/0021-headless-mode' },
           ],
         },
       ],

@@ -25,7 +25,7 @@ describe('pkgbuild', () => {
         'pkgname=yapyap-bin',
         'pkgver=10.20.30',
         'pkgrel=1',
-        "pkgdesc='Desktop client for WhatsApp Web (unofficial)'",
+        "pkgdesc='Unofficial WhatsApp desktop app with an AI writing assistant'",
         "arch=('x86_64' 'aarch64')",
         "url='https://yapyap.guita.org/'",
         "license=('MIT')",
@@ -59,7 +59,7 @@ describe('srcinfo', () => {
     expect(srcinfo(RELEASE)).toBe(
       [
         'pkgbase = yapyap-bin',
-        '\tpkgdesc = Desktop client for WhatsApp Web (unofficial)',
+        '\tpkgdesc = Unofficial WhatsApp desktop app with an AI writing assistant',
         '\tpkgver = 10.20.30',
         '\tpkgrel = 1',
         '\turl = https://yapyap.guita.org/',

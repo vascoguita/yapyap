@@ -34,7 +34,11 @@ describe('scoopFiles', () => {
     const files = scoopFiles(release('10.20.30'));
     expect(Object.keys(files)).toEqual(['bucket/yapyap.json', 'bucket/yapyap-beta.json']);
     expect(JSON.parse(String(files['bucket/yapyap.json']))).toEqual(
-      manifest('10.20.30', 'Unofficial desktop client for WhatsApp Web', 'YapYap'),
+      manifest(
+        '10.20.30',
+        'Unofficial WhatsApp desktop app with an AI writing assistant',
+        'YapYap',
+      ),
     );
     expect(files['bucket/yapyap.json']).toMatch(/^\{\n {4}"version": "10\.20\.30",\n[^]*\}\n$/);
   });
@@ -45,7 +49,7 @@ describe('scoopFiles', () => {
     expect(JSON.parse(String(files['bucket/yapyap-beta.json']))).toEqual(
       manifest(
         '10.20.31-beta.1',
-        'Unofficial desktop client for WhatsApp Web: betas, then each release',
+        'Unofficial WhatsApp desktop app with an AI writing assistant: betas, then each release',
         'YapYap Beta',
       ),
     );

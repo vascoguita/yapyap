@@ -265,7 +265,7 @@
         },
         "compactSidebar": {
           "label": "Compact account sidebar",
-          "description": "Show only the color and initial of each account in the sidebar, which appears when several accounts run."
+          "description": "Show only each account’s photo in the sidebar, which appears when several accounts run."
         }
       },
       "reliability": {
@@ -373,7 +373,7 @@
   "welcome": {
     "title": "Welcome to YapYap",
     "intro": "A few choices to start with. You can change any of them later in Settings, and skip this with Escape.",
-    "guide": "New to YapYap? Read the six-step guide",
+    "guide": "New to YapYap? Read the five-step guide",
     "language": "Language",
     "languageNote": "YapYap is in English for now. More languages are on their way.",
     "spelling": "Spelling",
@@ -493,7 +493,7 @@
       "server": "Your model server"
     },
     "settings": {
-      "intro": "Suggests what to send next in the open chat and rewrites what you type, in the tone you choose. It never sends a message: it only puts text in the message box, for you to send.",
+      "intro": "Suggests what to send next in the open chat, sums up unread messages and rewrites what you type, in the tone you choose. It never sends a message: it only puts text in the message box, for you to send.",
       "where": "Provider",
       "whereHint": "Where the AI assistant runs.",
       "notSetUp": "Not set up yet. Choose a provider below.",
@@ -567,7 +567,7 @@
         "sent": {
           "none": "Nothing is sent anywhere until you set up a provider.",
           "here": "Everything stays on this computer.",
-          "away": "Sends the last {{messages}} messages of the open chat, plus its instructions, to {{company}}. When rewriting, it sends only what you typed. YapYap logs none of it."
+          "away": "Sends the last {{messages}} messages of the open chat, plus its instructions, to {{company}}, to suggest replies, sum up unread messages and rewrite what you type. YapYap logs none of it."
         }
       }
     },
@@ -655,7 +655,7 @@
     },
     "welcome": {
       "title": "Your AI assistant",
-      "intro": "The AI assistant suggests replies and rewrites what you type, in the message box. It never sends anything without your click. Where should it run?",
+      "intro": "The AI assistant suggests replies, sums up unread messages and rewrites what you type, in the message box. It never sends anything without your click. Where should it run?",
       "local": "Use the Model Server on This Computer ({{server}})",
       "localHint": "Private and quick: your messages stay on this computer.",
       "anthropic": "Use Claude with My API Key",

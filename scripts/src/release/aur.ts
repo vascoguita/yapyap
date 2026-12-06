@@ -19,7 +19,7 @@ const ARCHES: readonly AurArch[] = ['x86_64', 'aarch64'];
 const SOURCES = `https://raw.githubusercontent.com/${REPOSITORY}/v`;
 const LISTS = ['license', 'depends', 'provides', 'conflicts', 'options'] as const;
 const FIELDS = {
-  pkgdesc: 'Desktop client for WhatsApp Web (unofficial)',
+  pkgdesc: 'Unofficial WhatsApp desktop app with an AI writing assistant',
   url: 'https://yapyap.guita.org/',
   license: ['MIT'],
   depends: ['alsa-lib', 'gtk3', 'libsecret', 'nss', 'xdg-utils'],

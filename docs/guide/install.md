@@ -5,9 +5,17 @@ download for your computer:
 
 <DownloadButton />
 
-On Linux, the repositories below are the easiest way. Flatpak and AppImage
-files are on each [release](https://github.com/vascoguita/yapyap/releases/latest),
-and [All formats](#all-formats) lists everything else.
+On Linux, the [repositories](#linux-repositories) below are the easiest way;
+the [Flatpak and AppImage](#flatpak-and-appimage) work everywhere else. On
+macOS, you can also install YapYap with [Homebrew](#package-managers).
+[All formats](#all-formats) lists every download.
+
+## System requirements
+
+- **macOS** 13 Ventura or later, on Apple silicon or Intel.
+- **Windows** on x64 or Arm.
+- **Linux** on x86_64 or arm64. The Arch Linux repository has x86_64
+  packages only.
 
 ## Linux repositories {#linux-repositories}
 
@@ -54,13 +62,35 @@ instead of using the repository if its signature ever fails to check. On
 Arch Linux, the repository requires signatures on its database and every
 package, even where pacman's defaults would accept an unsigned database.
 
-**Betas.** To get betas as well as releases, use `yapyap-beta.sources`,
-`yapyap-beta.repo` or `yapyap-beta.pacman.conf` instead. You move to each
-release once it is newer than your beta. To go back to releases only, swap the file back; your package
+**Betas.** The beta repository has betas as well as releases, so you move
+to each release once it is newer than your beta. Switch to it like this:
+
+- **apt:** download `https://packages.guita.org/yapyap-beta.sources` to
+  `/etc/apt/sources.list.d/yapyap.sources`, replacing the file there.
+- **dnf:** remove `/etc/yum.repos.d/yapyap.repo`, then add
+  `https://packages.guita.org/yapyap-beta.repo` as above.
+- **pacman:** in `/etc/pacman.conf`, change `/arch/stable/` to `/arch/beta/`
+  in the `[yapyap]` section's `Server` line.
+
+To go back to releases only, do the same the other way round. Your package
 manager offers the next release when it comes out.
 
 Both channels keep their five latest versions, so you can install an older
 one to roll back.
+
+## Flatpak and AppImage {#flatpak-and-appimage}
+
+Both are on each [release](https://github.com/vascoguita/yapyap/releases/latest),
+for x86_64 and arm64, and run on most Linux distributions.
+
+- **Flatpak:** download `yapyap-x86_64.flatpak` or `yapyap-aarch64.flatpak`,
+  then run `flatpak install --user yapyap-x86_64.flatpak`. Flatpak fetches
+  the runtime from Flathub. The bundle doesn’t update itself: install each
+  release the same way, until YapYap is on Flathub.
+- **AppImage:** download `YapYap-<version>-linux-x86_64.AppImage` or
+  `…-linux-arm64.AppImage`, make it executable with `chmod +x`, and open it.
+  It updates itself. On Ubuntu 24.04 and later, read
+  [the AppImage won’t start](./troubleshooting#sandbox) first.
 
 ## Homebrew, winget and Scoop {#package-managers}
 
@@ -70,16 +100,24 @@ for them, and they start with the first release after they are set up.
 Like the Linux repositories, all of them download YapYap from its GitHub
 releases.
 
-These commands install YapYap; the beta packages (`yapyap@beta`,
-`YapYap.YapYap.Beta` and `yapyap-beta`) get each beta and each release:
+On macOS, these commands install YapYap. For each beta as well as each
+release, install `yapyap@beta` instead; you can have only one of the two:
 
-::: code-group
-
-```sh [Homebrew]
+```sh
 brew tap vascoguita/yapyap
 brew trust vascoguita/yapyap
 brew install --cask yapyap
 ```
+
+Homebrew installs the same signed and notarized build as the DMG, which
+updates itself, so `brew upgrade` leaves it alone; `brew upgrade --greedy`
+updates it through Homebrew anyway.
+
+**Not available yet:** once winget and Scoop are set up, these commands
+will install YapYap on Windows, and `YapYap.YapYap.Beta` and `yapyap-beta`
+its betas. Scoop will install the portable build, and update it.
+
+::: code-group
 
 ```sh [winget]
 winget install YapYap.YapYap
@@ -92,11 +130,6 @@ scoop install yapyap/yapyap
 
 :::
 
-Homebrew installs the same signed and notarized build as the DMG, which
-updates itself, so `brew upgrade` leaves it alone; `brew upgrade --greedy`
-updates it through Homebrew anyway. Scoop installs the portable build, which
-Scoop updates.
-
 ## All formats {#all-formats}
 
 YapYap is available in these formats:
@@ -104,11 +137,12 @@ YapYap is available in these formats:
 | Platform       | Format                           | Updates                                  |
 | -------------- | -------------------------------- | ---------------------------------------- |
 | Linux          | Flatpak bundle (x86_64, aarch64) | Download each release; Flathub is coming |
-| Linux          | AppImage (x86_64, aarch64)       | Built-in updater                         |
-| Debian, Ubuntu | DEB, or the apt repository       | Through apt                              |
-| Fedora         | RPM, or the dnf repository       | Through dnf                              |
+| Linux          | AppImage (x86_64, arm64)         | Built-in updater                         |
+| Debian, Ubuntu | The apt repository, or a DEB     | Through apt; a DEB alone, by hand        |
+| Fedora         | The dnf repository, or an RPM    | Through dnf; an RPM alone, by hand       |
 | openSUSE       | RPM                              | Download each release                    |
-| Arch Linux     | The pacman repository            | Through pacman                           |
+| Arch Linux     | The pacman repository (x86_64)   | Through pacman                           |
+| Arch Linux     | PKGBUILD (x86_64, aarch64)       | Build each release                       |
 | Windows        | Installer (x64, arm64)           | Built-in updater                         |
 | Windows        | Portable (x64, arm64)            | Notifies you of new versions             |
 | Windows        | winget, Scoop (coming)           | Through winget or Scoop                  |
@@ -120,8 +154,9 @@ Releases are published on
 
 On Arch Linux, use the [pacman repository](#linux-repositories), or download
 `yapyap-bin.PKGBUILD` from a release, save it as `PKGBUILD` in an empty
-folder, and run `makepkg -si` there. YapYap will be published to the AUR as
-`yapyap-bin` once AUR account registration reopens.
+folder, and run `makepkg -si` there. On aarch64 the PKGBUILD is the way, as
+the repository has x86_64 packages only. YapYap will be published to the AUR
+as `yapyap-bin` once AUR account registration reopens.
 
 ## First launch on Windows {#unsigned}
 
@@ -150,6 +185,10 @@ exactly what YapYap's release workflow built:
 sha256sum --check --ignore-missing SHA256SUMS
 gh attestation verify YapYap-<version>-linux-x86_64.AppImage --repo vascoguita/yapyap
 ```
+
+On macOS, `shasum -a 256 <file>` prints a file’s hash, and on Windows
+`Get-FileHash <file>` in PowerShell does; compare it with the file’s line
+in `SHA256SUMS`.
 
 Releases from v0.2.0 on also carry the signed provenance itself, as
 `yapyap-v<version>.sigstore.json` (a Sigstore bundle) and
@@ -196,3 +235,41 @@ The Flatpak runs in a sandbox with only the access it needs:
 
 Everything else, such as choosing where to save a file or picking a screen to
 share, goes through desktop portals, so YapYap never sees the rest of your files.
+
+## Uninstall
+
+Remove YapYap the way you installed it:
+
+::: code-group
+
+```sh [apt]
+sudo apt remove yapyap
+sudo rm /etc/apt/sources.list.d/yapyap.sources /etc/apt/keyrings/yapyap.gpg
+```
+
+```sh [dnf]
+sudo dnf remove YapYap
+sudo rm /etc/yum.repos.d/yapyap*.repo
+```
+
+```sh [pacman]
+sudo pacman -R yapyap-bin
+```
+
+```sh [Flatpak]
+flatpak uninstall org.guita.YapYap
+```
+
+```sh [Homebrew]
+brew uninstall --cask yapyap
+```
+
+:::
+
+With pacman, also delete the `[yapyap]` section from `/etc/pacman.conf`. On
+Windows, uninstall YapYap from **Settings → Apps**; the portable build is
+just its file. An AppImage, or the app on macOS, is deleted like any file.
+
+Uninstalling leaves your accounts and settings on your computer. To delete
+them too, remove YapYap’s folder as [Privacy](/privacy#what-yapyap-stores) explains; with
+Homebrew, `brew uninstall --zap --cask yapyap` does that for you.

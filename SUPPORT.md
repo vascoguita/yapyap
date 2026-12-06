@@ -2,8 +2,8 @@
 
 - **Questions and ideas:** [GitHub Discussions](https://github.com/vascoguita/yapyap/discussions)
 - **Bugs:** [open a bug report](https://github.com/vascoguita/yapyap/issues/new?template=bug_report.yml).
-  Please attach the output of **Help → Copy Diagnostics**. It is redacted and
-  contains no message content.
+  The easiest way is **Help → Report a Problem…** in YapYap, then **Copy and
+  Open GitHub**: the report is redacted and never holds your messages.
 - **Feature requests:** [open a feature request](https://github.com/vascoguita/yapyap/issues/new?template=feature_request.yml)
 - **Security issues:** see [SECURITY.md](SECURITY.md). Never report these in public.
 - **Documentation:** https://yapyap.guita.org/

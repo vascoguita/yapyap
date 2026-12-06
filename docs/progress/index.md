@@ -5,10 +5,10 @@ elsewhere, and short notes on what each pull request changed. Decisions and
 their reasons belong in the ADRs (`docs/adr/`), and released changes in
 `CHANGELOG.md`. Git history keeps the long versions of older notes.
 
-## Current state (2026-11-16)
+## Current state (2026-12-06)
 
-- **Latest stable release:** v0.3.0 (2026-11-14). **Latest beta:**
-  v0.3.1-beta.3 (2026-11-16). The release-please PR for 0.3.1 is open.
+- **Latest stable release:** v0.3.2 (2026-11-25). **Latest beta:**
+  v0.3.2-beta.6 (2026-11-25). The release-please PR for 0.3.3 is open.
   Releases happen only by merging it, and a release needs a published beta
   of its version first (#184).
 - **Next:** M8 (#119 Flathub, #118 the final audit and v1.0.0).

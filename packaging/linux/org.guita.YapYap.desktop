@@ -2,7 +2,7 @@
 Type=Application
 Name=YapYap
 GenericName=Messaging client
-Comment=Desktop client for WhatsApp Web (unofficial)
+Comment=Unofficial WhatsApp desktop app with an AI writing assistant
 Exec=yapyap %U
 Icon=org.guita.YapYap
 Terminal=false

@@ -14,7 +14,8 @@ browser. YapYap does not read, copy or upload them.
   portable build and unsigned macOS builds, which cannot update themselves,
   ask GitHub for the latest release once a day (a plain request to
   `api.github.com`, with nothing about you in it) and tell you when there is
-  a new one; installs from Flatpak, DEB, RPM and Arch Linux never ask.
+  a new one; installs from Flatpak, DEB, RPM and Arch Linux never ask, and
+  neither does a run with `--headless`.
 - **No hidden downloads.** Chromium normally fetches a spelling dictionary
   from Google whenever a window opens, which tells Google your language and
   your IP address. YapYap stops that. On Windows and Linux, spell checking is
@@ -30,8 +31,10 @@ browser. YapYap does not read, copy or upload them.
   YapYap keeps nothing and asks each time.
 - **The AI assistant sends only what you ask it to, where you chose.** It
   reads a chat only after you allow it there, and sends its latest
-  messages, with their times and senders' names but never a phone number,
-  only to suggest replies or rewrite your text. Nothing is sent before
+  messages and the chat's name, with their times and senders' names but
+  never a phone number, only to suggest replies, sum up unread messages or
+  rewrite your text. A rewrite sends the chat too, not only what you typed,
+  so the result fits the conversation. Nothing is sent before
   you choose a provider. With a model server on your computer, nothing
   leaves your computer. With Claude or OpenAI, what you ask about goes to
   `api.anthropic.com` or `api.openai.com` over HTTPS, with your own key;
@@ -54,12 +57,14 @@ browser. YapYap does not read, copy or upload them.
   hidden** in Settings → Notifications & privacy if you prefer the open chat to keep reading.
 - **AI agents connect only if you let them.** YapYap listens for no
   connection unless you turn on **Let AI agents connect** in Settings →
-  Agents. Then it listens on `127.0.0.1` alone, so only programs on your
+  Agents, or start it with `--headless`, which keeps the server on until it
+  quits ([Headless mode](guide/headless.md)). Then it listens on `127.0.0.1` alone, so only programs on your
   computer can reach it, and each needs a token you create. Your chats go
   to an agent only as its token allows, and from there to wherever that
-  agent sends them. YapYap keeps only a fingerprint of each token, the
-  chats it lists as fingerprints, and what agents did until it quits,
-  never what they read or wrote. See [AI agents](guide/ai-agents.md).
+  agent sends them. YapYap keeps a fingerprint of each token, and the
+  names and numbers of the chats it lists encrypted by your system's
+  keychain; it remembers what agents did only until it quits, and never
+  what they read or wrote. See [AI agents](guide/ai-agents.md).
 - **Crash reports are opt-in.** They are off unless you turn on **Crash
   reports** in Settings → Notifications & privacy. Then, after YapYap closes unexpectedly, it
   saves a plain-text report in its data folder (`crash-report.txt`): the
@@ -72,8 +77,8 @@ browser. YapYap does not read, copy or upload them.
   the whole report at the next launch.
   Nothing is sent: **Report on GitHub** only opens a prefilled bug report in
   your browser, for you to read, edit and submit yourself.
-- **Performance traces are on request.** **Help → Record a Performance
-  Trace…** records 10 seconds of timing data only after you agree, and
+- **Performance traces are on request.** **Record a Performance Trace…**,
+  in **Help → Report a Problem…**, records 10 seconds of timing data only after you agree, and
   saves it where you choose. It holds page and file addresses, never
   messages, memory dumps or screenshots, and YapYap never sends it.
 - **Download counts come from the stores, not the app.** The download
@@ -104,24 +109,24 @@ spelling dictionary are kept with the account's data.
 
 ### YapYap
 
-| Path                                 | What it holds                                                                                                                                                                                                         | How to delete it                                                           |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `settings.json`, `settings.json.bak` | Your settings, and the copy before the last change. Never passwords                                                                                                                                                   | Delete both while YapYap is closed to go back to the defaults              |
-| `settings.corrupt-….json`            | A settings file YapYap could not read, set aside for you to inspect                                                                                                                                                   | Delete it at any time                                                      |
-| `secrets.json`                       | Proxy passwords you chose to remember, the AI assistant's API keys (Claude, OpenAI and the model server's), and the names of the chats you allowed it or an agent's token in, all encrypted by your system's keychain | Delete it while YapYap is closed; YapYap asks again                        |
-| `assistant-chats.json`               | For each account, a fingerprint (SHA-256) of the name of each chat you allowed the AI assistant in, never the name                                                                                                    | **Remove** in Settings → AI Assistant, or delete it while YapYap is closed |
-| `agent-tokens.json`                  | For each agent token, a fingerprint (SHA-256) of the token, what it allows, and fingerprints of the chats it lists, never their names or numbers                                                                      | **Revoke** in Settings → Agents, or delete it while YapYap is closed       |
-| `custom-code.json`                   | Your custom CSS and JavaScript                                                                                                                                                                                        | Clear the snippets in Settings → Custom code                               |
-| `window-state.json`                  | Where the main window was, so it reopens there                                                                                                                                                                        | Delete it at any time                                                      |
-| `chat-list.json`                     | How wide each account's chat list is, if you changed it                                                                                                                                                               | Delete it at any time                                                      |
-| `hints.json`                         | Which tips you chose not to see again, and whether YapYap said it keeps running when closed                                                                                                                           | Delete it at any time; the tips may show again                             |
-| `welcome-due`                        | Left by a first run with `--headless`, so the welcome still opens on the first launch with a window                                                                                                                   | Delete it at any time; the welcome then opens only on a fresh profile      |
-| `downloads.json`                     | The folder you last saved a download to                                                                                                                                                                               | Delete it at any time                                                      |
-| `gpu-crashes.json`                   | The times of recent graphics crashes, which turn on the safe graphics fallback                                                                                                                                        | Delete it at any time                                                      |
-| `running.json`                       | The version and start time of the running session, left behind only if YapYap did not quit cleanly                                                                                                                    | YapYap deletes it when it quits                                            |
-| `crash-report.txt`                   | With crash reports on, the report of the last unclean exit                                                                                                                                                            | YapYap deletes it after 30 days; delete it yourself at any time            |
-| `logs/`                              | Redacted logs                                                                                                                                                                                                         | YapYap deletes them after 14 days; delete them yourself at any time        |
-| `Dictionaries/`                      | Spelling dictionaries downloaded once you turned spell checking on                                                                                                                                                    | Delete it while YapYap is closed                                           |
+| Path                                 | What it holds                                                                                                                                                                                                                                                | How to delete it                                                           |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `settings.json`, `settings.json.bak` | Your settings, and the copy before the last change. Never passwords                                                                                                                                                                                          | Delete both while YapYap is closed to go back to the defaults              |
+| `settings.corrupt-….json`            | A settings file YapYap could not read, set aside for you to inspect                                                                                                                                                                                          | Delete it at any time                                                      |
+| `secrets.json`                       | Proxy passwords you chose to remember, the AI assistant's API keys (Claude, OpenAI and the model server's), the names of the chats you allowed it in, and the names and numbers of the chats an agent's token lists, all encrypted by your system's keychain | Delete it while YapYap is closed; YapYap asks again                        |
+| `assistant-chats.json`               | For each account, a fingerprint (SHA-256) of the name of each chat you allowed the AI assistant in, never the name                                                                                                                                           | **Remove** in Settings → AI Assistant, or delete it while YapYap is closed |
+| `agent-tokens.json`                  | For each agent token, a fingerprint (SHA-256) of the token, what it allows, and fingerprints of the chats it lists; their names and numbers are in `secrets.json`                                                                                            | **Revoke** in Settings → Agents, or delete it while YapYap is closed       |
+| `custom-code.json`                   | Your custom CSS and JavaScript                                                                                                                                                                                                                               | Clear the snippets in Settings → Custom code                               |
+| `window-state.json`                  | Where the main window was, so it reopens there                                                                                                                                                                                                               | Delete it at any time                                                      |
+| `chat-list.json`                     | How wide each account's chat list is, if you changed it                                                                                                                                                                                                      | Delete it at any time                                                      |
+| `hints.json`                         | Which tips you chose not to see again, and whether YapYap said it keeps running when closed                                                                                                                                                                  | Delete it at any time; the tips may show again                             |
+| `welcome-due`                        | Left by a first run with `--headless`, so the welcome still opens on the first launch with a window                                                                                                                                                          | Delete it at any time; the welcome then opens only on a fresh profile      |
+| `downloads.json`                     | The folder you last saved a download to                                                                                                                                                                                                                      | Delete it at any time                                                      |
+| `gpu-crashes.json`                   | The times of recent graphics crashes, which turn on the safe graphics fallback                                                                                                                                                                               | Delete it at any time                                                      |
+| `running.json`                       | The version and start time of the running session, left behind only if YapYap did not quit cleanly                                                                                                                                                           | YapYap deletes it when it quits                                            |
+| `crash-report.txt`                   | With crash reports on, the report of the last unclean exit                                                                                                                                                                                                   | YapYap deletes it after 30 days; delete it yourself at any time            |
+| `logs/`                              | Redacted logs                                                                                                                                                                                                                                                | YapYap deletes them after 14 days; delete them yourself at any time        |
+| `Dictionaries/`                      | Spelling dictionaries downloaded once you turned spell checking on                                                                                                                                                                                           | Delete it while YapYap is closed                                           |
 
 ### Everything else
 

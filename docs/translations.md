@@ -34,6 +34,9 @@ translation is still usable.
 
 ## Notes for translators
 
+- `headless`: these lines go to a terminal, which may not show every
+  character, so keep them plain text. Keep `--headless` and the other
+  command-line options as they are.
 - `menu`: `&` marks the access key on Windows and Linux, and macOS ignores
   it. Keep one `&` per label, before a letter of your translation that no
   other item in the same menu uses.
