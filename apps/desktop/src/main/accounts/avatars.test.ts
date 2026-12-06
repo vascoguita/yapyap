@@ -7,6 +7,7 @@ const PHOTO = 'https://pps.whatsapp.net/v/me.jpg?oh=token';
 function setup() {
   let now = 0;
   const timers = new Map<number, () => void>();
+  const waits: number[] = [];
   let next = 0;
   const deps = {
     home: HOME,
@@ -15,7 +16,8 @@ function setup() {
     ),
     now: () => now,
     onChange: vi.fn(),
-    schedule: vi.fn((callback: () => void) => {
+    schedule: vi.fn((callback: () => void, ms: number) => {
+      waits.push(ms);
       next += 1;
       timers.set(next, callback);
       return next;
@@ -40,6 +42,7 @@ function setup() {
       now += ms;
     },
     timers,
+    waits,
     /** Lets the minute pass and runs the retry waiting for it, if any. */
     retry: async () => {
       now += 60_000;
@@ -86,9 +89,16 @@ describe('accountAvatars', () => {
     const t = setup();
     const missing = t.page(null);
     await t.avatars.refresh('a', missing);
+    t.advance(999);
     await t.avatars.refresh('a', missing);
     expect(missing.executeJavaScriptInIsolatedWorld).toHaveBeenCalledOnce();
-    t.advance(60_000);
+    t.advance(1);
+    await t.avatars.refresh('a', missing);
+    expect(missing.executeJavaScriptInIsolatedWorld).toHaveBeenCalledTimes(2);
+    t.advance(1999);
+    await t.avatars.refresh('a', missing);
+    expect(missing.executeJavaScriptInIsolatedWorld).toHaveBeenCalledTimes(2);
+    t.advance(1);
     const found = t.page(PHOTO);
     await t.avatars.refresh('a', found);
     t.advance(60_000);
@@ -100,11 +110,11 @@ describe('accountAvatars', () => {
     expect(t.deps.onChange).toHaveBeenCalledOnce();
   });
 
-  it('looks again every minute while there is no photo, without a title change', async () => {
+  it('looks again a second after a first miss, without a title change', async () => {
     const t = setup();
     const page = t.page(null);
     await t.avatars.refresh('a', page);
-    expect(t.deps.schedule).toHaveBeenCalledExactlyOnceWith(expect.any(Function), 60_000);
+    expect(t.deps.schedule).toHaveBeenCalledExactlyOnceWith(expect.any(Function), 1000);
     await t.retry();
     page.executeJavaScriptInIsolatedWorld.mockResolvedValue(PHOTO);
     await t.retry();
@@ -113,14 +123,36 @@ describe('accountAvatars', () => {
     expect(t.timers.size).toBe(0);
   });
 
-  it('stops looking after ten reads in a row without a photo', async () => {
+  it('waits twice as long after each miss, up to a minute, and stops after fifteen', async () => {
     const t = setup();
     const page = t.page(null);
     await t.avatars.refresh('a', page);
-    for (let read = 0; read < 12; read += 1) {
+    for (let read = 0; read < 17; read += 1) {
       await t.retry();
     }
-    expect(page.executeJavaScriptInIsolatedWorld).toHaveBeenCalledTimes(10);
+    expect(page.executeJavaScriptInIsolatedWorld).toHaveBeenCalledTimes(15);
+    expect(t.waits).toEqual([
+      1000,
+      2000,
+      4000,
+      8000,
+      16_000,
+      32_000,
+      ...Array.from({ length: 8 }, () => 60_000),
+    ]);
+  });
+
+  it('starts again from a second after a photo is found and then lost', async () => {
+    const t = setup();
+    const page = t.page(null);
+    await t.avatars.refresh('a', page);
+    await t.retry();
+    page.executeJavaScriptInIsolatedWorld.mockResolvedValue(PHOTO);
+    await t.retry();
+    page.executeJavaScriptInIsolatedWorld.mockResolvedValue(null);
+    t.advance(30 * 60_000);
+    await t.avatars.refresh('a', page);
+    expect(t.waits).toEqual([1000, 2000, 1000]);
   });
 
   it('does not look again at a page that is gone, or for a forgotten account', async () => {
