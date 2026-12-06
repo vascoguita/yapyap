@@ -30,6 +30,8 @@ function codeOf(size: number, fill: (x: number, y: number) => boolean): string[]
 interface Drawing {
   readonly module: number;
   readonly quiet: number;
+  /** The margin above the code, when it differs from the quiet zone at its sides. */
+  readonly top?: number;
   readonly dark?: readonly number[];
   readonly light?: readonly number[];
 }
@@ -40,19 +42,20 @@ const LIGHT = [255, 255, 255, 255];
 /** Whether the pixel at (`x`, `y`) falls on a dark module. */
 function onDark(
   code: readonly string[],
-  { module, quiet }: Drawing,
+  { module, quiet, top = quiet }: Drawing,
   x: number,
   y: number,
 ): boolean {
-  const row = code[Math.floor((y - quiet) / module)];
-  return row?.[Math.floor((x - quiet) / module)] === '1' && x >= quiet && y >= quiet;
+  const row = code[Math.floor((y - top) / module)];
+  return row?.[Math.floor((x - quiet) / module)] === '1' && x >= quiet && y >= top;
 }
 
 /** The page's canvas with `code` drawn on it, `module` pixels a module, inside a quiet zone. */
 function canvasOf(code: readonly string[], drawing: Drawing) {
   const width = code.length * drawing.module + 2 * drawing.quiet;
-  const data = new Uint8ClampedArray(width * width * 4);
-  for (let y = 0; y < width; y += 1) {
+  const height = code.length * drawing.module + 2 * (drawing.top ?? drawing.quiet);
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const color = onDark(code, drawing, x, y) ? (drawing.dark ?? DARK) : (drawing.light ?? LIGHT);
       data.set(color, (y * width + x) * 4);
@@ -60,7 +63,7 @@ function canvasOf(code: readonly string[], drawing: Drawing) {
   }
   return {
     width,
-    height: width,
+    height,
     getContext: (kind: string) => (kind === '2d' ? { getImageData: () => ({ data }) } : null),
   };
 }
@@ -102,6 +105,19 @@ describe('readLoginCode', () => {
       ),
       { numRuns: 40 },
     );
+  });
+
+  it('finds the left and top edges apart, when the margins differ', () => {
+    const code = codeOf(25, checkered);
+    for (const [quiet, top] of [
+      [4, 30],
+      [30, 4],
+      [0, 17],
+    ] as const) {
+      const read = readLoginCode(pageWith(canvasOf(code, { module: 5, quiet, top })), 'x');
+      expect(read).toEqual(code);
+      expect(parseLoginCode(read)).toEqual(code);
+    }
   });
 
   it('reads light modules from transparent pixels and from light colors', () => {
@@ -172,5 +188,25 @@ describe('parseLoginCode', () => {
     expect(parseLoginCode([...code.slice(1), `${'0'.repeat(20)}2`])).toBeUndefined();
     expect(parseLoginCode([...code.slice(1), '0'.repeat(20)])).toBeUndefined();
     expect(parseLoginCode([...code.slice(1), `x${'0'.repeat(20)}`])).toBeUndefined();
+  });
+
+  it('refuses a square whose finder patterns are missing or out of line, as a misread gives', () => {
+    expect(parseLoginCode(Array.from({ length: 21 }, () => '1'.repeat(21)))).toBeUndefined();
+    const code = codeOf(25, checkered);
+    // Read one module too low, as a reader that took the left margin for the top one would.
+    expect(parseLoginCode([...code.slice(1), '0'.repeat(25)])).toBeUndefined();
+    for (const [x, y] of [
+      [3, 3],
+      [23, 1],
+      [5, 20],
+      [2, 2],
+    ] as const) {
+      const broken = code.map((row, at) =>
+        at === y
+          ? `${row.slice(0, x)}${row.charAt(x) === '1' ? '0' : '1'}${row.slice(x + 1)}`
+          : row,
+      );
+      expect(parseLoginCode(broken)).toBeUndefined();
+    }
   });
 });

@@ -14,11 +14,30 @@ const DIAGONAL = Array.from({ length: 21 }, (_row, y) =>
 );
 const FULL = Array.from({ length: 21 }, () => '1'.repeat(21));
 
+/** A 21-module code with its three finder patterns, and `fill` everywhere else. */
+function codeOf(fill: (x: number, y: number) => boolean): string[] {
+  const finder = (x: number, y: number): boolean | undefined => {
+    const corner = [
+      [0, 0],
+      [14, 0],
+      [0, 14],
+    ].find(([left = 0, top = 0]) => x >= left && x < left + 7 && y >= top && y < top + 7);
+    const [left = 0, top = 0] = corner ?? [];
+    return corner && Math.max(Math.abs(x - left - 3), Math.abs(y - top - 3)) !== 2;
+  };
+  return Array.from({ length: 21 }, (_row, y) =>
+    Array.from({ length: 21 }, (_cell, x) => ((finder(x, y) ?? fill(x, y)) ? '1' : '0')).join(''),
+  );
+}
+
+const CODE = codeOf((x, y) => x === y);
+const OTHER = codeOf((x, y) => (x + y) % 2 === 0);
+
 const LOGGED_OUT = { view: 'logged-out', chatOpen: false, unread: 0 };
 const CHATS = { view: 'chats', chatOpen: false, unread: 0 };
 
 /** A page that answers the state probe with `state()` and the code probe with `code()`. */
-function pageOf(state: () => unknown, code: () => unknown = () => DIAGONAL) {
+function pageOf(state: () => unknown, code: () => unknown = () => CODE) {
   return {
     executeJavaScriptInIsolatedWorld: vi.fn((world: number, [script]: { code: string }[]) => {
       const source = script?.code;
@@ -75,7 +94,7 @@ describe('showPairingCodes', () => {
   });
 
   it('shows a logged-out account’s code under its name, again only when it changes', async () => {
-    let code = DIAGONAL;
+    let code = CODE;
     const page = pageOf(
       () => LOGGED_OUT,
       () => code,
@@ -84,14 +103,14 @@ describe('showPairingCodes', () => {
     expect(terminal.write).not.toHaveBeenCalled();
     await tick();
     expect(terminal.write).toHaveBeenCalledExactlyOnceWith(
-      `${en.headless.scan({ account: 'Work' })}\n${renderCode(DIAGONAL)}`,
+      `${en.headless.scan({ account: 'Work' })}\n${renderCode(CODE)}`,
     );
     await tick();
     expect(terminal.write).toHaveBeenCalledOnce();
-    code = FULL;
+    code = OTHER;
     await tick();
     expect(terminal.write).toHaveBeenLastCalledWith(
-      `${en.headless.scan({ account: 'Work' })}\n${renderCode(FULL)}`,
+      `${en.headless.scan({ account: 'Work' })}\n${renderCode(OTHER)}`,
     );
   });
 
@@ -167,7 +186,7 @@ describe('showPairingCodes', () => {
         name: 'Work',
         page: pageOf(
           () => LOGGED_OUT,
-          () => DIAGONAL,
+          () => CODE,
         ),
       },
       {
@@ -175,14 +194,14 @@ describe('showPairingCodes', () => {
         name: 'Home',
         page: pageOf(
           () => LOGGED_OUT,
-          () => DIAGONAL,
+          () => CODE,
         ),
       },
     ]);
     await tick();
     expect(terminal.write.mock.calls).toEqual([
-      [`${en.headless.scan({ account: 'Work' })}\n${renderCode(DIAGONAL)}`],
-      [`${en.headless.scan({ account: 'Home' })}\n${renderCode(DIAGONAL)}`],
+      [`${en.headless.scan({ account: 'Work' })}\n${renderCode(CODE)}`],
+      [`${en.headless.scan({ account: 'Home' })}\n${renderCode(CODE)}`],
     ]);
   });
 

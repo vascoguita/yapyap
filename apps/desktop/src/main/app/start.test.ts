@@ -1873,6 +1873,27 @@ describe('startApp', () => {
   });
 });
 
+/** A 21-module code: its three finder patterns, 7 by 7 with a light ring, and light elsewhere. */
+function finderCode(): string[] {
+  const corners = [
+    [0, 0],
+    [14, 0],
+    [0, 14],
+  ] as const;
+  const dark = (x: number, y: number): boolean =>
+    corners.some(
+      ([left, top]) =>
+        x >= left &&
+        x < left + 7 &&
+        y >= top &&
+        y < top + 7 &&
+        Math.max(Math.abs(x - left - 3), Math.abs(y - top - 3)) !== 2,
+    );
+  return Array.from({ length: 21 }, (_row, y) =>
+    Array.from({ length: 21 }, (_cell, x) => (dark(x, y) ? '1' : '0')).join(''),
+  );
+}
+
 describe('startApp headless', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -1956,7 +1977,7 @@ describe('startApp headless', () => {
   it('shows a logged-out account’s code in the terminal until it is linked', async () => {
     const f = headless();
     let state = { view: 'logged-out', chatOpen: false, unread: 0 };
-    const code = Array.from({ length: 21 }, () => '1'.repeat(21));
+    const code = finderCode();
     const probe = f.web.contents.executeJavaScriptInIsolatedWorld;
     probe.mockImplementation(() => {
       const [, [script]] = probe.mock.lastCall as unknown as [number, { code: string }[]];

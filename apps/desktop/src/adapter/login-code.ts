@@ -24,9 +24,11 @@ const MAX_MODULES = 177;
  * The login QR code WhatsApp draws on the canvas inside `selector`, as rows
  * of `1` (dark) and `0` (light) modules, or null while there is none (ADR
  * 0021). Runs inside the page as source text, so it stays self-contained.
- * The top-left finder pattern, 7 modules wide, gives the module size, and
- * the top-right one where the code ends; each module is read at its middle.
- * It returns no pixels and no text, and the logged-out page holds no chats.
+ * The first column and row holding a dark pixel are the code's left and top
+ * edges, which its top-left finder pattern, 7 modules wide, starts; that
+ * pattern gives the module size, and the top-right one where the code ends.
+ * Each module is read at its middle. It returns no pixels and no text, and
+ * the logged-out page holds no chats.
  */
 export function readLoginCode(doc: CodeDocument, selector: string): string[] | null {
   const canvas = doc.querySelector(`${selector} canvas`) as CodeCanvas | null;
@@ -52,19 +54,51 @@ export function readLoginCode(doc: CodeDocument, selector: string): string[] | n
     }
     return at;
   };
-  // The first dark pixel on the diagonal is the top-left finder's corner.
-  const start = scan(0, 1, (at) => at < Math.min(width, height) && !dark(at, at));
-  const end = scan(width, -1, (at) => at > start && !dark(at - 1, start));
-  const size = (scan(start, 1, (at) => dark(at, start)) - start) / 7;
-  const count = Math.round((end - start) / size);
-  const middle = (index: number): number => Math.floor(start + (index + 0.5) * size);
+  const any = (length: number, holds: (at: number) => boolean): boolean =>
+    Array.from({ length }, (_unused, at) => at).some(holds);
+  // The edges are found apart, as a canvas can leave more margin on one side.
+  const left = scan(0, 1, (x) => x < width && !any(height, (y) => dark(x, y)));
+  const top = scan(0, 1, (y) => y < height && !any(width, (x) => dark(x, y)));
+  const end = scan(width, -1, (x) => x > left && !dark(x - 1, top));
+  const size = (scan(left, 1, (x) => dark(x, top)) - left) / 7;
+  const count = Math.round((end - left) / size);
+  const middle = (from: number, index: number): number => Math.floor(from + (index + 0.5) * size);
   const row = (y: number): string =>
-    Array.from({ length: count }, (_cell, x) => (dark(middle(x), middle(y)) ? '1' : '0')).join('');
+    Array.from({ length: count }, (_cell, x) =>
+      dark(middle(left, x), middle(top, y)) ? '1' : '0',
+    ).join('');
   // A blank canvas has no finder, which makes the count NaN.
   return count >= 21 && count <= 177 ? Array.from({ length: count }, (_row, y) => row(y)) : null;
 }
 
-/** Accepts only a QR code's shape: a square of 21 to 177 modules a side, in steps of 4. */
+/** The finder patterns' top-left corners, in a code of `size` modules a side. */
+const finderCorners = (size: number): readonly (readonly [number, number])[] => [
+  [0, 0],
+  [size - 7, 0],
+  [0, size - 7],
+];
+
+/**
+ * Whether the three corners hold finder patterns: 7 by 7 modules, dark but
+ * for a light ring one module in. A code read out of line fails this, and
+ * would not scan.
+ */
+function hasFinders(rows: readonly string[]): boolean {
+  const size = rows.length;
+  const modules = rows.join('');
+  return finderCorners(size).every(([left, top]) =>
+    Array.from({ length: 49 }, (_cell, at) => [at % 7, Math.floor(at / 7)] as const).every(
+      ([dx, dy]) =>
+        (modules.charAt((top + dy) * size + left + dx) === '1') ===
+        (Math.max(Math.abs(dx - 3), Math.abs(dy - 3)) !== 2),
+    ),
+  );
+}
+
+/**
+ * Accepts only a QR code's shape: a square of 21 to 177 modules a side, in
+ * steps of 4, with its three finder patterns where they belong.
+ */
 export function parseLoginCode(value: unknown): readonly string[] | undefined {
   if (!Array.isArray(value)) {
     return undefined;
@@ -74,7 +108,7 @@ export function parseLoginCode(value: unknown): readonly string[] | undefined {
     (row: unknown) => typeof row === 'string' && row.length === size && /^[01]+$/.test(row),
   );
   const shaped = size >= MIN_MODULES && size <= MAX_MODULES && (size - MIN_MODULES) % 4 === 0;
-  return square && shaped ? (value as string[]) : undefined;
+  return square && shaped && hasFinders(value as string[]) ? (value as string[]) : undefined;
 }
 
 /** The probe as code for `executeJavaScriptInIsolatedWorld`. */
