@@ -48,7 +48,7 @@ describe('SpellingStep', () => {
   it('turns spell checking on when the user picks a language, which is the consent (#706)', async () => {
     const t = show(['en-GB', 'pt-PT'], false);
     expect(
-      await screen.findByText(/downloaded from Google/, { selector: 'section > p' }),
+      await screen.findByText(/Choose the languages you write in/, { selector: 'section > p' }),
     ).toBeTruthy();
     fireEvent.click(await screen.findByRole('checkbox', { name: /Portuguese/ }));
     expect(t.yapyap.spelling.choose).toHaveBeenCalledWith(['pt-PT']);

@@ -377,7 +377,7 @@
     "language": "Language",
     "languageNote": "YapYap is in English for now. More languages are on their way.",
     "spelling": "Spelling",
-    "spellingNote": "Choose the languages you write in, and YapYap underlines misspelled words as you type. Each language’s dictionary is downloaded from Google the first time it is used.",
+    "spellingNote": "Choose the languages you write in, and YapYap underlines misspelled words as you type.",
     "spellingNoteMac": "YapYap underlines misspelled words as you type, in the languages macOS checks.",
     "look": "Look",
     "closing": "Starting and closing",
