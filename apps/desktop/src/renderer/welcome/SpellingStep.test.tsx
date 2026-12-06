@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeChromeApi } from '../../../test/chrome-api.ts';
 import type { SettingsSnapshot, SpellingLanguages } from '../../shared/api/chrome-api.ts';
@@ -51,15 +51,27 @@ describe('SpellingStep', () => {
       await screen.findByText(/downloaded from Google/, { selector: 'section > p' }),
     ).toBeTruthy();
     fireEvent.click(await screen.findByRole('checkbox', { name: /Portuguese/ }));
-    expect(t.onChange).toHaveBeenCalledExactlyOnceWith('spelling.enabled', true);
     expect(t.yapyap.spelling.choose).toHaveBeenCalledWith(['pt-PT']);
+    // Only once the pick is saved, so the languages asked for again include it.
+    expect(t.onChange).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(t.onChange).toHaveBeenCalledExactlyOnceWith('spelling.enabled', true);
+    });
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /Portuguese/ }).checked).toBe(
+      true,
+    );
   });
 
   it('only changes the languages once spell checking is on', async () => {
     const t = show(['en-GB', 'pt-PT'], true);
     fireEvent.click(await screen.findByRole('checkbox', { name: /Portuguese/ }));
-    expect(t.onChange).not.toHaveBeenCalled();
     expect(t.yapyap.spelling.choose).toHaveBeenCalledWith(['pt-PT']);
+    await waitFor(() => {
+      expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /Portuguese/ }).checked).toBe(
+        true,
+      );
+    });
+    expect(t.onChange).not.toHaveBeenCalled();
   });
 
   it('lists no languages on macOS, which checks spelling itself', async () => {

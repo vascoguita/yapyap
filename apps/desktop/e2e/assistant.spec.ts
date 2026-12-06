@@ -15,6 +15,7 @@ import {
   fakeModelServer,
   focusMain,
   messageArrives,
+  messagesArriveTogether,
   messageEdited,
   messagesArrive,
   openChat,
@@ -140,9 +141,11 @@ test('replaces the suggestions when a newer message arrives, asking once for a b
   }).toPass({ timeout: 15_000 });
   const before = await settledRequests(app, window);
   // Three messages at once ask once, for the last of them.
-  await messageArrives(window, '3EB0F9', 'First?');
-  await messageArrives(window, '3EB0FA', 'Second?');
-  await messageArrives(window, '3EB0FB', 'Third?');
+  await messagesArriveTogether(window, [
+    { id: '3EB0F9', text: 'First?' },
+    { id: '3EB0FA', text: 'Second?' },
+    { id: '3EB0FB', text: 'Third?' },
+  ]);
   await expect(async () => {
     const names = await barNames(app);
     expect(names).toContain('All three, yes');

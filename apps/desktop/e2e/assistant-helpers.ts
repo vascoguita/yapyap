@@ -440,8 +440,20 @@ export async function focusMain(app: ElectronApplication): Promise<void> {
 
 /** A message from someone else arrives in the open chat of the fake WhatsApp page. */
 export async function messageArrives(page: Page, id: string, text: string): Promise<void> {
-  await page.evaluate(
-    ({ id, text }) => {
+  await messagesArriveTogether(page, [{ id, text }]);
+}
+
+/**
+ * Messages from someone else arrive at once in the open chat of the fake
+ * WhatsApp page, as a burst does: in one step, so no look at the page falls
+ * between them, however slow the runner (#707).
+ */
+export async function messagesArriveTogether(
+  page: Page,
+  messages: readonly { readonly id: string; readonly text: string }[],
+): Promise<void> {
+  await page.evaluate((arriving) => {
+    for (const { id, text } of arriving) {
       const row = document.createElement('div');
       row.setAttribute('role', 'row');
       const message = document.createElement('div');
@@ -457,9 +469,8 @@ export async function messageArrives(page: Page, id: string, text: string): Prom
       row.append(message);
       const rows = document.querySelectorAll('#main [role="row"]');
       rows[rows.length - 1]?.after(row);
-    },
-    { id, text },
-  );
+    }
+  }, messages);
 }
 
 /**

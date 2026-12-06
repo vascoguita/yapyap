@@ -21,17 +21,20 @@ export function SpellingStep(props: {
 }): JSX.Element {
   const { api, snapshot, onChange } = props;
   const enabled = snapshot.values['spelling.enabled'] === true;
-  const { state, choose, retry } = useSpelling(api, enabled);
+  const { state, setState, retry } = useSpelling(api, enabled);
   const shown = useShownDictionaries(state?.dictionaries ?? {});
   const listed = state !== undefined && state.available.length > 0;
+  // The languages are saved first: turning spelling on asks for them again, which must find the pick (#706).
   const pick = useCallback(
     (languages: readonly string[]): void => {
-      if (!enabled) {
-        onChange('spelling.enabled', true);
-      }
-      choose(languages);
+      void api.spelling.choose(languages).then((next) => {
+        setState(next);
+        if (!enabled) {
+          onChange('spelling.enabled', true);
+        }
+      });
     },
-    [enabled, onChange, choose],
+    [api, enabled, onChange, setState],
   );
   return (
     <section class="welcome-spelling">

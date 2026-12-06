@@ -55,6 +55,12 @@ function fakeContents() {
   return { contents, fire };
 }
 
+/** The defaults with spell checking off, as on Windows and Linux; macOS starts with it on (#706). */
+function spellingOff(): Settings {
+  const settings = defaultSettings();
+  return { ...settings, spelling: { ...settings.spelling, enabled: false } };
+}
+
 function fakes(env: Record<string, string | undefined> = {}, argv: readonly string[] = []) {
   const web = fakeContents();
   const listeners = new Map<string, (...args: never[]) => void>();
@@ -950,6 +956,7 @@ describe('startApp', () => {
 
   it('shows YapYap’s tip in the bar, and draws the bar again once it is answered (#706)', async () => {
     const f = fakes();
+    f.settings.current = spellingOff;
     await startApp(f);
     f.runtime.assistantBarView?.show(false);
     expect(f.web.contents.executeJavaScriptInIsolatedWorld).toHaveBeenLastCalledWith(1000, [
@@ -1511,6 +1518,7 @@ describe('startApp', () => {
 
   it('keeps spell checking off, and fetches no dictionary, until the user turns it on', async () => {
     const f = fakes();
+    f.settings.current = spellingOff;
     await startApp(f);
     expect(f.accountSession.setSpellCheckerLanguages).toHaveBeenLastCalledWith([]);
     expect(f.accountSession.setSpellCheckerEnabled).toHaveBeenLastCalledWith(false);
