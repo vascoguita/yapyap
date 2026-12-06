@@ -69,6 +69,7 @@ import {
   takeGlobalShortcuts,
   openMainWindow,
   refusal,
+  startupNotices,
   windowStartsHidden,
 } from './startup.ts';
 import type {
@@ -817,13 +818,20 @@ function browserIdentity<Window extends WindowPort>(
   };
 }
 
-/** Tells the user about startup and a past crash; headless, nobody could answer the dialogs. */
+/**
+ * Tells the user about startup and a past crash. Headless, nobody could
+ * answer the dialogs or see a notification, so the notices go to the
+ * terminal, and updates and crash review wait for a desktop launch.
+ */
 function announceUnlessHeadless<Window extends WindowPort>(
   deps: StartDependencies<Window>,
   graphics: Graphics,
   reportCrash: () => void,
 ): void {
   if (headlessRequested(deps.argv)) {
+    for (const notice of startupNotices(deps.settings, graphics)) {
+      deps.terminal.write(`${notice}\n`);
+    }
     return;
   }
   announceStartup(deps, graphics);

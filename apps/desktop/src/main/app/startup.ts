@@ -75,7 +75,7 @@ export function applyDisplayBackend<Window extends WindowPort>(
   deps: StartDependencies<Window>,
 ): DisplayBackend {
   const headless = headlessRequested(deps.argv)
-    ? useHeadlessDisplay(deps.app.commandLine, deps.argv)
+    ? useHeadlessDisplay(deps.app.commandLine, deps.argv, deps.platform)
     : undefined;
   if (headless !== undefined) {
     return headless;
@@ -133,14 +133,19 @@ export function announceStartup(
     every: setInterval,
     warn: deps.warn,
   });
-  if (deps.settings.notice !== undefined) {
-    deps.notify(deps.settings.notice);
+  for (const notice of startupNotices(deps.settings, graphics)) {
+    deps.notify(notice);
   }
+}
+
+/** What the user is told as YapYap starts: how its settings loaded, and its graphics fallback. */
+export function startupNotices(
+  settings: Pick<StartDependencies<WindowPort>['settings'], 'notice'>,
+  graphics: Graphics,
+): readonly string[] {
   const graphicsNotice =
     graphics.reason === undefined ? undefined : GRAPHICS_NOTICES[graphics.reason];
-  if (graphicsNotice !== undefined) {
-    deps.notify(graphicsNotice);
-  }
+  return [settings.notice, graphicsNotice].filter((notice) => notice !== undefined);
 }
 
 export function whatsAppOrigin(env: Environment, warn: (message: string) => void): string {

@@ -33,7 +33,11 @@ describe('headlessCanStart', () => {
 describe('useHeadlessDisplay', () => {
   it('turns the GPU off on Chromium’s headless backend', () => {
     const commandLine = { appendSwitch: vi.fn() };
-    const display = useHeadlessDisplay(commandLine, ['yapyap', '--ozone-platform=headless']);
+    const display = useHeadlessDisplay(
+      commandLine,
+      ['yapyap', '--ozone-platform=headless'],
+      'linux',
+    );
     expect(commandLine.appendSwitch.mock.calls).toEqual([['disable-gpu']]);
     expect(display).toEqual({
       ozonePlatform: undefined,
@@ -43,9 +47,14 @@ describe('useHeadlessDisplay', () => {
     });
   });
 
-  it('leaves any other display alone, where only the window stays hidden', () => {
+  it('leaves any other display, and macOS and Windows, alone, where only the window stays hidden', () => {
     const commandLine = { appendSwitch: vi.fn() };
-    expect(useHeadlessDisplay(commandLine, ['yapyap', '--ozone-platform=x11'])).toBeUndefined();
+    const backend = ['yapyap', '--ozone-platform=headless'];
+    expect(
+      useHeadlessDisplay(commandLine, ['yapyap', '--ozone-platform=x11'], 'linux'),
+    ).toBeUndefined();
+    expect(useHeadlessDisplay(commandLine, backend, 'darwin')).toBeUndefined();
+    expect(useHeadlessDisplay(commandLine, backend, 'win32')).toBeUndefined();
     expect(commandLine.appendSwitch).not.toHaveBeenCalled();
   });
 });

@@ -44,14 +44,16 @@ export function headlessCanStart(
 /**
  * On Chromium's headless backend, turns the GPU off, or the GPU process would
  * look for an X display and quit; unsafe SwiftShader, the other way around
- * that, stays off. Anywhere else the display is the usual one, with the
+ * that, stays off. The backend is Ozone's, which only Linux uses: anywhere
+ * else, or with another backend, the display is the usual one, with the
  * window hidden, and this returns nothing.
  */
 export function useHeadlessDisplay(
   commandLine: SwitchLine,
   argv: readonly string[],
+  platform: string,
 ): DisplayBackend | undefined {
-  if (!argv.includes(HEADLESS_BACKEND)) {
+  if (platform !== 'linux' || !argv.includes(HEADLESS_BACKEND)) {
     return undefined;
   }
   commandLine.appendSwitch('disable-gpu');

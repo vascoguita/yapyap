@@ -1962,6 +1962,19 @@ describe('startApp headless', () => {
     expect(f.createWindow).toHaveBeenCalledWith(expect.objectContaining({ show: false }));
   });
 
+  it('writes the startup notices to the terminal, where a notification has nobody to see it', async () => {
+    const f = headless();
+    const now = Date.now();
+    f.gpuCrashLog.read = () => JSON.stringify([now - 3, now - 2, now - 1]);
+    f.settings.notice = 'Some settings were invalid and were reset to their defaults.';
+    await startApp(f);
+    expect(f.notify).not.toHaveBeenCalled();
+    expect(f.terminal.write.mock.calls).toEqual([
+      ['Some settings were invalid and were reset to their defaults.\n'],
+      ['Graphics kept crashing, so YapYap started without hardware acceleration this time.\n'],
+    ]);
+  });
+
   it('keeps a window last left maximized out of sight, and off the macOS Dock', async () => {
     const f = { ...headless(), platform: 'darwin' as const };
     const dock = { hide: vi.fn(), show: vi.fn(() => Promise.resolve()) };
