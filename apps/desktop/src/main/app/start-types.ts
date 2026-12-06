@@ -1,4 +1,5 @@
 import type { DictionaryWatch } from '../spelling/dictionaries.ts';
+import type { Terminal } from '../headless/headless.ts';
 import type { AccountAvatars, AvatarPage } from '../accounts/avatars.ts';
 import type { ChromeFeature, ChromeRuntime, WhatsAppContents } from '../chrome/feature.ts';
 import type { SidebarPort } from '../accounts/sidebar-handlers.ts';
@@ -108,6 +109,8 @@ export interface AppPort {
   ): unknown;
   requestSingleInstanceLock(): boolean;
   quit(): void;
+  /** Ends at once, before Chromium starts on a display that is not there. */
+  exit(code: number): void;
 }
 
 /** An account's WhatsApp, in its own view and partition (ADR 0001). */
@@ -194,6 +197,8 @@ export interface StartDependencies<Window extends WindowPort> {
   readonly chatListWidths: ChatListWidths;
   /** `hints.json`: the tips the user answered for good (#706). */
   readonly hintsFile: TextFile;
+  /** `welcome-due`: a headless first run left the welcome for the first desktop launch (ADR 0021). */
+  readonly welcomeDue: TextFile;
   /** `process.versions.chrome`: the identity must match the bundled engine. */
   readonly chromeVersion: string;
   readonly platform: string;
@@ -209,10 +214,12 @@ export interface StartDependencies<Window extends WindowPort> {
   readonly capture: (pickInApp: PickInApp, wayland: boolean) => DisplayCapturePort;
   readonly chrome: ChromeFeature;
   readonly env: Environment;
-  /** The command line, for `--safe-mode` and the login flag. */
+  /** The command line, for `--safe-mode`, `--headless` and the login flag. */
   readonly argv: readonly string[];
   /** Whether macOS opened YapYap as a login item, which passes no flag (#699). */
   readonly wasOpenedAtLogin: () => boolean;
+  /** Where headless mode shows what the user must see, such as a login code (ADR 0021). */
+  readonly terminal: Terminal;
   readonly openExternal: (url: string) => Promise<unknown>;
   readonly isOnline: () => boolean;
   readonly onResume: (listener: () => void) => void;

@@ -82,6 +82,7 @@ import { assistantKeys } from './assistant/keys.ts';
 import { assistantMayReach, confinedFetch, guardedAssistantSession } from './assistant/net.ts';
 import { agentTokens } from './agents/tokens.ts';
 import { listenForAgents } from './agents/listener.ts';
+import { headlessRequested, headlessSay, type Terminal } from './headless/headless.ts';
 import { trayImage } from './tray/tray-icon.ts';
 import {
   createAccountHost,
@@ -108,6 +109,7 @@ const DOWNLOADS_STATE = join(USER_DATA, 'downloads.json');
 const CUSTOM_CODE = join(USER_DATA, 'custom-code.json');
 const CHAT_LIST_STATE = join(USER_DATA, 'chat-list.json');
 const HINTS_STATE = join(USER_DATA, 'hints.json');
+const WELCOME_STATE = join(USER_DATA, 'welcome-due');
 // The assistant's state and allowed chats are no preferences, so they live apart from settings (ADR 0017).
 const ASSISTANT_CHATS = join(USER_DATA, 'assistant-chats.json');
 // The agents' tokens are state, kept apart from settings and never exported (ADR 0019).
@@ -133,6 +135,17 @@ logProcessErrors(process, (message) => {
 const warn = (message: string): void => {
   logger.log('warn', message);
 };
+
+const headless = headlessRequested(process.argv);
+
+const terminal: Terminal = {
+  isTTY: process.stdout.isTTY,
+  write: (text) => {
+    process.stdout.write(text);
+  },
+};
+
+const sayHeadless = headlessSay(headless, terminal);
 
 const notify = (body: string): void => {
   new Notification({ title: PRODUCT_NAME, body }).show();
@@ -313,6 +326,10 @@ const chrome = createChromeFeature({
     serve: (port, answer) => listenForAgents(port, answer, warn),
     now: Date.now,
     version: app.getVersion(),
+    alwaysOn: headless,
+    onListening: (address) => {
+      sayHeadless(en.headless.agents({ address }));
+    },
   },
 });
 
@@ -350,6 +367,7 @@ void startAppReporting(
     ipc: ipcMain,
     chatListWidths: chatListWidths(textFileAt(CHAT_LIST_STATE), warn),
     hintsFile: textFileAt(HINTS_STATE),
+    welcomeDue: textFileAt(WELCOME_STATE),
     saveAccounts: (accounts) => {
       saveAccounts(USER_DATA, accounts);
     },
@@ -362,6 +380,7 @@ void startAppReporting(
     env: process.env,
     argv: process.argv,
     wasOpenedAtLogin: () => app.getLoginItemSettings().wasOpenedAtLogin,
+    terminal,
     openExternal: (url) => shell.openExternal(url),
     isOnline: () => net.isOnline(),
     avatarImage: (bytes) => shrinkAvatar(nativeImage.createFromBuffer(Buffer.from(bytes))),

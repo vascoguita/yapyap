@@ -16,6 +16,9 @@ import { WHATSAPP_ORIGIN } from './whatsapp-origin.ts';
 import type { WindowOptions } from '../window/windows.ts';
 import type { AssistantBar } from '../assistant/bar.ts';
 import type { AssistantBarView } from '../assistant/bar-page.ts';
+import { LOGIN_CODE } from '../../adapter/login-code.ts';
+import { en } from '../../shared/messages/en.ts';
+import { PAIRING_CHECK_MS } from '../headless/pairing.ts';
 
 const ACCOUNT = '0b6c3f0e-58a4-4a39-9a43-6f0c1c1f6a01';
 const SECOND = '7d2e9b1c-3f4a-4c5d-8e6f-1a2b3c4d5e6f';
@@ -90,6 +93,7 @@ function fakes(env: Record<string, string | undefined> = {}, argv: readonly stri
       );
     }),
     quit: vi.fn(),
+    exit: vi.fn(),
     requestSingleInstanceLock: vi.fn(() => true),
   } satisfies AppPort;
   const window = {
@@ -354,12 +358,19 @@ function fakes(env: Record<string, string | undefined> = {}, argv: readonly stri
     env,
     argv,
     wasOpenedAtLogin: vi.fn(() => false),
+    terminal: { isTTY: true, write: vi.fn<(text: string) => void>() },
     chatListWidths: {
       get: vi.fn<(account: string) => number | undefined>(() => undefined),
       set: vi.fn(),
       forget: vi.fn(),
     },
     hintsFile: {
+      read: vi.fn((): string => {
+        throw new Error('ENOENT');
+      }),
+      write: vi.fn(),
+    },
+    welcomeDue: {
       read: vi.fn((): string => {
         throw new Error('ENOENT');
       }),
@@ -859,6 +870,18 @@ describe('startApp', () => {
     const [change] = first.settings.update.mock.calls.at(-1) as [(settings: unknown) => unknown];
     const settings = defaultSettings();
     expect(change(settings)).toBe(settings);
+  });
+
+  it('opens the welcome a headless first run left due, once', async () => {
+    const f = fakes();
+    f.welcomeDue.read.mockReturnValue('due');
+    await startApp(f);
+    expect(f.runtime.openWelcome).toHaveBeenCalledOnce();
+    expect(f.welcomeDue.write).toHaveBeenCalledExactlyOnceWith('');
+    const first = fakes();
+    first.settings.firstRun = true;
+    await startApp(first);
+    expect(first.welcomeDue.write).not.toHaveBeenCalled();
   });
 
   it('puts YapYap in the tray, keeping its menu and count up to date', async () => {
@@ -1847,5 +1870,164 @@ describe('startApp', () => {
     await startApp(f);
     expect(f.web.contents.loadURL).toHaveBeenCalledWith(WHATSAPP_ORIGIN);
     expect(f.warn).toHaveBeenCalledWith(expect.stringContaining('only loopback'));
+  });
+});
+
+/** A 21-module code: its three finder patterns, 7 by 7 with a light ring, and light elsewhere. */
+function finderCode(): string[] {
+  const corners = [
+    [0, 0],
+    [14, 0],
+    [0, 14],
+  ] as const;
+  const dark = (x: number, y: number): boolean =>
+    corners.some(
+      ([left, top]) =>
+        x >= left &&
+        x < left + 7 &&
+        y >= top &&
+        y < top + 7 &&
+        Math.max(Math.abs(x - left - 3), Math.abs(y - top - 3)) !== 2,
+    );
+  return Array.from({ length: 21 }, (_row, y) =>
+    Array.from({ length: 21 }, (_cell, x) => (dark(x, y) ? '1' : '0')).join(''),
+  );
+}
+
+describe('startApp headless', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** A first launch with an unclean exit and a release out, all of which would ask the user. */
+  function headless(argv = ['yapyap', '--headless', '--ozone-platform=headless']) {
+    const f = fakes({}, argv);
+    f.settings.firstRun = true;
+    f.releases.policy = 'self-update';
+    f.stored.set('running.json', '{"version":"0.0.9","startedAt":1000}');
+    const settings = defaultSettings();
+    f.settings.current = () => ({
+      ...settings,
+      privacy: { ...settings.privacy, crashReports: 'ask' },
+      reliability: { ...settings.reliability, displayBackend: 'x11' },
+    });
+    return f;
+  }
+
+  it('runs on Chromium’s headless backend without a GPU, whatever backend settings choose', async () => {
+    const f = headless();
+    await startApp(f);
+    expect(f.app.commandLine.appendSwitch.mock.calls).toEqual([['disable-gpu']]);
+    expect(f.capture).toHaveBeenCalledExactlyOnceWith(expect.any(Function), false);
+    expect(f.createWindow).toHaveBeenCalledOnce();
+  });
+
+  it('says how to start, and ends at once, with neither that backend nor a display', async () => {
+    const f = headless(['yapyap', '--headless']);
+    await startApp(f);
+    expect(f.logError).toHaveBeenCalledExactlyOnceWith(en.headless.needsBackend);
+    expect(f.app.exit).toHaveBeenCalledExactlyOnceWith(1);
+    expect(f.app.whenReady).not.toHaveBeenCalled();
+    expect(f.app.commandLine.appendSwitch).not.toHaveBeenCalled();
+  });
+
+  it('keeps a display it has, with the window hidden and the GPU on', async () => {
+    const f = fakes({ DISPLAY: ':0' }, ['yapyap', '--headless']);
+    await startApp(f);
+    f.web.fire('dom-ready');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(f.app.exit).not.toHaveBeenCalled();
+    expect(f.app.commandLine.appendSwitch).not.toHaveBeenCalledWith('disable-gpu');
+    expect(f.window.show).not.toHaveBeenCalled();
+  });
+
+  it('shows no window, tray, assistant bar, welcome, update or crash review, and takes no shortcut', async () => {
+    const f = headless();
+    await startApp(f);
+    f.web.fire('dom-ready');
+    f.web.fire('page-title-updated', {}, '(2) WhatsApp');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(f.window.show).not.toHaveBeenCalled();
+    expect(f.tray.create).not.toHaveBeenCalled();
+    expect(f.runtime.openWelcome).not.toHaveBeenCalled();
+    expect(f.welcomeDue.write).toHaveBeenCalledExactlyOnceWith('due');
+    expect(f.selfUpdate.updater).not.toHaveBeenCalled();
+    expect(f.crashes.review).not.toHaveBeenCalled();
+    expect(f.globalShortcuts.register).not.toHaveBeenCalled();
+    expect(f.runtime.attachAssistantBar).not.toHaveBeenCalled();
+    expect(f.createWindow).toHaveBeenCalledWith(expect.objectContaining({ show: false }));
+  });
+
+  it('writes the startup notices to the terminal, where a notification has nobody to see it', async () => {
+    const f = headless();
+    const now = Date.now();
+    f.gpuCrashLog.read = () => JSON.stringify([now - 3, now - 2, now - 1]);
+    f.settings.notice = 'Some settings were invalid and were reset to their defaults.';
+    await startApp(f);
+    expect(f.notify).not.toHaveBeenCalled();
+    expect(f.terminal.write.mock.calls).toEqual([
+      ['Some settings were invalid and were reset to their defaults.\n'],
+      ['Graphics kept crashing, so YapYap started without hardware acceleration this time.\n'],
+    ]);
+  });
+
+  it('keeps a window last left maximized out of sight, and off the macOS Dock', async () => {
+    const f = { ...headless(), platform: 'darwin' as const };
+    const dock = { hide: vi.fn(), show: vi.fn(() => Promise.resolve()) };
+    f.dock = dock;
+    f.windowState.read.mockReturnValueOnce(
+      JSON.stringify({ bounds: { x: 0, y: 0, width: 900, height: 600 }, maximized: true }),
+    );
+    await startApp(f);
+    expect(f.window.maximize).not.toHaveBeenCalled();
+    expect(dock.hide).toHaveBeenCalledOnce();
+  });
+
+  it('shows a logged-out account’s code in the terminal until it is linked', async () => {
+    const f = headless();
+    let state = { view: 'logged-out', chatOpen: false, unread: 0 };
+    const code = finderCode();
+    const probe = f.web.contents.executeJavaScriptInIsolatedWorld;
+    probe.mockImplementation(() => {
+      const [, [script]] = probe.mock.lastCall as unknown as [number, { code: string }[]];
+      return Promise.resolve(script?.code === LOGIN_CODE ? code : state);
+    });
+    await startApp(f);
+    expect(f.terminal.write).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(PAIRING_CHECK_MS);
+    expect(f.terminal.write).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining(`${en.headless.scan({ account: 'WhatsApp' })}\n`),
+    );
+    state = { view: 'chats', chatOpen: false, unread: 0 };
+    await vi.advanceTimersByTimeAsync(PAIRING_CHECK_MS);
+    expect(f.terminal.write).toHaveBeenLastCalledWith(
+      `${en.headless.linked({ account: 'WhatsApp' })}\n`,
+    );
+  });
+
+  it('never shows a code outside headless mode', async () => {
+    const f = fakes();
+    f.web.contents.executeJavaScriptInIsolatedWorld.mockResolvedValue({
+      view: 'logged-out',
+      chatOpen: false,
+      unread: 0,
+    });
+    await startApp(f);
+    await vi.advanceTimersByTimeAsync(PAIRING_CHECK_MS * 2);
+    expect(f.terminal.write).not.toHaveBeenCalled();
+  });
+
+  it('refuses to start without the sandbox with no dialog, only the logged reason', async () => {
+    const f = { ...headless(), sandboxDisabled: true };
+    await startApp(f);
+    expect(f.logError).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/cannot start safely/),
+    );
+    expect(f.explainUnsafeStart).not.toHaveBeenCalled();
+    expect(f.app.quit).toHaveBeenCalledOnce();
   });
 });

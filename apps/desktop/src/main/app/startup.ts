@@ -15,6 +15,7 @@ import { en } from '../../shared/messages/en.ts';
 import { followGlobalShortcuts, toggleWindow } from '../shortcuts/global-shortcuts.ts';
 import { createProxyLogin } from '../network/proxy-login.ts';
 import { useCameraPortal } from '../permissions/camera-portal.ts';
+import { headlessCanStart, headlessRequested, useHeadlessDisplay } from '../headless/headless.ts';
 import type { ChromeRuntime } from '../chrome/feature.ts';
 import type { StartDependencies, WindowPort } from './start-types.ts';
 import type { Environment } from '../support/environment.ts';
@@ -73,6 +74,12 @@ export function beforeReady<Window extends WindowPort>(
 export function applyDisplayBackend<Window extends WindowPort>(
   deps: StartDependencies<Window>,
 ): DisplayBackend {
+  const headless = headlessRequested(deps.argv)
+    ? useHeadlessDisplay(deps.app.commandLine, deps.argv, deps.platform)
+    : undefined;
+  if (headless !== undefined) {
+    return headless;
+  }
   const display = chooseDisplayBackend({
     platform: deps.platform,
     setting: deps.settings.current().reliability.displayBackend,
@@ -126,14 +133,19 @@ export function announceStartup(
     every: setInterval,
     warn: deps.warn,
   });
-  if (deps.settings.notice !== undefined) {
-    deps.notify(deps.settings.notice);
+  for (const notice of startupNotices(deps.settings, graphics)) {
+    deps.notify(notice);
   }
+}
+
+/** What the user is told as YapYap starts: how its settings loaded, and its graphics fallback. */
+export function startupNotices(
+  settings: Pick<StartDependencies<WindowPort>['settings'], 'notice'>,
+  graphics: Graphics,
+): readonly string[] {
   const graphicsNotice =
     graphics.reason === undefined ? undefined : GRAPHICS_NOTICES[graphics.reason];
-  if (graphicsNotice !== undefined) {
-    deps.notify(graphicsNotice);
-  }
+  return [settings.notice, graphicsNotice].filter((notice) => notice !== undefined);
 }
 
 export function whatsAppOrigin(env: Environment, warn: (message: string) => void): string {
@@ -177,6 +189,19 @@ export function takeGlobalShortcuts<Window extends WindowPort>(
   });
 }
 
+/**
+ * Whether the main window starts out of sight: started in the background at
+ * login, or headless, where nobody is there to see it (ADR 0021).
+ */
+export function windowStartsHidden<Window extends WindowPort>(
+  deps: StartDependencies<Window>,
+): boolean {
+  return (
+    startsHidden(deps.settings.current().general.startMinimized, deps) ||
+    headlessRequested(deps.argv)
+  );
+}
+
 /** Opens the main window where the user left it. */
 export function openMainWindow<Window extends WindowPort>(
   deps: StartDependencies<Window>,
@@ -190,7 +215,7 @@ export function openMainWindow<Window extends WindowPort>(
     settings: deps.settings,
     app: deps.app,
     warn: deps.warn,
-    hidden: startsHidden(deps.settings.current().general.startMinimized, deps),
+    hidden: windowStartsHidden(deps),
     leaveDock: dockFollowsWindow(window, {
       dock: deps.dock,
       focus: () => {
@@ -207,17 +232,36 @@ export function openMainWindow<Window extends WindowPort>(
   return window;
 }
 
-/** Never runs unsandboxed: explains why YapYap will not start, then quits. */
-export function refuseWithoutSandbox<Window extends WindowPort>(
+/**
+ * Never runs unsandboxed: explains why YapYap will not start, then quits.
+ * Headless, the logged reason is all there is, since nobody sees a dialog.
+ */
+function refuseWithoutSandbox<Window extends WindowPort>(
   deps: StartDependencies<Window>,
 ): Promise<void> {
   return refuseUnsafeStart({
     whenReady: () => deps.app.whenReady(),
-    explain: deps.explainUnsafeStart,
+    explain: headlessRequested(deps.argv) ? () => Promise.resolve(false) : deps.explainUnsafeStart,
     openExternal: deps.openExternal,
     logError: deps.logError,
     quit: () => {
       deps.app.quit();
     },
   });
+}
+
+/**
+ * Why YapYap must not start, as the work of saying so, or nothing when it may.
+ * A headless start with no display to run on ends at once, saying how to
+ * start it, before Chromium looks for one and crashes (ADR 0021).
+ */
+export function refusal<Window extends WindowPort>(
+  deps: StartDependencies<Window>,
+): Promise<void> | undefined {
+  if (headlessRequested(deps.argv) && !headlessCanStart(deps.argv, deps.platform, deps.env)) {
+    deps.logError(en.headless.needsBackend);
+    deps.app.exit(1);
+    return Promise.resolve();
+  }
+  return deps.sandboxDisabled ? refuseWithoutSandbox(deps) : undefined;
 }
