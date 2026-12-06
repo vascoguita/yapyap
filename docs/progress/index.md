@@ -42,7 +42,7 @@ their reasons belong in the ADRs (`docs/adr/`), and released changes in
   conflicts).
 - **Planned features.** The website marks unshipped features as planned.
   When a feature ships, drop its "(planned)" marker and add its settings,
-  files and flags to `docs/guide/reference.md`.
+  files and flags to `docs/developers/reference.md`.
 - **Settings sections.** A new section must be listed in
   `EXPORTED_SECTIONS` or `LOCAL_SECTIONS` (`settings/transfer.ts`); a test
   fails until it is.

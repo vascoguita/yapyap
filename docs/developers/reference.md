@@ -1,22 +1,24 @@
 # Reference
 
-The details behind the [user guide](/guide/): every setting, where YapYap
-keeps its files, and how to start it from the command line.
+The technical details behind the [user guide](/guide/): every setting as
+it is stored, where YapYap keeps its files, how to start it from the
+command line, and the chat links it opens. For what each setting does in
+plain words, see [Settings](/guide/settings).
 
 ## Settings
 
 Change settings in **Settings** (<kbd>Ctrl</kbd>+<kbd>,</kbd>, or
-<kbd>⌘</kbd>+<kbd>,</kbd> on macOS). They are saved in `settings.json` in
+<kbd>⌘</kbd><kbd>,</kbd> on macOS). They are saved in `settings.json` in
 the [profile folder](#files).
 
 | Setting                                   | In the file                         | Default               | Notes                                                                                                                                                 |
 | ----------------------------------------- | ----------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Start at login                            | `general.autostart`                 | Off                   | Follows the system's login items; in Flatpak, your desktop asks first                                                                                 |
 | Start in the background                   | `general.startMinimized`            | Off                   | At login only: starts in the tray, without its window; on macOS in the menu bar alone, with no Dock icon                                              |
-| Get beta updates                          | `general.betaUpdates`               | Off                   | Only in builds that update or announce updates; see [betas](install.md#betas)                                                                         |
+| Get beta updates                          | `general.betaUpdates`               | Off                   | Only in builds that update or announce updates; see [betas](/guide/install#betas)                                                                     |
 | Do not disturb                            | `general.doNotDisturb`              | Off                   | Also in the tray and the Account menu                                                                                                                 |
 | Close to the tray                         | `general.closeToTray`               | On; off on macOS      | **Close to the menu bar** on macOS, which always keeps running: there it also leaves the Dock until the window shows                                  |
-| Check spelling                            | `spelling.enabled`                  | On on macOS; else off | Downloads a dictionary from Google on Windows and Linux; see [Spelling](/guide/#spelling)                                                             |
+| Check spelling                            | `spelling.enabled`                  | On on macOS; else off | Downloads a dictionary from Google on Windows and Linux; see [Spelling](/guide/spelling)                                                              |
 | Spelling languages                        | `spelling.languages`                | Empty                 | Settings → Spelling, or right-click → Languages…; up to ten, such as `en-GB`; empty means the system's language                                       |
 | Theme                                     | `appearance.theme`                  | System                | `system`, `light` or `dark`                                                                                                                           |
 | Tray icon                                 | `appearance.trayIcon`               | App icon              | `color`, `auto`, `light` or `dark`; one-color icons are templates on macOS                                                                            |
@@ -46,12 +48,12 @@ the [profile folder](#files).
 | Blur WhatsApp when YapYap is not in front | `privacy.blurWhenUnfocused`         | Off                   | The privacy screen covers WhatsApp while another window is in front                                                                                   |
 | Blur WhatsApp when you are away           | `privacy.blurWhenIdle`              | Off                   | After five minutes without using the computer                                                                                                         |
 | Show message text in notifications        | `privacy.notificationText`          | On                    | Off shows “New message”; the text never reaches the system                                                                                            |
-| Proxy                                     | `network.proxyMode`                 | System                | `system`, `direct` or `manual`; see [Proxy](/guide/#proxy)                                                                                            |
+| Proxy                                     | `network.proxyMode`                 | System                | `system`, `direct` or `manual`; see [Proxy](/guide/proxy)                                                                                             |
 | Proxy address                             | `network.proxyServer`               | Empty                 | With `manual`: `http://`, `https://` or `socks5://`, a host and a port                                                                                |
 | Ask where to save each file               | `downloads.askWhere`                | Off                   | Off saves to the Downloads folder; on starts the dialog in the last folder chosen                                                                     |
 | Save files to                             | `downloads.folder`                  | Your Downloads folder | Set with Change… in Settings; a folder that is gone means Downloads again                                                                             |
 | Open files when they finish downloading   | `downloads.openWhenDone`            | Off                   | PDFs, pictures, sound, video and text only; nothing that could run                                                                                    |
-| Keyboard shortcuts                        | `shortcuts.custom`                  | YapYap's own keys     | Only the shortcuts you changed; see [keyboard shortcuts](#keyboard-shortcuts)                                                                         |
+| Keyboard shortcuts                        | `shortcuts.custom`                  | YapYap's own keys     | Only the shortcuts you changed; see [keyboard shortcuts](/guide/shortcuts)                                                                            |
 | Show or hide YapYap from any app          | `shortcuts.global`                  | None                  | Keys that work while you use other apps                                                                                                               |
 
 YapYap checks `settings.json` every time it starts, and never fails to start
@@ -96,7 +98,7 @@ YapYap is closed resets YapYap completely and logs you out of WhatsApp.
 | Option                                                                                                | Effect                                                                                                                                                        |
 | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--headless`                                                                                          | Runs with no window, tray or dialog, with the MCP server on. On Linux with no display, add `--ozone-platform=headless` (see [headless mode](/guide/headless)) |
-| `--safe-mode`                                                                                         | Starts without hardware acceleration, for this launch only (see [graphics problems](/guide/#graphics-problems))                                               |
+| `--safe-mode`                                                                                         | Starts without hardware acceleration, for this launch only (see [graphics problems](/guide/troubleshooting#graphics-problems))                                |
 | `--ozone-platform=wayland` or `=x11`                                                                  | Linux: uses that display backend for this launch, over the setting and `ELECTRON_OZONE_PLATFORM_HINT`                                                         |
 | `--proxy-server=<proxy>`, `--proxy-bypass-list=<hosts>`, `--proxy-pac-url=<url>`, `--no-proxy-server` | Chromium's proxy options: used for this launch while Settings → Network → Proxy follows the system                                                            |
 | A chat link                                                                                           | Opens that chat, for example `yapyap "https://wa.me/15551234567?text=Hi"` (see [chat links](#chat-links))                                                     |
@@ -131,48 +133,3 @@ matching chat:
 The phone number and the text are optional. YapYap keeps only those two
 values and drops everything else in the link. Starting YapYap while it is
 already running passes the link to the open window.
-
-## Keyboard shortcuts
-
-Settings → Keyboard shortcuts, which **Help → Keyboard Shortcuts…**
-(<kbd>Ctrl</kbd>+<kbd>/</kbd>, <kbd>⌘</kbd><kbd>/</kbd> on macOS) opens, lists
-every shortcut with the keys of your system. **Change** next to one
-waits for the new keys: press them, or Escape to keep the old ones. YapYap
-refuses keys another action already uses, and keys without Ctrl, Alt,
-Shift or ⌘, unless they are a function key. **Reset** goes back to YapYap's own keys.
-Switching accounts keeps its digits: give it keys ending in 1, and 2 to 9
-follow.
-
-Under **From any app**, **Show or hide YapYap** works while you use other
-apps. It has no keys until you give it some; **Remove** gives them back.
-If another app already holds the keys, or your system does not let apps use
-keys everywhere (as on some Wayland desktops), the window says so.
-
-On macOS, use <kbd>⌘</kbd> where this table says <kbd>Ctrl</kbd>, unless it
-names other keys.
-
-| Shortcut                                                                                                | Action                                                      |
-| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| <kbd>Ctrl</kbd>+<kbd>,</kbd>                                                                            | Open Settings                                               |
-| <kbd>Ctrl</kbd>+<kbd>/</kbd>                                                                            | Show these shortcuts                                        |
-| <kbd>Ctrl</kbd>+<kbd>1</kbd>                                                                            | Switch to the first account; 2 to 9 switch to the next ones |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd>                                                           | Turn the privacy screen on or off                           |
-| <kbd>Ctrl</kbd>+<kbd>=</kbd>                                                                            | Zoom in                                                     |
-| <kbd>Ctrl</kbd>+<kbd>-</kbd>                                                                            | Zoom out                                                    |
-| <kbd>Ctrl</kbd>+<kbd>0</kbd>                                                                            | Actual size                                                 |
-| <kbd>Ctrl</kbd>+<kbd>R</kbd>                                                                            | Reload WhatsApp                                             |
-| <kbd>F11</kbd> (macOS: <kbd>⌃</kbd><kbd>⌘</kbd><kbd>F</kbd>)                                            | Full screen                                                 |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> (macOS: <kbd>⌥</kbd><kbd>⌘</kbd><kbd>I</kbd>)             | Developer tools                                             |
-| <kbd>Ctrl</kbd>+<kbd>Z</kbd>                                                                            | Undo                                                        |
-| <kbd>Ctrl</kbd>+<kbd>Y</kbd> (macOS: <kbd>⇧</kbd><kbd>⌘</kbd><kbd>Z</kbd>)                              | Redo                                                        |
-| <kbd>Ctrl</kbd>+<kbd>X</kbd>                                                                            | Cut                                                         |
-| <kbd>Ctrl</kbd>+<kbd>C</kbd>                                                                            | Copy                                                        |
-| <kbd>Ctrl</kbd>+<kbd>V</kbd>                                                                            | Paste                                                       |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> (macOS: <kbd>⌥</kbd><kbd>⇧</kbd><kbd>⌘</kbd><kbd>V</kbd>) | Paste as plain text                                         |
-| <kbd>Ctrl</kbd>+<kbd>A</kbd>                                                                            | Select all                                                  |
-| <kbd>Ctrl</kbd>+<kbd>M</kbd>                                                                            | Minimize the window                                         |
-| <kbd>Ctrl</kbd>+<kbd>W</kbd>                                                                            | Close the window                                            |
-| <kbd>Ctrl</kbd>+<kbd>J</kbd> (macOS: <kbd>⇧</kbd><kbd>⌘</kbd><kbd>J</kbd>)                              | Show downloads                                              |
-| <kbd>⌘</kbd><kbd>H</kbd> (macOS)                                                                        | Hide YapYap                                                 |
-| <kbd>Ctrl</kbd>+<kbd>Q</kbd> (not on Windows)                                                           | Quit YapYap                                                 |
-| <kbd>Alt</kbd>                                                                                          | Show a hidden menu bar (Windows and Linux)                  |

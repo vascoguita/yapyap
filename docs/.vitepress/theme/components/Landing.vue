@@ -12,48 +12,60 @@ const shot = (name: string): string => `/screenshots/${name}.webp`;
 interface Highlight {
   readonly title: string;
   readonly text: string;
+  /** The guide that explains it, so every claim leads somewhere (#783). */
+  readonly link: string;
 }
 
 const everyday: readonly Highlight[] = [
   {
     title: 'Unread counts everywhere',
     text: 'On your dock, your tray and each account in the sidebar, across every number you run.',
+    link: '/guide/notifications#see-unread-counts',
   },
   {
     title: 'Notifications done right',
     text: 'Headed by the account, answerable from the notification on macOS and Windows, and gone once you have read everything.',
+    link: '/guide/notifications',
   },
   {
     title: 'Do not disturb, your way',
     text: 'Silence everything in one click, or mute just one account and keep the rest.',
+    link: '/guide/notifications#turn-on-do-not-disturb',
   },
   {
-    title: 'Global shortcuts',
+    title: 'Keyboard shortcuts',
     text: 'Ctrl+1 to 9 switches accounts. One key shows or hides YapYap from anywhere.',
+    link: '/guide/shortcuts',
   },
   {
     title: 'A proxy per account',
     text: 'Route each number through its own HTTP or SOCKS proxy, with passwords kept by your system’s keychain.',
+    link: '/guide/proxy',
   },
   {
     title: 'Spell check in your languages',
-    text: 'Write in several languages at once, and zoom WhatsApp to exactly the size you like.',
+    text: 'Write in up to ten languages at once, with dictionaries that stay on your computer.',
+    link: '/guide/spelling',
   },
   {
     title: 'AI agents, on your terms',
     text: 'If you allow it, AI agents on your computer can read chats, write drafts and send, each only in the chats its token lists.',
+    link: '/guide/ai-agents',
   },
   {
     title: 'Runs on a server',
     text: 'Headless mode needs no window or display: link an account by scanning a QR code in the terminal.',
+    link: '/guide/headless',
   },
   {
     title: 'Fixes itself',
     text: 'A stuck or blank WhatsApp gets a recovery screen and a repair that keeps you logged in.',
+    link: '/guide/troubleshooting',
   },
   {
     title: 'Always up to date',
-    text: 'Signed apt, dnf and pacman repositories, and built-in updates on Windows, macOS and the AppImage.',
+    text: 'Signed apt, dnf and pacman repositories, Homebrew, and built-in updates on Windows, macOS and the AppImage.',
+    link: '/guide/updates',
   },
 ];
 
@@ -92,7 +104,7 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
 <template>
   <div class="landing">
     <section class="hero">
-      <p class="eyebrow">The most advanced WhatsApp client ever built</p>
+      <p class="eyebrow">A free desktop app for WhatsApp</p>
       <h1>WhatsApp, supercharged.</h1>
       <p class="lead">
         AI that writes with you. Every account in one window. On Linux, Windows and macOS, free, and
@@ -100,6 +112,11 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
       </p>
       <DownloadButton />
       <p class="downloads" data-downloads hidden></p>
+      <p class="hero-links">
+        <a href="/guide/get-started">Get started in five steps</a>
+        <span aria-hidden="true">·</span>
+        <a href="/guide/">Browse every guide</a>
+      </p>
       <figure class="stage">
         <div class="window">
           <div class="window-bar" aria-hidden="true"><span /><span /><span /></div>
@@ -139,15 +156,24 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
           <li>Suggestions and rewrites right in the message box</li>
           <li>A summary of a busy chat’s unread messages, at the top of the chat</li>
         </ul>
-        <a class="more" href="/guide/ai-assistant">Meet the AI assistant</a>
+        <a class="more" href="/guide/ai-assistant">Set up the AI assistant</a>
       </div>
-      <img
-        class="feature-shot"
-        :src="shot('assistant')"
-        width="1280"
-        height="1360"
-        alt="Settings for the AI assistant, ready with Claude, its key saved, and the model server as another option."
-      />
+      <div class="feature-stack">
+        <img
+          class="feature-shot"
+          :src="shot('guide/summary')"
+          width="1472"
+          height="840"
+          alt="A busy group chat with a summary of its 16 unread messages at the top: who asked what, in three short points."
+        />
+        <img
+          class="feature-shot"
+          :src="shot('guide/suggestions')"
+          width="1472"
+          height="380"
+          alt="Three suggested replies above the message box: Amazing, thanks Inês!, See you at 10! and I’ll bring snacks."
+        />
+      </div>
     </section>
 
     <section class="feature reverse">
@@ -164,13 +190,14 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
           <li>Mute one, keep the others ringing</li>
           <li>Its own name, color and proxy for each</li>
         </ul>
+        <a class="more" href="/guide/accounts">Add your accounts</a>
       </div>
       <img
         class="feature-shot"
-        :src="shot('main')"
-        width="1920"
-        height="869"
-        alt="The account sidebar with two accounts, beside WhatsApp."
+        :src="shot('guide/accounts')"
+        width="1640"
+        height="1280"
+        alt="The Accounts window: Personal and Work, each with a name, a color, and switches to run or mute it."
       />
     </section>
 
@@ -187,12 +214,15 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
           <li>Every keyboard shortcut yours to change</li>
           <li>Light, dark, or whatever your system uses</li>
         </ul>
-        <a class="more" href="/guide/">Read the guide</a>
+        <a class="more" href="/guide/custom-code">Make it yours</a>
       </div>
-      <div class="feature-shot tiles" aria-hidden="true">
-        <span>Your CSS</span><span>Your JavaScript</span><span>Your keys</span
-        ><span>Your theme</span>
-      </div>
+      <img
+        class="feature-shot cropped"
+        :src="shot('guide/settings-custom-code')"
+        width="1640"
+        height="1230"
+        alt="Settings, at Custom code: a switch to use custom CSS and JavaScript, and a box for each."
+      />
     </section>
 
     <section class="feature reverse">
@@ -242,11 +272,20 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
     <section class="everyday">
       <h2>And everything else a power user expects.</h2>
       <div class="grid">
-        <article v-for="item in everyday" :key="item.title">
+        <a v-for="item in everyday" :key="item.title" :href="item.link">
           <h3>{{ item.title }}</h3>
           <p>{{ item.text }}</p>
-        </article>
+        </a>
       </div>
+    </section>
+
+    <section class="guides">
+      <h2>A guide for everything.</h2>
+      <p>
+        Every feature has a step-by-step guide with pictures, written for everyone, not just the
+        technical. Start with the basics, or jump to what you need.
+      </p>
+      <a class="button" href="/guide/">Browse the guides</a>
     </section>
 
     <section class="faq">
@@ -255,6 +294,7 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
         <summary>{{ item.question }}</summary>
         <p>{{ item.answer }}</p>
       </details>
+      <a class="more" href="/guide/faq">More questions</a>
     </section>
 
     <section class="closing">

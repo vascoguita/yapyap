@@ -5,7 +5,10 @@ needs no X11 or Wayland at all, so it runs on a home server or in a
 container. Scripts and AI agents use it through the
 [MCP server](/guide/ai-agents), which is on for the whole run.
 
-## Start it
+This page is for people at ease on the command line. On a desktop, you don't
+need it.
+
+## Start YapYap headless
 
 On a Linux computer with no X11 or Wayland, such as a server:
 
@@ -29,7 +32,7 @@ Once it listens, YapYap writes the address agents connect to:
 AI agents connect to http://127.0.0.1:51234/mcp
 ```
 
-Ctrl+C, `SIGTERM` or shutting the computer down quits YapYap, and with it
+<kbd>Ctrl</kbd>+<kbd>C</kbd>, `SIGTERM` or shutting the computer down quits YapYap, and with it
 the MCP server. While it runs, the server is on whatever **Settings →
 Agents** says, and the setting is left as it was.
 
@@ -51,14 +54,14 @@ service manager's log, YapYap writes that the account is not linked
 instead, and never the code. Link it once from a terminal; the account stays
 linked when YapYap later runs as a service.
 
-## Tokens
+## Give agents a token
 
 Agents and scripts need a token from **Settings → Agents** (see
 [create a token](/guide/ai-agents#create-a-token)). Tokens cannot be created
 from the terminal yet, so create the first one in a desktop session on the
 same profile.
 
-## What it leaves out
+## Good to know
 
 Headless, nobody could see or answer a window, so YapYap leaves out:
 
@@ -73,4 +76,10 @@ Headless, nobody could see or answer a window, so YapYap leaves out:
   with a window. Update YapYap the way you installed it.
 
 It still refuses to start without Chromium's sandbox, and says why in its
-log.
+log (see [YapYap says it cannot start safely](/guide/troubleshooting#sandbox)).
+
+## Related
+
+- [AI agents (MCP)](/guide/ai-agents)
+- [Install YapYap](/guide/install)
+- [Command line](/developers/reference)
