@@ -57,6 +57,7 @@ import { syncAutostartSetting } from '../autostart/autostart.ts';
 import { followSpellingSetting } from '../spelling/spelling.ts';
 import { sidebarSource } from '../accounts/sidebar-source.ts';
 import { headlessRequested } from '../headless/headless.ts';
+import { readIfPresent } from '../support/atomic-write.ts';
 import { showPairingCodes } from '../headless/pairing.ts';
 import {
   beforeReady,
@@ -777,19 +778,32 @@ async function openWindow<Window extends WindowPort>(
   await Promise.all(running.opened().map(({ page }) => page.loaded));
 }
 
+/** What `welcome-due` holds while the welcome waits for a desktop launch. */
+const WELCOME_DUE = 'due';
+
 /**
  * The first launch opens the welcome over WhatsApp, and saves the default
- * settings, so the welcome never opens again (#84).
+ * settings, so the welcome never opens again (#84). Headless, nobody would
+ * see it, and the run saves settings, such as the agents' port, so the next
+ * launch would not count as the first: `welcome-due` keeps the welcome for
+ * the first desktop launch (ADR 0021).
  */
 function welcomeOnFirstRun<Window extends WindowPort>(
   deps: StartDependencies<Window>,
   chrome: ChromeRuntime,
 ): void {
-  // Headless, nobody would see the welcome, which waits for the first desktop launch.
-  if (!deps.settings.firstRun || headlessRequested(deps.argv)) {
+  const left = readIfPresent(deps.welcomeDue) === WELCOME_DUE;
+  if (!deps.settings.firstRun && !left) {
+    return;
+  }
+  if (headlessRequested(deps.argv)) {
+    deps.welcomeDue.write(WELCOME_DUE);
     return;
   }
   deps.settings.update((settings) => settings);
+  if (left) {
+    deps.welcomeDue.write('');
+  }
   chrome.openWelcome();
 }
 
