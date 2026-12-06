@@ -5,6 +5,7 @@ import type { AccountMenu, ChromeRuntime } from '../chrome/feature.ts';
 import { listenToAssistantBar } from '../assistant/assistant-bar-ipc.ts';
 import { followOpenChat } from '../assistant/auto-suggest.ts';
 import { inPageAssistantBar } from '../assistant/bar-page.ts';
+import { createHints, type Hints } from '../hints/hints.ts';
 import { listenToChatList } from '../chat-list/chat-list-ipc.ts';
 import { inPageChatList, type InPageChatList } from '../chat-list/chat-list-page.ts';
 import { watchConnectivity } from '../connectivity/connectivity.ts';
@@ -562,10 +563,14 @@ function attachAssistantBar<Window extends WindowPort>(
 ): void {
   const activePage = (): AccountContents => running.active().page.contents;
   chrome.attachAssistantBar((bar) => {
+    const hints = hintsFor(deps, window, chrome, () => {
+      view.publish(bar.state());
+    });
     listenToAssistantBar(deps.ipc, bar, {
       origin,
       activePage,
       openSettings: chrome.openAssistantSettings,
+      hint: hints.choose,
       views: security.views,
       warn: deps.warn,
     });
@@ -582,7 +587,28 @@ function attachAssistantBar<Window extends WindowPort>(
       every: setInterval,
       focused: (callback) => window.on('focus', callback),
     });
-    return inPageAssistantBar(bar.state, { activePage, onScreen });
+    const view = inPageAssistantBar(bar.state, { activePage, onScreen, hint: hints.current });
+    return view;
+  });
+}
+
+/** YapYap's one-time tips, shown in the assistant's bar (#706). */
+function hintsFor<Window extends WindowPort>(
+  deps: StartDependencies<Window>,
+  window: Window,
+  chrome: Pick<BarWiring<Window>['chrome'], 'openSpellingSettings'>,
+  changed: () => void,
+): Hints {
+  return createHints({
+    file: deps.hintsFile,
+    settings: deps.settings,
+    platform: deps.platform,
+    idleSeconds: deps.idleSeconds,
+    onScreen: () => window.isVisible(),
+    every: setInterval,
+    openSpelling: chrome.openSpellingSettings,
+    onChange: changed,
+    warn: deps.warn,
   });
 }
 

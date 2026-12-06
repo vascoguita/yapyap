@@ -310,7 +310,18 @@ Turn it on and off from the tray menu, or with **View → Privacy Screen**
 While it is on, nothing behind it can be clicked. Under Settings → Notifications & privacy
 it can also come on by itself: whenever another window is in front of
 YapYap, until you click YapYap again, or after five minutes away from your
-computer, until you are back.
+computer, until you are back. If you come back to chats left on screen
+while that is off, a tip above the message box offers **Blur When Away**.
+
+## Tips
+
+A few features are off until you choose them. YapYap mentions each once,
+in a tip above the message box, where it would help: spell checking the
+first time you type (on Windows and Linux), and blurring WhatsApp when you
+come back to chats left on screen. A tip's button turns its feature on or
+opens the place to choose it. The cross, **Later**, hides the tip until
+YapYap next starts; **Don’t Show Again** hides it for good. A tip shows even
+with the AI assistant off, and never shows for a feature that is already on.
 
 ## Chat list width
 

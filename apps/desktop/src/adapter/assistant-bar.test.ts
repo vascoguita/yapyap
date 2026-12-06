@@ -28,10 +28,13 @@ import {
   refreshAssistantBar,
   renderAssistantBar,
   showAssistantBar,
+  assistantTipRow,
+  tipAssistantBar,
   updateAssistantBar,
   wireAssistantBar,
   type BarContent,
   type BarPlacement,
+  type HintContent,
 } from './assistant-bar.ts';
 import { edgeTurn } from '../shared/working-edge.ts';
 import { ASSISTANT_ICONS } from './assistant-look.ts';
@@ -61,6 +64,7 @@ const CONTENT: BarContent = {
   collapsed: false,
   writing: false,
   summary: null,
+  hint: null,
 };
 
 const UNDO: BarContent = {
@@ -80,7 +84,7 @@ const PLACES = {
   store: 'bar',
   bridge: 'bridge',
   style: '.bar { display: flex; }',
-  icons: { sparkle: 'M1 1z', close: 'M2 2z', fold: 'M3 3z', unfold: 'M4 4z' },
+  icons: { sparkle: 'M1 1z', close: 'M2 2z', fold: 'M3 3z', unfold: 'M4 4z', bulb: 'M5 5z' },
 };
 
 const KIT = {
@@ -115,6 +119,8 @@ const KIT = {
   act: actOnAssistantBar,
   turn: edgeTurn,
   close: closeAssistantSummary,
+  tipRow: assistantTipRow,
+  tip: tipAssistantBar,
 };
 
 interface Stored {
@@ -122,6 +128,11 @@ interface Stored {
   key: string | null;
   follow: () => void;
   parts: {
+    tip: HTMLElement;
+    tipText: HTMLElement;
+    tipAction: HTMLButtonElement;
+    tipNever: HTMLButtonElement;
+    tipLater: HTMLButtonElement;
     bar: HTMLElement;
     notice: HTMLElement;
     text: HTMLElement;
@@ -152,6 +163,7 @@ function setup() {
     button: vi.fn(),
     summarize: vi.fn(),
     closeSummary: vi.fn(),
+    hint: vi.fn(),
   };
   const scope: Record<string, unknown> = {
     bridge,
@@ -219,6 +231,11 @@ describe('renderAssistantBar', () => {
     const { parts } = t.stored();
     const classes = Object.entries(parts).map(([part, node]) => [part, node.getAttribute('class')]);
     expect(classes).toEqual([
+      ['tip', 'row notice tip'],
+      ['tipText', 'text'],
+      ['tipAction', 'action'],
+      ['tipNever', 'quiet'],
+      ['tipLater', 'icon'],
       ['bar', 'bar'],
       ['notice', 'row notice'],
       ['text', 'text'],
@@ -918,6 +935,72 @@ describe('the bar’s controls', () => {
   });
 });
 
+describe('YapYap’s tip (#706)', () => {
+  const HINT: HintContent = {
+    label: 'Tip',
+    text: 'Blur them next time?',
+    action: 'Blur When Away',
+    later: 'Later',
+    never: 'Don’t Show Again',
+    whenTyping: false,
+  };
+  const QUIET: BarContent = { ...CONTENT, suggestions: [], hint: HINT };
+
+  it('comes first, with a bulb rather than the sparkle, its line, button, Don’t Show Again and Later', () => {
+    const t = setup();
+    t.render(QUIET);
+    const { tip, tipText, tipAction, tipNever, tipLater, bar } = t.stored().parts;
+    expect(bar.firstElementChild).toBe(tip);
+    expect(tip.getAttribute('role')).toBe('status');
+    expect(tip.getAttribute('aria-label')).toBe('Tip');
+    expect(tip.firstElementChild?.getAttribute('class')).toBe('bulb');
+    expect(tip.firstElementChild?.querySelector('path')?.getAttribute('d')).toBe('M5 5z');
+    expect(tipText.textContent).toBe('Blur them next time?');
+    expect(tipAction.textContent).toBe('Blur When Away');
+    expect(tipNever.textContent).toBe('Don’t Show Again');
+    expect(tipLater.getAttribute('aria-label')).toBe('Later');
+    expect(tipLater.getAttribute('title')).toBe('Later');
+    expect(tipLater.querySelector('path')?.getAttribute('d')).toBe('M2 2z');
+    expect(tip.hidden).toBe(false);
+    expect(t.stored().host.style.display).toBe('');
+  });
+
+  it('passes each answer on by its ID, and gives the message box the focus back', () => {
+    const t = setup();
+    t.render(QUIET);
+    const { tipAction, tipNever, tipLater } = t.stored().parts;
+    for (const button of [tipAction, tipNever, tipLater]) {
+      button.focus();
+      click(button);
+      expect(document.activeElement).toBe(field());
+    }
+    expect(t.bridge.hint.mock.calls).toEqual([['act'], ['never'], ['later']]);
+  });
+
+  it('waits for typing when it applies there, then stays until answered, whatever else changes', () => {
+    const t = setup();
+    const typing = { ...QUIET, hint: { ...HINT, whenTyping: true } };
+    t.render(typing);
+    expect(t.stored().parts.tip.hidden).toBe(true);
+    expect(t.stored().host.style.display).toBe('none');
+    type('Helo');
+    expect(t.stored().parts.tip.hidden).toBe(false);
+    type('');
+    t.render({ ...typing, suggestions: ['On my way'] });
+    expect(t.stored().parts.tip.hidden).toBe(false);
+    t.render({ ...typing, hint: null });
+    expect(t.stored().parts.tip.hidden).toBe(true);
+    expect(t.stored().parts.tipText.textContent).toBe('');
+    expect(t.stored().parts.tipLater.getAttribute('aria-label')).toBe('');
+  });
+
+  it('keeps the tip when another chat opens, which only hides the assistant’s own rows', () => {
+    expect(KIT.here(document, { ...QUIET, chat: 'other' }, PLACES, KIT.fingerprint).hint).toBe(
+      HINT,
+    );
+  });
+});
+
 describe('assistantBarRender', () => {
   it('sends the bar’s helpers, its place, icons and its own styles along with the content', () => {
     const code = assistantBarRender(CONTENT);
@@ -1056,11 +1139,13 @@ describe('the suggestions folded away, and while they are written', () => {
       list: { dataset: {} },
       bar: { dataset: {} },
       notice: { hidden: true },
+      tip: { dataset: {} },
     } as unknown as Parameters<typeof assistantBarHidden>[0];
     expect(assistantBarHidden(parts)).toEqual({
       chips: true,
       folded: true,
       card: true,
+      tip: true,
       tray: true,
       bar: true,
     });

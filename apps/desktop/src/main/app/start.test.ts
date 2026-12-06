@@ -353,6 +353,12 @@ function fakes(env: Record<string, string | undefined> = {}, argv: readonly stri
       set: vi.fn(),
       forget: vi.fn(),
     },
+    hintsFile: {
+      read: vi.fn((): string => {
+        throw new Error('ENOENT');
+      }),
+      write: vi.fn(),
+    },
     windowState: {
       read: vi.fn((): string => {
         throw new Error('ENOENT');
@@ -940,6 +946,25 @@ describe('startApp', () => {
       expect(f.runtime.openAssistantSettings).toHaveBeenCalledOnce();
     });
     expect(f.runtime.openSettings).not.toHaveBeenCalled();
+  });
+
+  it('shows YapYap’s tip in the bar, and draws the bar again once it is answered (#706)', async () => {
+    const f = fakes();
+    await startApp(f);
+    f.runtime.assistantBarView?.show(false);
+    expect(f.web.contents.executeJavaScriptInIsolatedWorld).toHaveBeenLastCalledWith(1000, [
+      { code: expect.stringContaining('"action":"Choose Languages…"') as unknown },
+    ]);
+    const fromPage = { sender: f.web.contents, senderFrame: { url: `${WHATSAPP_ORIGIN}/` } };
+    f.ipcListeners.get('whatsapp:assistant-bar-hint')?.(fromPage, 'never');
+    await vi.waitFor(() => {
+      expect(f.hintsFile.write).toHaveBeenCalledExactlyOnceWith(
+        '{"version":1,"never":["spelling"]}\n',
+      );
+    });
+    expect(f.web.contents.executeJavaScriptInIsolatedWorld).toHaveBeenLastCalledWith(1000, [
+      { code: expect.stringContaining('"visible":false,"hint":null') as unknown },
+    ]);
   });
 
   it('puts the assistant bar back only while the window is on screen', async () => {

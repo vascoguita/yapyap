@@ -507,6 +507,13 @@ export interface Messages {
       readonly retry: string;
       readonly close: string;
       readonly undo: string;
+      readonly hints: {
+        readonly label: string;
+        readonly later: string;
+        readonly never: string;
+        readonly spelling: { readonly text: string; readonly action: string };
+        readonly blurWhenIdle: { readonly text: string; readonly action: string };
+      };
       readonly styles: {
         readonly polish: string;
         readonly shorten: string;

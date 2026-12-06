@@ -76,6 +76,7 @@ export function createAssistantBarBridge(ipc: Pick<PreloadIpc, 'send'>): Assista
     settings: send(channels.settings),
     summarize: send(channels.summarize),
     closeSummary: send(channels.closeSummary),
+    hint: send(channels.hint),
   };
 }
 

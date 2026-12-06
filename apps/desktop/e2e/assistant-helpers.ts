@@ -121,6 +121,23 @@ function readBarSummary(): ShownSummary | null {
   };
 }
 
+/** Runs in the adapter's isolated world, as {@link readBarControls} does: YapYap's tip, while it shows (#706). */
+function readBarTip(): string | null {
+  const kept = (
+    globalThis as { yapyapAssistantBarView?: { host: HTMLElement; parts: { tip: HTMLElement } } }
+  ).yapyapAssistantBarView;
+  const tip = kept?.parts.tip;
+  const shown =
+    kept?.host.isConnected === true && tip !== undefined && tip.getClientRects().length > 0;
+  return shown ? (tip.querySelector('.text')?.textContent ?? null) : null;
+}
+
+/** YapYap's tip above the message box in the active account's WhatsApp, or null while none shows (#706). */
+export const barTip = async (app: ElectronApplication): Promise<string | null> => {
+  const tip = await inBarWorld(app, readBarTip);
+  return typeof tip === 'string' ? tip : null;
+};
+
 /** The summary's box in the active account's WhatsApp, or null while none shows (#705). */
 export const barSummary = async (app: ElectronApplication): Promise<ShownSummary | null> =>
   ((await inBarWorld(app, readBarSummary)) ?? null) as ShownSummary | null;

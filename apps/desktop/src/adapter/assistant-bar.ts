@@ -63,6 +63,21 @@ export interface BarContent {
   } | null;
   /** The summary of the unread messages, being written, shown or failed; null for none (#705). */
   readonly summary: SummaryContent | null;
+  /** YapYap's one-time tip about a feature that is off, with its own words; null for none (#706). */
+  readonly hint: HintContent | null;
+}
+
+/** A tip, its button, and the two ways to dismiss it, in the user's words (#706). */
+export interface HintContent {
+  /** The row's name for screen readers, which tells it from the assistant's own rows. */
+  readonly label: string;
+  readonly text: string;
+  readonly action: string;
+  /** The cross's name: hides it until YapYap next starts. */
+  readonly later: string;
+  readonly never: string;
+  /** Waits until the user first types in the message box, where it applies. */
+  readonly whenTyping: boolean;
 }
 
 /** Where the bar goes and what it keeps, fixed for every render. */
@@ -89,6 +104,7 @@ interface BarPlaces {
     readonly close: string;
     readonly fold: string;
     readonly unfold: string;
+    readonly bulb: string;
   };
 }
 
@@ -163,6 +179,8 @@ interface BarHidden {
   readonly chips: boolean;
   readonly folded: boolean;
   readonly card: boolean;
+  /** YapYap's tip, until it has something to say where it applies (#706). */
+  readonly tip: boolean;
   /** The tray, which shows only with something in it: the summary's box alone has its own place (#764). */
   readonly tray: boolean;
   readonly bar: boolean;
@@ -181,8 +199,17 @@ interface SummaryParts {
   readonly retry: BarNode;
 }
 
+/** YapYap's tip, first in the bar (#706). */
+interface TipParts {
+  readonly tip: BarNode;
+  readonly tipText: BarNode;
+  readonly tipAction: BarNode;
+  readonly tipNever: BarNode;
+  readonly tipLater: BarNode;
+}
+
 /** The parts of the bar that change with its content. */
-interface BarParts extends SummaryParts {
+interface BarParts extends SummaryParts, TipParts {
   readonly bar: BarNode;
   readonly notice: BarNode;
   readonly text: BarNode;
@@ -254,8 +281,10 @@ export interface BarKit {
     bar: BarNode,
     places: BarPlaces,
     kit: BarKit,
-  ) => Omit<BarParts, keyof SummaryParts>;
+  ) => Omit<BarParts, keyof SummaryParts | keyof TipParts>;
   readonly card: (doc: BarDocument, bar: BarNode, places: BarPlaces, kit: BarKit) => SummaryParts;
+  readonly tipRow: (doc: BarDocument, bar: BarNode, places: BarPlaces, kit: BarKit) => TipParts;
+  readonly tip: (parts: TipParts, hint: HintContent | null) => void;
   readonly summary: (doc: BarDocument, parts: BarParts, content: BarContent, kit: BarKit) => void;
   readonly sections: (doc: BarDocument, parts: BarParts, summary: SummaryContent) => void;
   readonly fit: (doc: BarDocument, places: BarPlaces, parts: BarParts, kit: BarKit) => void;
@@ -394,6 +423,7 @@ export function refreshAssistantBar(
         kit.summary(doc, store.parts, shown, kit);
         kit.mark(store.parts, shown);
         kit.notice(store.parts, shown.notice);
+        kit.tip(store.parts, shown.hint);
       }
     });
   }
@@ -625,15 +655,14 @@ export function buildAssistantBar(
   kit.node(doc, 'style', 'style', shadow).textContent = places.style;
   const bar = kit.node(doc, 'section', 'bar', shadow);
   const parts: BarParts = {
+    ...kit.tipRow(doc, bar, places, kit),
     ...kit.rows(doc, bar, places, kit),
     ...kit.card(doc, bar, places, kit),
   };
-  const { notice, chips, folded } = parts;
   // Nothing shows until the first render says what to, so the room it takes is measured from none.
-  notice.hidden = true;
-  chips.hidden = true;
-  folded.hidden = true;
-  parts.card.hidden = true;
+  for (const part of [parts.tip, parts.notice, parts.chips, parts.folded, parts.card]) {
+    part.hidden = true;
+  }
   host.style.display = 'none';
   kit.wire(shadow, scope, places, kit);
   const sync = (): void => {
@@ -714,7 +743,7 @@ export function assistantBarRows(
   bar: BarNode,
   places: BarPlaces,
   kit: BarKit,
-): Omit<BarParts, keyof SummaryParts> {
+): Omit<BarParts, keyof SummaryParts | keyof TipParts> {
   const make = (tag: string, name: string, parent: BarNode, action?: string): BarNode =>
     kit.node(doc, tag, name, parent, action);
   const icon = (name: keyof BarPlaces['icons'], role: string): BarNode =>
@@ -797,8 +826,9 @@ export function assistantBarHidden(parts: BarParts): BarHidden {
   const nothing = items === '0' && writing !== 'true';
   const chips = collapsed || nothing;
   const folded = !collapsed || items === '0';
-  const tray = [chips, folded, parts.notice.hidden].every(Boolean);
-  return { chips, folded, card, tray, bar: tray && card };
+  const tip = parts.tip.dataset['state'] !== 'shown';
+  const tray = [chips, folded, parts.notice.hidden, tip].every(Boolean);
+  return { chips, folded, card, tip, tray, bar: tray && card };
 }
 
 /**
@@ -815,11 +845,16 @@ export function showAssistantBar(
   kit: BarKit,
 ): void {
   const field = doc.querySelector(places.field) as BarNode | null;
+  const typed = (field?.textContent ?? '').trim() !== '';
   // They stay while the user types, a little quieter (#743).
-  parts.bar.dataset['typed'] = String((field?.textContent ?? '').trim() !== '');
+  parts.bar.dataset['typed'] = String(typed);
+  // A tip that waits for typing stays once it showed, until the user answers it (#706).
+  if (typed && parts.tip.dataset['state'] === 'waiting') {
+    parts.tip.dataset['state'] = 'shown';
+  }
   const hidden = kit.hidden(parts);
   const display = hidden.bar ? 'none' : '';
-  const same = (['chips', 'folded', 'card'] as const).every(
+  const same = (['chips', 'folded', 'card', 'tip'] as const).every(
     (row) => parts[row].hidden === hidden[row],
   );
   const tray = String(!hidden.tray);
@@ -831,6 +866,7 @@ export function showAssistantBar(
       parts.chips.hidden = hidden.chips;
       parts.folded.hidden = hidden.folded;
       parts.card.hidden = hidden.card;
+      parts.tip.hidden = hidden.tip;
       parts.bar.dataset['tray'] = tray;
       host.style.display = display;
     });
@@ -891,6 +927,10 @@ export function actOnAssistantBar(
     act();
   } else {
     act(id);
+  }
+  // The tip goes once answered, so the focus goes back to the message box rather than nowhere (#706).
+  if (action === 'hint') {
+    (doc.querySelector(places.field) as BarNode | null)?.focus();
   }
 }
 
@@ -1043,6 +1083,57 @@ export function assistantSummarySections(
   parts.retry.hidden = true;
 }
 
+/**
+ * YapYap's tip (#706): a light bulb, never the assistant's sparkle, as the
+ * tip is YapYap's own; its line; its button; Don’t Show Again; and the
+ * cross, which is Later. Screen readers hear it once, politely, by its
+ * name, so it never interrupts typing.
+ */
+export function assistantTipRow(
+  doc: BarDocument,
+  bar: BarNode,
+  places: BarPlaces,
+  kit: BarKit,
+): TipParts {
+  const tip = kit.node(doc, 'div', 'row notice tip', bar);
+  tip.setAttribute('role', 'status');
+  tip.append(kit.icon(doc, places.icons.bulb, 'bulb'));
+  const tipText = kit.node(doc, 'span', 'text', tip);
+  const controls = kit.node(doc, 'span', 'controls', tip);
+  const button = (name: string, id: string): BarNode => {
+    const made = kit.node(doc, 'button', name, controls, 'hint');
+    made.dataset['id'] = id;
+    return made;
+  };
+  const tipAction = button('action', 'act');
+  const tipNever = button('quiet', 'never');
+  const tipLater = button('icon', 'later');
+  tipLater.append(kit.icon(doc, places.icons.close, 'cross'));
+  return { tip, tipText, tipAction, tipNever, tipLater };
+}
+
+/**
+ * Shows the tip, as text only. A tip that waits for typing shows once the
+ * user types, and stays; one the user already saw keeps showing while its
+ * words are the same, whatever else changes on the bar.
+ */
+export function tipAssistantBar(parts: TipParts, hint: HintContent | null): void {
+  const key = JSON.stringify(hint);
+  if (parts.tip.dataset['key'] === key) {
+    return;
+  }
+  parts.tip.dataset['key'] = key;
+  const none = { label: '', text: '', action: '', later: '', never: '', whenTyping: false };
+  const { label, text, action, later, never, whenTyping } = hint ?? none;
+  parts.tip.dataset['state'] = hint === null ? 'none' : ['shown', 'waiting'][Number(whenTyping)];
+  parts.tip.setAttribute('aria-label', label);
+  parts.tipText.textContent = text;
+  parts.tipAction.textContent = action;
+  parts.tipNever.textContent = never;
+  parts.tipLater.setAttribute('aria-label', later);
+  parts.tipLater.setAttribute('title', later);
+}
+
 /** Shows what a rewrite did, or what keeps the assistant from answering, with its one button. */
 export function noticeAssistantBar(parts: BarParts, notice: BarContent['notice']): void {
   const { text, button } = notice ?? { text: '', button: null };
@@ -1105,6 +1196,16 @@ svg {
 button { font: inherit; cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--ai); outline-offset: 2px; }
 .notice { min-block-size: 36px; }
+/* YapYap's tip: neutral, never the assistant's tint; its controls wrap below its line together (#706). */
+.tip { flex-wrap: wrap; column-gap: var(--space-2); }
+.tip .bulb { color: var(--muted); }
+.tip .text { flex: 1 1 16em; }
+.controls { display: flex; flex: none; align-items: center; gap: var(--space-1); margin-inline-start: auto; }
+.quiet {
+  flex: none; min-block-size: 32px; padding-inline: var(--space-2); border: 0;
+  border-radius: var(--radius-pill); background: transparent; color: var(--muted); font-size: var(--font-hint);
+}
+.quiet:hover { background: var(--hover); color: var(--text); }
 .text { flex: 1; min-inline-size: 0; padding-block: 6px; overflow-wrap: anywhere; }
 .action {
   flex: none; min-block-size: 32px; padding-inline: var(--space-3);
@@ -1201,6 +1302,7 @@ const PLACES: BarPlaces = {
     close: ASSISTANT_ICONS.close,
     fold: ASSISTANT_ICONS.fold,
     unfold: ASSISTANT_ICONS.caret,
+    bulb: ASSISTANT_ICONS.bulb,
   },
 };
 
@@ -1238,6 +1340,8 @@ export function assistantBarRender(content: BarContent): string {
     `act: ${actOnAssistantBar.toString()}`,
     `turn: ${edgeTurn.toString()}`,
     `close: ${closeAssistantSummary.toString()}`,
+    `tipRow: ${assistantTipRow.toString()}`,
+    `tip: ${tipAssistantBar.toString()}`,
   ].join(', ');
   return `(${renderAssistantBar.toString()})(document, globalThis, ${JSON.stringify(content)}, ${JSON.stringify(PLACES)}, { ${kit} })`;
 }

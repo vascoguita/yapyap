@@ -21,6 +21,7 @@ function setup() {
     closeSummary: vi.fn(),
   };
   const openSettings = vi.fn();
+  const hint = vi.fn();
   const active = {};
   const views: ViewRegistry = new WeakMap();
   views.set(active, { zone: 'whatsapp', home: ORIGIN, label: 'Home', account: 'a' });
@@ -31,6 +32,7 @@ function setup() {
     origin: ORIGIN,
     activePage: () => page,
     openSettings,
+    hint,
     warn,
   });
   const fromBar = { sender: active, senderFrame: { url: `${ORIGIN}/` } };
@@ -43,6 +45,7 @@ function setup() {
     ipc,
     bar,
     openSettings,
+    hint,
     views,
     warn,
     fromBar,
@@ -64,6 +67,8 @@ describe('listenToAssistantBar', () => {
     await t.hear('settings', t.fromBar);
     await t.hear('summarize', t.fromBar);
     await t.hear('close-summary', t.fromBar);
+    await t.hear('hint', t.fromBar, 'never');
+    expect(t.hint).toHaveBeenCalledExactlyOnceWith('never');
     expect(t.bar.summarize).toHaveBeenCalledOnce();
     expect(t.bar.closeSummary).toHaveBeenCalledOnce();
     expect(t.bar.polish).toHaveBeenCalledExactlyOnceWith('soften');
@@ -110,6 +115,10 @@ describe('listenToAssistantBar', () => {
     await t.hear('settings', t.fromBar, 'now');
     await t.hear('summarize', t.fromBar, 12);
     await t.hear('close-summary', t.fromBar, 'now');
+    for (const args of [[], ['dismiss'], ['act', 'twice']]) {
+      await t.hear('hint', t.fromBar, ...args);
+    }
+    expect(t.hint).not.toHaveBeenCalled();
     expect(t.bar.summarize).not.toHaveBeenCalled();
     expect(t.bar.closeSummary).not.toHaveBeenCalled();
     expect(t.bar.use).not.toHaveBeenCalled();
@@ -118,7 +127,7 @@ describe('listenToAssistantBar', () => {
     expect(t.bar.collapse).not.toHaveBeenCalled();
     expect(t.bar.expand).not.toHaveBeenCalled();
     expect(t.openSettings).not.toHaveBeenCalled();
-    expect(t.warn).toHaveBeenCalledTimes(20);
+    expect(t.warn).toHaveBeenCalledTimes(23);
   });
 
   it('warns, without the error, when an action fails', async () => {
