@@ -1009,7 +1009,7 @@
         "video": "camera"
       },
       "request": "{{account}} wants to use your {{devices}}.",
-      "detail": "YapYap remembers your answer until you quit.",
+      "detail": "YapYap remembers an Allow for this account until it quits. After a Deny, it asks again the next time.",
       "allow": "Allow",
       "deny": "Deny",
       "systemRefused": "macOS does not let YapYap use your {{device}}.",
