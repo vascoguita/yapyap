@@ -1,14 +1,13 @@
-import type { ElectronApplication } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { allowAllChats, CLAUDE_ANSWER, claudeAnswer, readyClaude } from '../assistant-helpers.ts';
 import { startFakeWhatsApp } from '../fake-whatsapp-server.ts';
 import { closeApp, expect, launchApp, test } from '../fixtures.ts';
 import {
+  captureScreen,
+  captureWindow,
   focusMainWindow,
-  MAIN,
+  OUT,
   painted,
   personalPage,
   preparePersonas,
@@ -21,71 +20,6 @@ import { chromePage, clickMenu } from '../chrome-helpers.ts';
  * Screenshots for the README, the website (#384) and the app stores, taken
  * on the showcase page with invented people, never on a real account.
  */
-const OUT = join(import.meta.dirname, '..', '..', '..', '..', 'docs', 'public', 'screenshots');
-/** Encodes the PNG for the website too, as a much smaller WebP. */
-function webp(png: string, name: string): void {
-  execFileSync('ffmpeg', [
-    ...['-loglevel', 'error', '-y', '-i', png],
-    ...['-c:v', 'libwebp', '-quality', '86', join(OUT, `${name}.webp`)],
-  ]);
-}
-
-/**
- * Saves what a web contents shows, as Electron renders it. Playwright's own
- * screenshots of these pages emulate a viewport of their own, so the picture
- * would not match the window.
- */
-async function capturePage(app: ElectronApplication, url: string, file: string): Promise<void> {
-  const png = await app.evaluate(async ({ webContents }, wanted) => {
-    const pages = webContents.getAllWebContents().filter((page) => page.getURL() === wanted);
-    for (const page of pages) {
-      const persona: unknown = await page.executeJavaScript(
-        "localStorage.getItem('showcase-persona')",
-      );
-      if (!wanted.startsWith('http') || persona !== 'work') {
-        return (await page.capturePage()).toPNG().toString('base64');
-      }
-    }
-    return undefined;
-  }, url);
-  if (png === undefined) {
-    throw new Error(`No page at ${url}.`);
-  }
-  await writeFile(file, Buffer.from(png, 'base64'));
-}
-
-/**
- * AppStream metainfo needs PNG, and the website shows the much smaller WebP,
- * so each picture is kept only in the formats something uses.
- */
-type Format = 'png' | 'webp';
-
-/** A chrome window, such as Settings, as it renders. */
-async function captureWindow(
-  app: ElectronApplication,
-  path: string,
-  name: string,
-  formats: readonly Format[],
-): Promise<void> {
-  const page = await chromePage(app, path);
-  // Waits for the fonts and two painted frames, so the shot is what a person would see.
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    for (let frame = 0; frame < 2; frame += 1) {
-      await new Promise((painted) => requestAnimationFrame(painted));
-    }
-  });
-  await mkdir(OUT, { recursive: true });
-  const png = join(OUT, `${name}.png`);
-  await capturePage(app, page.url(), png);
-  if (formats.includes('webp')) {
-    webp(png, name);
-  }
-  if (!formats.includes('png')) {
-    await rm(png);
-  }
-}
-
 test('Settings window', async ({ profile }) => {
   const showcase = await startFakeWhatsApp('showcase.html');
   await seed(profile, 'light');
@@ -142,26 +76,6 @@ test('AI Assistant settings', async ({ profile }) => {
     await showcase.close();
   }
 });
-
-/**
- * The main window as the screen shows it: the account sidebar and WhatsApp
- * are separate views, and the AI Assistant draws inside WhatsApp's page, so
- * only the screen has them together. The window sits at the screen's corner.
- */
-async function captureScreen(name: string, formats: readonly Format[]): Promise<void> {
-  const png = join(OUT, `${name}.png`);
-  execFileSync('ffmpeg', [
-    ...['-loglevel', 'error', '-y', '-f', 'x11grab', '-draw_mouse', '0'],
-    ...['-video_size', `${String(MAIN.width * SCALE)}x${String(MAIN.height * SCALE)}`],
-    ...['-i', `${String(process.env['DISPLAY'])}+0,0`, '-frames:v', '1', png],
-  ]);
-  if (formats.includes('webp')) {
-    webp(png, name);
-  }
-  if (!formats.includes('png')) {
-    await rm(png);
-  }
-}
 
 /** Three replies to the open chat's last message, from Inês. */
 const REPLIES = claudeAnswer('Amazing, thanks Inês! 🙌\nSee you at 10!\nI’ll bring snacks');

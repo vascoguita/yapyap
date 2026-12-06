@@ -193,23 +193,57 @@
   box-shadow: 0 20px 50px rgb(30 20 80 / 16%);
 }
 
-.landing .tiles {
+.landing .feature-stack {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  padding: 28px;
-  background: var(--vp-c-bg-soft);
+  gap: 16px;
 }
 
-.landing .tiles span {
-  display: grid;
-  place-items: center;
-  min-height: 96px;
-  border-radius: 12px;
-  background: var(--landing-gradient);
-  color: #fff;
-  font-size: 18px;
-  font-weight: 700;
+.landing .feature-shot.cropped {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: top;
+}
+
+.landing .hero-links {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.landing .hero-links a {
+  white-space: nowrap;
+}
+
+.landing .hero-links span {
+  margin: 0 8px;
+  color: var(--vp-c-text-3);
+}
+
+.landing .guides {
+  margin-top: 112px;
+  text-align: center;
+}
+
+.landing .guides p {
+  max-width: 640px;
+  margin: 12px auto 24px;
+  color: var(--vp-c-text-2);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.landing .guides .button {
+  display: inline-block;
+  border: 1px solid var(--vp-c-brand-1);
+  border-radius: 999px;
+  padding: 10px 24px;
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.landing .guides .button:hover,
+.landing .guides .button:focus-visible {
+  background: var(--vp-c-brand-soft);
 }
 
 .landing .compare,
@@ -226,11 +260,21 @@
   margin-top: 28px;
 }
 
-.landing .grid article {
+.landing .grid a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.2s;
+
   padding: 20px;
   border: 1px solid var(--vp-c-divider);
   border-radius: 14px;
   background: var(--vp-c-bg-soft);
+}
+
+.landing .grid a:hover,
+.landing .grid a:focus-visible {
+  border-color: var(--vp-c-brand-1);
 }
 
 .landing .grid h3 {

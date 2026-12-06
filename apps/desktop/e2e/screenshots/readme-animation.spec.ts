@@ -7,6 +7,7 @@ import { allowAllChats, claudeAnswer, readyClaude } from '../assistant-helpers.t
 import { startFakeWhatsApp } from '../fake-whatsapp-server.ts';
 import { closeApp, expect, launchApp, test } from '../fixtures.ts';
 import {
+  find,
   focusMainWindow,
   MAIN,
   PERSONAL,
@@ -45,57 +46,6 @@ const SUMMARY = [
 ].join('\n');
 /** How long Claude takes over the summary, so the box shows it is being written. */
 const SUMMARY_DELAY_MS = 1800;
-
-interface Spot {
-  readonly name: string;
-  readonly x: number;
-  readonly y: number;
-}
-
-/** Runs in the adapter's isolated world: where the bar's and the rewrite button's controls are. */
-function readControls(): Spot[] {
-  interface Kept {
-    readonly host: HTMLElement;
-    readonly parts: Readonly<Record<string, HTMLElement>>;
-  }
-  const views = globalThis as { yapyapAssistantBarView?: Kept; yapyapComposerToolView?: Kept };
-  const roots = [views.yapyapAssistantBarView, views.yapyapComposerToolView]
-    .filter((kept) => kept?.host.isConnected === true)
-    .map((kept) => (kept?.parts['bar'] ?? kept?.parts['tool'])?.getRootNode() as ParentNode);
-  return roots.flatMap((root) =>
-    [...root.querySelectorAll('button')]
-      .filter((button) => button.getClientRects().length > 0)
-      .map((button) => {
-        const box = button.getBoundingClientRect();
-        const name =
-          button.getAttribute('aria-label') ??
-          button.querySelector('.name')?.textContent ??
-          button.textContent;
-        return { name: name.trim(), x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      }),
-  );
-}
-
-/** Where a control named `name` is, once it shows, in the Personal account's page. */
-async function find(app: ElectronApplication, name: string): Promise<Spot> {
-  const deadline = Date.now() + 15_000;
-  while (Date.now() < deadline) {
-    const spots = (await app.evaluate(
-      async ({ webContents }, { id, code, world }) =>
-        webContents
-          .getAllWebContents()
-          .find((page) => page.session.storagePath?.endsWith(`account-${id}`) === true)
-          ?.executeJavaScriptInIsolatedWorld(world, [{ code }]) as Promise<unknown> | undefined,
-      { id: PERSONAL, code: `(${readControls.toString()})()`, world: ADAPTER_WORLD_ID },
-    )) as Spot[] | undefined;
-    const spot = spots?.find((each) => each.name === name);
-    if (spot !== undefined) {
-      return spot;
-    }
-    await new Promise((done) => setTimeout(done, 100));
-  }
-  throw new Error(`No ${name} showed.`);
-}
 
 /**
  * Claude, as the test plays it, answers by what was asked: the unread
