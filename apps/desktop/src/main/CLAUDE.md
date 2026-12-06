@@ -68,7 +68,7 @@ These add to the repository's root `CLAUDE.md`, which applies here too.
   cannot close the `<chat>` or `<draft>` tags.
 - YapYap listens on no port but the MCP server's (ADR 0019):
   `src/main/agents/listener.ts`, on `127.0.0.1`, only while **Let AI
-  agents connect** is on. `no-endpoint.test.ts` fails if any other file
+  agents connect** is on, or for a whole `--headless` run (ADR 0021). `no-endpoint.test.ts` fails if any other file
   opens a server. Every request passes `request-checks.ts` and a token
   before the official SDK (`@modelcontextprotocol/server`) sees it; each
   tool checks the token's accounts, scopes and chats again before it

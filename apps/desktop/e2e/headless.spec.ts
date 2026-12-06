@@ -36,16 +36,14 @@ test('runs with no display, says where agents connect and how to link, and quits
   const headless = await spawnHeadless(fakeWhatsApp.origin, profile);
   const { seen, exited } = watch(headless);
   try {
-    // Polls until both lines are out, or the process has ended without them.
-    await expect
-      .poll(
-        () =>
-          seen.ended !== undefined ||
+    // Retries until both lines are out, or the process has ended without them.
+    await expect(() => {
+      expect(
+        seen.ended !== undefined ||
           (seen.output.includes(`${en.headless.notTerminal({ account: 'WhatsApp' })}\n`) &&
             ADDRESS.test(seen.output)),
-        { timeout: 30_000 },
-      )
-      .toBe(true);
+      ).toBe(true);
+    }).toPass({ timeout: 30_000 });
     expect(seen.ended).toBeUndefined();
     const address = ADDRESS.exec(seen.output)?.[1] ?? '';
     // The server answers, and only with a token (ADR 0019); the output piped here showed no code.
