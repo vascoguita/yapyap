@@ -49,9 +49,10 @@ analysis must run in CI.
   2026-11-04). TypeScript and JavaScript use the built-in "Sonar agentic
   AI" profile, made for the "Sonar way for Agentic AI" gate; every other
   language uses the organization's default, "Sonar way comprehensive". The
-  Homebrew tap, `vascoguita/homebrew-yapyap`, uses the same gate and
-  profiles, through SonarQube Cloud's automatic analysis, since it has no
-  coverage to import. Until then the project used custom "YapYap strict" profiles,
+  Homebrew tap, `vascoguita/homebrew-yapyap`, and the Scoop bucket,
+  `vascoguita/scoop-yapyap`, use the same gate and profiles, through
+  SonarQube Cloud's automatic analysis, since they have no coverage to
+  import. Until then the project used custom "YapYap strict" profiles,
   each Sonar way comprehensive plus every other rule of its language but
   eight that clash with the codebase's conventions (trailing commas and
   parenthesized parameters, which Prettier writes; per-file license headers;

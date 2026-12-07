@@ -94,11 +94,11 @@ for x86_64 and arm64, and run on most Linux distributions.
 
 ## Homebrew, winget and Scoop {#package-managers}
 
-On macOS, YapYap is in its own [Homebrew tap](https://github.com/vascoguita/homebrew-yapyap).
-winget and Scoop on Windows are coming: YapYap's release workflow is ready
-for them, and they start with the first release after they are set up.
-Like the Linux repositories, all of them download YapYap from its GitHub
-releases.
+On macOS, YapYap is in its own [Homebrew tap](https://github.com/vascoguita/homebrew-yapyap),
+and on Windows in its own [Scoop bucket](https://github.com/vascoguita/scoop-yapyap).
+winget is coming: YapYap's release workflow is ready for it, and it starts
+with the first release after it is set up. Like the Linux repositories, all
+of them download YapYap from its GitHub releases.
 
 On macOS, these commands install YapYap. For each beta as well as each
 release, install `yapyap@beta` instead; you can have only one of the two:
@@ -113,22 +113,20 @@ Homebrew installs the same signed and notarized build as the DMG, which
 updates itself, so `brew upgrade` leaves it alone; `brew upgrade --greedy`
 updates it through Homebrew anyway.
 
-**Not available yet:** once winget and Scoop are set up, these commands
-will install YapYap on Windows, and `YapYap.YapYap.Beta` and `yapyap-beta`
-its betas. Scoop will install the portable build, and update it.
+On Windows, these commands install YapYap with Scoop. For each beta as
+well as each release, install `yapyap/yapyap-beta` instead:
 
-::: code-group
-
-```sh [winget]
-winget install YapYap.YapYap
-```
-
-```sh [Scoop]
+```sh
 scoop bucket add yapyap https://github.com/vascoguita/scoop-yapyap
 scoop install yapyap/yapyap
 ```
 
-:::
+Scoop installs the portable build for your PC (x64 or arm64), and
+`scoop update yapyap` updates it. Your accounts and settings stay in
+`%APPDATA%\YapYap`, outside Scoop’s folder.
+
+**Not available yet:** once winget is set up, `winget install YapYap.YapYap`
+will install YapYap, and `YapYap.YapYap.Beta` its betas.
 
 ## All formats {#all-formats}
 
@@ -145,7 +143,7 @@ YapYap is available in these formats:
 | Arch Linux     | PKGBUILD (x86_64, aarch64)       | Build each release                       |
 | Windows        | Installer (x64, arm64)           | Built-in updater                         |
 | Windows        | Portable (x64, arm64)            | Notifies you of new versions             |
-| Windows        | winget, Scoop (coming)           | Through winget or Scoop                  |
+| Windows        | Scoop; winget (coming)           | Through Scoop or winget                  |
 | macOS          | Universal DMG                    | Built-in updater                         |
 | macOS          | Homebrew cask                    | Built-in updater                         |
 

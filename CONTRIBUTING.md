@@ -195,7 +195,6 @@ job summary instead of failing.
 | `PACKAGES_SIGNING_KEY` (secret)                                              | Signing the apt and dnf repositories at `packages.guita.org` (see [Package repository key](#package-repository-key))                                                                               | The repositories are not deployed                                                                                          |
 | `CLOUDFLARE_API_TOKEN` (secret), `CLOUDFLARE_ACCOUNT_ID` (variable)          | Deploying `packages.guita.org` to the `yapyap-packages` Cloudflare Pages project (a token with Pages Write only)                                                                                   | The repositories are not deployed                                                                                          |
 | `SONAR_TOKEN`                                                                | SonarQube Cloud analysis (a project analysis token for `vascoguita_yapyap`, also stored as a Dependabot secret)                                                                                    | The SonarQube Cloud job fails, and no pull request can merge without its check                                             |
-| `SCOOP_BUCKET_TOKEN` (secret)                                                | Pushing the `yapyap` and `yapyap-beta` manifests to the `vascoguita/scoop-yapyap` bucket                                                                                                           | The Scoop manifests are generated but not published                                                                        |
 | `WINGET_TOKEN` (secret)                                                      | Opening pull requests for `YapYap.YapYap` and `YapYap.YapYap.Beta` in `microsoft/winget-pkgs`, from a fork owned by the token's account                                                            | The winget manifests are generated but not proposed                                                                        |
 
 Issues that need one of these are labelled `needs-maintainer`.
@@ -213,8 +212,9 @@ by GitHub. To set it up:
    (read). Nothing else. Renovate needs Workflows to update action pins, the
    statuses and checks to follow its own PRs (ADR 0020), and the alerts to
    raise security updates. The Distribute workflow uses Contents and Pull
-   requests to propose the Homebrew casks.
-2. Install it on `vascoguita/yapyap` and `vascoguita/homebrew-yapyap` only.
+   requests to propose the Homebrew casks and the Scoop manifests.
+2. Install it on `vascoguita/yapyap`, `vascoguita/homebrew-yapyap` and
+   `vascoguita/scoop-yapyap` only.
 3. Generate a private key, store it, and delete the downloaded file:
    `gh secret set AUTOMATION_APP_PRIVATE_KEY --repo vascoguita/yapyap < key.pem`
 4. Store the app's Client ID:
@@ -265,10 +265,13 @@ a beta updates only the beta ones.
    the tap, opens one with the new casks, committed through GitHub's API so
    they are signed, and lets it merge once the tap's checks pass. A cask
    changes in `scripts/src/release/homebrew.ts`, never in the tap.
-2. **Scoop.** Create the public repository `vascoguita/scoop-yapyap` with a
-   README, so it has a default branch. Create a fine-grained token for that
-   repository only, with **Contents: read and write**, and store it as
-   `SCOOP_BUCKET_TOKEN`.
+2. **Scoop.** The bucket [`vascoguita/scoop-yapyap`](https://github.com/vascoguita/scoop-yapyap)
+   holds the manifests and runs its own checks: Scoop's bucket tests, from
+   a pinned Scoop release, and an install of each manifest on x64 and arm64
+   Windows that verifies each download. Like the tap, its `master` takes
+   changes only through pull requests, which the automation App opens and
+   lets merge once the checks pass. A manifest changes in
+   `scripts/src/release/scoop.ts`, never in the bucket.
 3. **winget.** Create a classic token with only the `public_repo` scope
    (Komac cannot open winget-pkgs pull requests with a fine-grained token)
    and store it as `WINGET_TOKEN`. The workflow uses
