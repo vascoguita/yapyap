@@ -214,6 +214,7 @@ jobs:
         if: runner.os != 'Linux'
         working-directory: apps/desktop
         run: |
+          node e2e/port-reuse.debug.mjs
           pnpm exec electron-vite build
           pnpm exec playwright test --project=e2e e2e/recovery.spec.ts --grep "cannot be reached" --repeat-each 25 --reporter list
       - name: Upload Playwright report
