@@ -1,6 +1,6 @@
 import type { ElectronApplication, Page } from '@playwright/test';
 import { HEALTH_CHECK_MS } from '../src/main/recovery/monitor.ts';
-import { startFakeWhatsApp } from './fake-whatsapp-server.ts';
+import { startUnreachableWhatsApp } from './fake-whatsapp-server.ts';
 import { closeApp, expect, launchApp, test, whatsAppPage } from './fixtures.ts';
 
 /**
@@ -65,9 +65,8 @@ test.describe('when WhatsApp loads a blank page', () => {
 test('shows the recovery screen when WhatsApp cannot be reached, and retries', async ({
   profile,
 }) => {
-  const gone = await startFakeWhatsApp();
-  await gone.close();
-  const app = await launchApp(gone.origin, profile);
+  const unreachable = await startUnreachableWhatsApp();
+  const app = await launchApp(unreachable.origin, profile);
   try {
     const screen = await recoveryScreen(app);
     await expect(
@@ -78,5 +77,6 @@ test('shows the recovery screen when WhatsApp cannot be reached, and retries', a
     await recoveryScreen(app);
   } finally {
     await closeApp(app);
+    await unreachable.close();
   }
 });
