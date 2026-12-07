@@ -1,6 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import {
+  createServer as createTcpServer,
+  type AddressInfo,
+  type Server as NetServer,
+} from 'node:net';
 import { extname, join, normalize, sep } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..', 'test', 'fake-whatsapp');
@@ -24,6 +28,18 @@ function resolvePath(url: string | undefined, home: string): string | undefined 
   const app = pathname === '/' || pathname === '/send';
   const file = normalize(join(ROOT, app ? home : pathname));
   return file.startsWith(ROOT + sep) ? file : undefined;
+}
+
+async function stop(server: NetServer): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    server.close((error) => {
+      if (error) {
+        reject(error);
+      } else {
+        resolve();
+      }
+    });
+  });
 }
 
 /** `home` is the page served at `/`, so tests can stage WhatsApp's failure modes. */
@@ -65,15 +81,24 @@ export async function startFakeWhatsApp(home = 'index.html'): Promise<FakeWhatsA
   const { port } = server.address() as AddressInfo;
   return {
     origin: `http://127.0.0.1:${String(port)}`,
-    close: () =>
-      new Promise<void>((resolve, reject) => {
-        server.close((error) => {
-          if (error) {
-            reject(error);
-          } else {
-            resolve();
-          }
-        });
-      }),
+    close: () => stop(server),
+  };
+}
+
+/**
+ * A WhatsApp that cannot be reached: every connection is reset before a byte
+ * is read. A closed port would do on Linux and macOS, but Windows retries a
+ * refused connection, and on a busy runner the load took 10 s or more to fail,
+ * past the test's wait (#791). A reset fails it at once on every system.
+ */
+export async function startUnreachableWhatsApp(): Promise<FakeWhatsApp> {
+  const server = createTcpServer((socket) => {
+    socket.resetAndDestroy();
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  return {
+    origin: `http://127.0.0.1:${String(port)}`,
+    close: () => stop(server),
   };
 }
