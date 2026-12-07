@@ -18,8 +18,15 @@ test('greets the first launch with a welcome whose choices apply at once, and ne
     await expect
       .poll(() => first.evaluate(({ nativeTheme }) => nativeTheme.themeSource))
       .toBe('dark');
-    await welcome.getByRole('button', { name: 'Start Using YapYap' }).click();
-    await expect.poll(() => welcome.isClosed()).toBe(true);
+    // Starting closes the welcome, which can end the click before Playwright
+    // sees it finish (#800); the window closing is what shows it worked.
+    await Promise.all([
+      welcome.waitForEvent('close'),
+      welcome
+        .getByRole('button', { name: 'Start Using YapYap' })
+        .click()
+        .catch(() => undefined),
+    ]);
   } finally {
     await closeApp(first);
   }
