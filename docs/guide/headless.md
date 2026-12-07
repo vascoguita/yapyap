@@ -81,5 +81,5 @@ log (see [YapYap says it cannot start safely](/guide/troubleshooting#sandbox)).
 ## Related
 
 - [AI agents (MCP)](/guide/ai-agents)
-- [Install YapYap](/guide/install)
+- [Download and install](/guide/install)
 - [Command line](/developers/reference)

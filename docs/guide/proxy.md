@@ -76,5 +76,5 @@ your computer is set up, or **None** to connect directly.
 
 - [Accounts](/guide/accounts)
 - [Calls and screen sharing](/guide/calls)
-- [Every setting](/guide/settings)
+- [All settings](/guide/settings)
 - [Privacy](/privacy)

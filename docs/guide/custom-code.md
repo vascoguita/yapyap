@@ -63,5 +63,5 @@ stays, ready for when you turn it on again.
 ## Related
 
 - [Appearance](/guide/appearance)
-- [Every setting](/guide/settings)
+- [All settings](/guide/settings)
 - [Troubleshooting](/guide/troubleshooting)

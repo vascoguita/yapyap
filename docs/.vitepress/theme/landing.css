@@ -1,7 +1,7 @@
 /* The home page (#383): built for people choosing an app, phones first. */
 .landing {
   --landing-max: 1120px;
-  --landing-gradient: linear-gradient(120deg, #6e5bf2 15%, #ff7a59);
+  --landing-gradient: linear-gradient(120deg, #6e5bf2 15%, #c94129);
   overflow-x: clip;
 }
 
@@ -47,6 +47,12 @@
   line-height: 1.05;
   font-weight: 800;
   letter-spacing: -0.02em;
+  color: var(--vp-c-text-1);
+}
+
+/* The promise stands out in the brand gradient; the product it improves stays plain. */
+.landing h1 span {
+  display: block;
   background: var(--landing-gradient);
   background-clip: text;
   color: transparent;

@@ -48,6 +48,11 @@ const everyday: readonly Highlight[] = [
     link: '/guide/spelling',
   },
   {
+    title: 'Calls and screen sharing',
+    text: 'Voice and video calls in their own window, and you pick exactly which screen or window to share.',
+    link: '/guide/calls',
+  },
+  {
     title: 'AI agents, on your terms',
     text: 'If you allow it, AI agents on your computer can read chats, write drafts and send, each only in the chats its token lists.',
     link: '/guide/ai-agents',
@@ -66,6 +71,11 @@ const everyday: readonly Highlight[] = [
     title: 'Always up to date',
     text: 'Signed apt, dnf and pacman repositories, Homebrew, and built-in updates on Windows, macOS and the AppImage.',
     link: '/guide/updates',
+  },
+  {
+    title: 'Settings that move with you',
+    text: 'Export your settings to a file and import them on your next computer, without your keys or chats.',
+    link: '/guide/settings#backup',
   },
 ];
 
@@ -104,18 +114,17 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
 <template>
   <div class="landing">
     <section class="hero">
-      <p class="eyebrow">A free desktop app for WhatsApp</p>
-      <h1>WhatsApp, supercharged.</h1>
+      <p class="eyebrow">The open-source WhatsApp desktop app with AI built in</p>
+      <!-- A non-breaking hyphen keeps "co-writer" whole on narrow screens. -->
+      <h1>WhatsApp, <span>with an AI co&#8209;writer.</span></h1>
       <p class="lead">
-        AI that writes with you. Every account in one window. On Linux, Windows and macOS, free, and
-        without tracking you.
+        Reply ideas the moment a message lands, a summary of every busy group, and one click to make
+        anything you type sound just right. Plus every WhatsApp number you have, in one window.
       </p>
       <DownloadButton />
       <p class="downloads" data-downloads hidden></p>
       <p class="hero-links">
-        <a href="/guide/get-started">Get started in five steps</a>
-        <span aria-hidden="true">·</span>
-        <a href="/guide/">Browse every guide</a>
+        New to YapYap? <a href="/guide/get-started">Get started in five steps</a>
       </p>
       <figure class="stage">
         <div class="window">
@@ -132,17 +141,17 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
     </section>
 
     <ul class="proof" aria-label="At a glance">
-      <li>AI built in</li>
+      <li>Claude, OpenAI or a local model</li>
       <li>Up to 32 accounts</li>
       <li>Linux · Windows · macOS</li>
       <li>Zero tracking</li>
-      <li>Open source</li>
+      <li>No sign-up</li>
     </ul>
 
     <section class="feature">
       <div class="feature-text">
         <p class="kicker">AI Assistant</p>
-        <h2>An AI co-writer in every chat.</h2>
+        <h2>Never stuck for words again.</h2>
         <p>
           Get reply ideas as messages arrive, and put one in the message box with a click. Turn a
           rushed draft into something polished, shorter, gentler or more formal, and catch up on a
@@ -214,7 +223,7 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
           <li>Every keyboard shortcut yours to change</li>
           <li>Light, dark, or whatever your system uses</li>
         </ul>
-        <a class="more" href="/guide/custom-code">Make it yours</a>
+        <a class="more" href="/guide/custom-code">Add your own CSS and JavaScript</a>
       </div>
       <img
         class="feature-shot cropped"
@@ -298,7 +307,7 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
     </section>
 
     <section class="closing">
-      <h2>Supercharge your WhatsApp.</h2>
+      <h2>Your AI co-writer is one download away.</h2>
       <DownloadButton />
       <p class="links">
         <a href="/guide/get-started">Get started</a> ·

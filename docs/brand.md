@@ -48,6 +48,10 @@ Measured contrast ratios (WCAG 2.2 AA requires 4.5:1 for text):
 Coral is for highlights and badges with dark text, never for body text on
 white.
 
+The website's gradient, on its download buttons, headline and badges, runs
+from `#6E5BF2` to a deeper coral, `#C94129`, so white text stays readable
+from end to end: white on `#6E5BF2` is 4.8:1 and white on `#C94129` 4.9:1.
+
 ### In the app
 
 YapYap's windows and its in-chat assistant draw from one set of tokens, on

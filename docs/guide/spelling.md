@@ -93,4 +93,4 @@ its dictionary, so choosing it again needs no download. Under
 
 - [Get started](/guide/get-started#tips-along-the-way)
 - [Privacy](/privacy)
-- [Every setting](/guide/settings)
+- [All settings](/guide/settings)
