@@ -36,7 +36,7 @@ overrides:
   # asar 4's glob 13 has its own advisory (GHSA-3g3m-2fjr-6pw4), fixed in 14.
   '@electron/asar>glob': 14.0.6
   filelist@1: 2.0.2
-  minimatch@<11.0.1: 11.0.9
+  minimatch@<11.0.1: 11.0.10
   # electron-builder pulls in tar 7, whose sync stream extraction hangs on a
   # failing entry (GHSA-25mm-r35j-6hgm), fixed only in tar 8. electron-builder
   # calls extract() and create() with a file, which tar 8 keeps. node-gyp, the
