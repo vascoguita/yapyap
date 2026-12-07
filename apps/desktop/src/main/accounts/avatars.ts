@@ -34,15 +34,21 @@ export interface AccountAvatars {
   readonly picture: (page: Pick<AvatarPage, 'session'>, url: string) => Promise<string | undefined>;
 }
 
-/** Until a photo is found, WhatsApp may still be loading; after, it rarely changes. */
+/**
+ * Until a photo is found, WhatsApp may still be loading, so the wait before
+ * reading again doubles from a second to a minute. The first read comes with
+ * the page's first title, which is often before its body is there, and a
+ * photo that loads a moment later should not take a minute to show.
+ */
+const FIRST_RETRY_MS = 1000;
 const RETRY_MS = 60_000;
+/** Once found, a photo rarely changes. */
 const REFRESH_MS = 1_800_000;
 /**
  * Reads in a row without a photo before YapYap waits for the page title to
- * change again. The first read often comes while WhatsApp is still loading,
- * and the title may then stay the same for hours.
+ * change again, which may take hours: about nine minutes of reads.
  */
-const RETRIES = 10;
+const RETRIES = 15;
 /** WhatsApp's profile photos are a few tens of kilobytes; nothing bigger is read. */
 const MAX_BYTES = 2 * 1024 * 1024;
 
@@ -79,7 +85,7 @@ async function readAvatar(page: AvatarPage, deps: ImageDependencies): Promise<st
   return fetchImage(page, await runInAdapterWorld(page, OWN_AVATAR), deps);
 }
 
-/** Reads again a minute after each miss, up to {@link RETRIES} misses in a row. */
+/** Reads again after each miss, sooner at first, up to {@link RETRIES} misses in a row. */
 function retries<Timer>(deps: Pick<AvatarDependencies<Timer>, 'schedule' | 'cancel'>) {
   const misses = new Map<string, number>();
   const timers = new Map<string, Timer>();
@@ -95,14 +101,22 @@ function retries<Timer>(deps: Pick<AvatarDependencies<Timer>, 'schedule' | 'canc
       stop(id);
       misses.delete(id);
     },
-    /** After a read: found resets the count, a miss schedules `again` unless it is time to wait. */
-    after: (id: string, found: boolean, page: AvatarPage, again: () => void): void => {
+    /**
+     * After a read: found resets the count, a miss schedules `again` unless it
+     * is time to wait. Returns how long until the account's next read is due.
+     */
+    after: (id: string, found: boolean, page: AvatarPage, again: () => void): number => {
       const missed = found ? 0 : (misses.get(id) ?? 0) + 1;
       misses.set(id, missed);
       stop(id);
-      if (missed > 0 && missed < RETRIES && !page.isDestroyed()) {
-        timers.set(id, deps.schedule(again, RETRY_MS));
+      if (found) {
+        return REFRESH_MS;
       }
+      const wait = Math.min(RETRY_MS, FIRST_RETRY_MS * 2 ** (missed - 1));
+      if (missed < RETRIES && !page.isDestroyed()) {
+        timers.set(id, deps.schedule(again, wait));
+      }
+      return wait;
     },
   };
 }
@@ -127,9 +141,9 @@ export function accountAvatars<Timer>(deps: AvatarDependencies<Timer>): AccountA
       return;
     }
     const avatar = await readAvatar(page, deps).catch(() => undefined);
-    due.set(id, deps.now() + (avatar === undefined ? RETRY_MS : REFRESH_MS));
+    const wait = retry.after(id, avatar !== undefined, page, () => void refresh(id, page));
+    due.set(id, deps.now() + wait);
     store(id, avatar);
-    retry.after(id, avatar !== undefined, page, () => void refresh(id, page));
   };
   return {
     refresh,
