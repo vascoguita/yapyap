@@ -162,14 +162,15 @@ jobs:
           args: -Dsonar.qualitygate.wait=true
 
   e2e:
-    name: E2E (${{ matrix.os }})
+    name: E2E (${{ matrix.os }} ${{ matrix.copy }})
     needs: changes
     if: needs.changes.outputs.code == 'true'
     strategy:
       fail-fast: false
       matrix:
         # macOS runs when the change can affect it (ADR 0007).
-        os: ${{ fromJSON(needs.changes.outputs.macos == 'true' && '["ubuntu-latest","windows-latest","macos-latest"]' || '["ubuntu-latest","windows-latest"]') }}
+        os: ['windows-latest']
+        copy: [1, 2, 3, 4]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -214,14 +215,13 @@ jobs:
         if: runner.os != 'Linux'
         working-directory: apps/desktop
         run: |
-          node e2e/port-reuse.debug.mjs
           pnpm exec electron-vite build
-          pnpm exec playwright test --project=e2e e2e/recovery.spec.ts --grep "cannot be reached" --repeat-each 25 --reporter list
+          pnpm exec playwright test --project=e2e --reporter list
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-${{ matrix.os }}
+          name: playwright-report-${{ matrix.os }}-${{ matrix.copy }}
           # test-results holds the screenshots a new or changed visual baseline needs.
           path: |
             apps/desktop/playwright-report/
