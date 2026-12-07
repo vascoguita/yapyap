@@ -222,8 +222,9 @@ function openAccount<Window extends WindowPort>(
   watchAccountPage(wiring, contents, account);
   wiring.proxy.guardCalls(contents, account.id);
   // Nothing loads before the proxy is set; a failed load is reported by the recovery monitor.
+  console.error(`[dbg] ${String(Date.now() % 1_000_000)} waiting for proxy`);
   const loaded = proxied
-    .then(() => contents.loadURL(wiring.firstUrl(account)))
+    .then(() => { console.error(`[dbg] ${String(Date.now() % 1_000_000)} proxy set, loadURL`); return contents.loadURL(wiring.firstUrl(account)); })
     .then(reportedElsewhere, reportedElsewhere);
   const close = (): void => {
     notifier.closeAll();

@@ -56,14 +56,18 @@ async function clearAllSiteData(contents: RecoverableContents): Promise<void> {
 }
 
 /** Shows the recovery screen over a WhatsApp window and carries out its actions. */
+const dbg = (m: string): void => { console.error(`[dbg] ${String(Date.now() % 1_000_000)} ${m}`); };
 export function createRecovery(deps: RecoveryDependencies): Recovery {
   let current: { overlay: Overlay; failure: Failure } | undefined;
   const load = (overlay: Overlay): void => {
-    overlay.webContents.loadURL(`${CHROME_ORIGIN}/recovery.html`).catch(() => {
+    dbg('overlay loadURL');
+    overlay.webContents.loadURL(`${CHROME_ORIGIN}/recovery.html`).then(() => { dbg('overlay loaded'); }, () => {
+      dbg('overlay load failed');
       deps.warn('Could not load the recovery screen.');
     });
   };
   const retry = async (): Promise<void> => {
+    dbg('retry');
     current?.overlay.remove();
     current = undefined;
     // A failure here fires did-fail-load, which shows the screen again.
@@ -72,6 +76,7 @@ export function createRecovery(deps: RecoveryDependencies): Recovery {
   return {
     retry,
     show: (failure) => {
+      dbg(`show ${failure.kind} existing=${String(current !== undefined)}`);
       const overlay = current?.overlay ?? deps.createOverlay();
       deps.views.set(overlay.webContents, CHROME_VIEW);
       current = { overlay, failure };
@@ -85,6 +90,7 @@ export function createRecovery(deps: RecoveryDependencies): Recovery {
     clearCacheAndRetry: () => clearSiteCache(deps.contents).then(retry),
     logOut: () => clearAllSiteData(deps.contents).then(retry),
     reconnect: () => {
+      dbg('reconnect');
       if (current?.failure.kind === 'load-failed') {
         void retry();
       }

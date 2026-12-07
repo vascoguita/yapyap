@@ -28,6 +28,7 @@ export interface MonitorDependencies {
   readonly warn: (message: string) => void;
 }
 
+const dbg = (m: string): void => { console.error(`[dbg] ${String(Date.now() % 1_000_000)} ${m}`); };
 /** Reports load failures, unsupported-browser pages and blank pages. */
 export function monitorPage(contents: MonitoredContents, deps: MonitorDependencies): void {
   const report = (failure: Failure | undefined): void => {
@@ -35,10 +36,15 @@ export function monitorPage(contents: MonitoredContents, deps: MonitorDependenci
       deps.onFailure(failure);
     }
   };
+  dbg('monitor attached');
+  (contents as unknown as { on(e: string, l: () => void): void }).on('did-start-loading', () => { dbg('did-start-loading'); });
+  (contents as unknown as { on(e: string, l: () => void): void }).on('did-stop-loading', () => { dbg('did-stop-loading'); });
   contents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
+    dbg(`did-fail-load ${String(code)} ${description} main=${String(isMainFrame)}`);
     report(loadFailure(code, description, isMainFrame));
   });
   contents.on('did-finish-load', () => {
+    dbg('did-finish-load');
     deps.schedule(() => {
       runInAdapterWorld(contents, PAGE_HEALTH_PROBE).then(
         (value) => {

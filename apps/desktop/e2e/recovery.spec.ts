@@ -68,6 +68,15 @@ test('shows the recovery screen when WhatsApp cannot be reached, and retries', a
   const gone = await startFakeWhatsApp();
   await gone.close();
   const app = await launchApp(gone.origin, profile);
+  const t0 = Date.now();
+  process.stdout.write(`[dbg] test launched at ${String(t0 % 1_000_000)} origin port ${gone.origin.split(':').pop() ?? ''}\n`);
+  app.process().stderr?.on('data', (chunk: Buffer) => {
+    for (const line of chunk.toString().split('\n')) {
+      if (line.includes('[dbg]') || /error|warn/i.test(line)) {
+        process.stdout.write(`  app: ${line}\n`);
+      }
+    }
+  });
   try {
     const screen = await recoveryScreen(app);
     await expect(
@@ -77,6 +86,8 @@ test('shows the recovery screen when WhatsApp cannot be reached, and retries', a
     await expect.poll(() => screen.isClosed()).toBe(true);
     await recoveryScreen(app);
   } finally {
+    const urls = await app.evaluate(({ webContents }) => webContents.getAllWebContents().map((c) => `${c.getURL()} loading=${String(c.isLoading())}`));
+    process.stdout.write(`[dbg] end after ${String(Date.now() - t0)} ms: ${urls.join(' | ')}\n`);
     await closeApp(app);
   }
 });
