@@ -157,4 +157,4 @@ distribution or from extensions.gnome.org.
 - [Notifications](/guide/notifications)
 - [Appearance](/guide/appearance)
 - [Keyboard shortcuts](/guide/shortcuts)
-- [Every setting](/guide/settings)
+- [All settings](/guide/settings)

@@ -1,6 +1,6 @@
 ---
 title: Guides
-description: Step-by-step guides for every feature of YapYap, the desktop app for WhatsApp Web.
+description: Step-by-step guides, with pictures, for every feature of YapYap, the free WhatsApp desktop app with an AI co-writer.
 ---
 
 # Guides

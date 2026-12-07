@@ -1,6 +1,7 @@
 import { cpSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
+import { GUIDE_GROUPS } from './guides.ts';
 
 const repository = 'https://github.com/vascoguita/yapyap';
 
@@ -13,60 +14,13 @@ const SHARED_FILES = [['../../apps/desktop/build/icon.svg', '../public/logo.svg'
 
 const fromHere = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
-/** The user guides, grouped by what people want to do (#783). */
+/** The sidebar of the guides: every guide, grouped as on the guides' home page. */
 const GUIDES = [
-  {
-    text: 'Start here',
-    items: [
-      { text: 'All guides', link: '/guide/' },
-      { text: 'Download and install', link: '/guide/install' },
-      { text: 'Get started', link: '/guide/get-started' },
-    ],
-  },
-  {
-    text: 'Everyday use',
-    items: [
-      { text: 'Accounts', link: '/guide/accounts' },
-      { text: 'Notifications', link: '/guide/notifications' },
-      { text: 'The window and the tray', link: '/guide/window-and-tray' },
-      { text: 'Appearance', link: '/guide/appearance' },
-      { text: 'Privacy screen', link: '/guide/privacy-screen' },
-      { text: 'Calls and screen sharing', link: '/guide/calls' },
-      { text: 'Downloads and files', link: '/guide/files' },
-      { text: 'Spell checking', link: '/guide/spelling' },
-      { text: 'Keyboard shortcuts', link: '/guide/shortcuts' },
-      { text: 'Open chat links', link: '/guide/chat-links' },
-    ],
-  },
-  {
-    text: 'AI assistant',
-    items: [
-      { text: 'Set up the AI assistant', link: '/guide/ai-assistant' },
-      { text: 'Suggested replies', link: '/guide/ai-replies' },
-      { text: 'Summaries', link: '/guide/ai-summaries' },
-      { text: 'Rewrite what you type', link: '/guide/ai-rewrite' },
-    ],
-  },
-  {
-    text: 'Settings and help',
-    items: [
-      { text: 'Every setting', link: '/guide/settings' },
-      { text: 'Updates and betas', link: '/guide/updates' },
-      { text: 'Troubleshooting', link: '/guide/troubleshooting' },
-      { text: 'FAQ', link: '/guide/faq' },
-      { text: 'Privacy', link: '/privacy' },
-    ],
-  },
-  {
-    text: 'Advanced',
-    collapsed: false,
-    items: [
-      { text: 'Proxy', link: '/guide/proxy' },
-      { text: 'Custom CSS and JavaScript', link: '/guide/custom-code' },
-      { text: 'AI agents (MCP)', link: '/guide/ai-agents' },
-      { text: 'Headless mode', link: '/guide/headless' },
-    ],
-  },
+  { text: 'All guides', link: '/guide/' },
+  ...GUIDE_GROUPS.map((group) => ({
+    text: group.title,
+    items: group.guides.map(({ title, link }) => ({ text: title, link })),
+  })),
 ];
 
 /** Everything for people who build, translate or study YapYap, in one sidebar (#783). */
@@ -127,7 +81,7 @@ const ADRS = {
 export default defineConfig({
   title: 'YapYap',
   description:
-    'An unofficial WhatsApp desktop app for Linux, Windows and macOS, with an AI writing assistant, multiple accounts and no telemetry.',
+    'A free, open-source WhatsApp desktop app for Linux, Windows and macOS, with an AI co-writer, every account in one window, and no tracking.',
   lang: 'en-US',
   cleanUrls: true,
   lastUpdated: true,
@@ -157,7 +111,6 @@ export default defineConfig({
     nav: [
       { text: 'Download', link: '/guide/install' },
       { text: 'Guides', link: '/guide/', activeMatch: '^/guide/(?!install)' },
-      { text: 'AI Assistant', link: '/guide/ai-assistant' },
       { text: 'Privacy', link: '/privacy' },
       {
         text: 'Help',

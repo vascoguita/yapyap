@@ -130,8 +130,8 @@ AI assistant is off.
 
 ## Related
 
-- [Install YapYap](/guide/install)
+- [Download and install](/guide/install)
 - [Accounts](/guide/accounts)
 - [Notifications](/guide/notifications)
 - [The AI assistant](/guide/ai-assistant)
-- [Every setting](/guide/settings)
+- [All settings](/guide/settings)

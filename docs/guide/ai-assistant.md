@@ -1,4 +1,4 @@
-# The AI assistant
+# Set up the AI assistant
 
 YapYap's AI assistant helps you write, right in WhatsApp's message box. It
 suggests what to send next, sums up a pile of unread messages, and rewrites

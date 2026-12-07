@@ -1,4 +1,4 @@
-# Settings
+# All settings
 
 Settings is where you change how YapYap looks and behaves. This page goes
 through every page of the Settings window, in the order the window shows

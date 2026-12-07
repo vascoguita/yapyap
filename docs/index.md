@@ -1,8 +1,8 @@
 ---
 layout: page
-title: YapYap, the desktop app for WhatsApp Web
+title: 'YapYap: the free WhatsApp desktop app with an AI co-writer'
 titleTemplate: false
-description: A free, private desktop app for WhatsApp Web on Linux, Windows and macOS, with a built-in AI assistant, multiple accounts, and no telemetry.
+description: YapYap is a free, open-source WhatsApp desktop app for Linux, Windows and macOS. It suggests replies, sums up busy chats and polishes what you type, with every account in one window and no tracking.
 ---
 
 <Landing />

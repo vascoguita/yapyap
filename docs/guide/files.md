@@ -101,4 +101,4 @@ since YapYap then asks instead.
 ## Related
 
 - [Keyboard shortcuts](/guide/shortcuts)
-- [Every setting](/guide/settings)
+- [All settings](/guide/settings)

@@ -1,4 +1,4 @@
-# Install YapYap
+# Download and install
 
 YapYap is free for Linux, Windows and macOS. The button picks the right
 download for your computer:
