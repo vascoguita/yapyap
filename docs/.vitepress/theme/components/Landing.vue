@@ -114,7 +114,7 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
 <template>
   <div class="landing">
     <section class="hero">
-      <p class="eyebrow">The free WhatsApp app for Linux, Windows and macOS</p>
+      <p class="eyebrow">The open-source WhatsApp desktop app with AI built in</p>
       <!-- A non-breaking hyphen keeps "co-writer" whole on narrow screens. -->
       <h1>WhatsApp, <span>with an AI co&#8209;writer.</span></h1>
       <p class="lead">
@@ -141,11 +141,11 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
     </section>
 
     <ul class="proof" aria-label="At a glance">
-      <li>AI built in</li>
+      <li>Claude, OpenAI or a local model</li>
       <li>Up to 32 accounts</li>
       <li>Linux · Windows · macOS</li>
       <li>Zero tracking</li>
-      <li>Open source</li>
+      <li>No sign-up</li>
     </ul>
 
     <section class="feature">

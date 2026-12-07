@@ -81,7 +81,7 @@ const ADRS = {
 export default defineConfig({
   title: 'YapYap',
   description:
-    'A free, open-source WhatsApp desktop app for Linux, Windows and macOS, with an AI co-writer, every account in one window, and no tracking.',
+    'An open-source WhatsApp desktop app for Linux, Windows and macOS, with an AI co-writer, every account in one window, and no tracking.',
   lang: 'en-US',
   cleanUrls: true,
   lastUpdated: true,
