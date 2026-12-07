@@ -189,7 +189,7 @@ overrides:
   app-builder-lib>@electron/universal: 3.0.6
   '@electron/asar>glob': 14.0.6
   filelist@1: 2.0.2
-  minimatch@<11.0.1: 11.0.9
+  minimatch@<11.0.1: 11.0.10
   tar@7: 8.0.4
   electron-builder-squirrel-windows: '-'
 
@@ -3311,6 +3311,10 @@ packages:
   minimalistic-assert@1.0.1:
     resolution: {integrity: sha512-UtJcAD4yEaGtjPezWuO9wC4nwUnVH/8/Im3yEHQP4b67cXlD/Qr9hdITCU1xDbSEXg2XKNaP8jsReV7vQd00/A==}
 
+  minimatch@11.0.10:
+    resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
+    engines: {node: 20 || >=22}
+
   minimatch@11.0.9:
     resolution: {integrity: sha512-KCFkfyjqerNlSstjlhIGNXIKZGA/6O4V4RlhZ+Dsr621SPPw0mzlypE9D9ZOoPiVefHID+j7/XuMMlqfD/F60Q==}
     engines: {node: 20 || >=22}
@@ -4904,7 +4908,7 @@ snapshots:
   '@electron/asar@4.3.1':
     dependencies:
       glob: 14.0.6
-      minimatch: 11.0.9
+      minimatch: 11.0.10
 
   '@electron/asar@4.3.4':
     dependencies:
@@ -5720,7 +5724,7 @@ snapshots:
       execa: 9.6.1
       json-rpc-2.0: 1.8.1
       lodash.groupby: 4.6.0
-      minimatch: 11.0.9
+      minimatch: 11.0.10
       mutation-server-protocol: 0.4.1
       mutation-testing-elements: 3.8.4
       mutation-testing-metrics: 3.8.4
@@ -6184,7 +6188,7 @@ snapshots:
       js-yaml: 4.3.2
       json5: 2.2.3
       lazy-val: 1.0.5
-      minimatch: 11.0.9
+      minimatch: 11.0.10
       pkijs: 3.4.1
       plist: 3.1.0
       proper-lockfile: 4.1.2
@@ -6766,7 +6770,7 @@ snapshots:
 
   filelist@2.0.2:
     dependencies:
-      minimatch: 11.0.9
+      minimatch: 11.0.10
 
   find-up@5.0.0:
     dependencies:
@@ -7273,6 +7277,11 @@ snapshots:
   mimic-response@3.1.0: {}
 
   minimalistic-assert@1.0.1: {}
+
+  minimatch@11.0.10:
+    dependencies:
+      '@isaacs/nonrecursive-glob-match': 1.1.0
+      brace-expansion: 5.0.12
 
   minimatch@11.0.9:
     dependencies:
