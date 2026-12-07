@@ -19,7 +19,10 @@ test('draws the WhatsApp page on the display backend it reports', async ({ app, 
               candidate.getURL().startsWith('http') &&
               BrowserWindow.fromWebContents(candidate)?.isVisible() === true,
           );
-        const bitmap = (await shown?.capturePage())?.toBitmap() ?? Buffer.alloc(0);
+        // On a headless Weston, a capture before the first frame can reject
+        // with UnknownVizError; that is not painted yet, so poll again (#797).
+        const image = await shown?.capturePage().catch(() => undefined);
+        const bitmap = image?.toBitmap() ?? Buffer.alloc(0);
         const seen = new Set<number>();
         for (let offset = 0; offset + 4 <= bitmap.length; offset += 4) {
           seen.add(bitmap.readUInt32LE(offset));
