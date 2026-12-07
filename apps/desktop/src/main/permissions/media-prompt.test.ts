@@ -40,7 +40,8 @@ describe('askMediaWithDialog', () => {
       type: 'question',
       title: 'YapYap',
       message: 'Work wants to use your microphone and camera.',
-      detail: 'YapYap remembers your answer until you quit.',
+      detail:
+        'YapYap remembers an Allow for this account until it quits. After a Deny, it asks again the next time.',
       buttons: ['Allow', 'Deny'],
       defaultId: 1,
       cancelId: 1,
