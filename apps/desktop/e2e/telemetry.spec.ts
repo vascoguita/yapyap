@@ -46,7 +46,10 @@ const QUIET_MS = 10_000;
 
 /** Records every request any YapYap session completes, by URL scheme and origin only. */
 async function recordRequests(app: ElectronApplication): Promise<void> {
-  await app.evaluate(({ app: electronApp, session, webContents }) => {
+  await app.evaluate(async ({ app: electronApp, session, webContents }) => {
+    // Playwright can attach before the app is ready, when reading a session
+    // throws (#807); nothing can be requested before then, so none is missed.
+    await electronApp.whenReady();
     const seen: string[] = [];
     Object.assign(globalThis, { seenRequests: seen });
     // A session takes one listener, and an account's may exist before any page uses it.
