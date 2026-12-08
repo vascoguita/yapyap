@@ -173,7 +173,10 @@ async function startupState(app: ElectronApplication): Promise<string> {
  * main window, whose own page stays blank (#56), so it is found by its URL.
  * Given `besides`, it waits for another account's page: a new account can
  * take more than a few seconds to appear on a slow runner, and a failed wait
- * then says what the main process had done (#247).
+ * then says what the main process had done (#247). It is returned once
+ * loaded: Electron runs YapYap's in-page code, such as the chat list's
+ * divider and the profile photo's read, only after a page stops loading,
+ * which on a slow Windows runner came seconds after the page showed (#816).
  */
 export async function whatsAppPage(app: ElectronApplication, besides?: Page): Promise<Page> {
   const deadline = Date.now() + PAGE_TIMEOUT_MS;
@@ -182,6 +185,7 @@ export async function whatsAppPage(app: ElectronApplication, besides?: Page): Pr
       .windows()
       .find((candidate) => candidate !== besides && candidate.url().startsWith('http'));
     if (page !== undefined) {
+      await page.waitForLoadState('load', { timeout: Math.max(deadline - Date.now(), 1) });
       return page;
     }
     if (Date.now() > deadline) {
