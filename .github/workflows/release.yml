@@ -14,6 +14,9 @@ concurrency:
 
 jobs:
   release-please:
+    # The App's private key is a secret of the automation environment, which
+    # deploys only from master.
+    environment: automation
     name: Release PR
     runs-on: ubuntu-latest
     permissions:
@@ -66,7 +69,6 @@ jobs:
     uses: ./.github/workflows/package.yml
     with:
       release: true
-    secrets: inherit
 
   smoke:
     name: Smoke
@@ -89,7 +91,6 @@ jobs:
     name: Package repositories
     needs: publish
     uses: ./.github/workflows/repository.yml
-    secrets: inherit
 
   distribute:
     name: Distribute
@@ -97,13 +98,14 @@ jobs:
     uses: ./.github/workflows/distribute.yml
     with:
       tag: ${{ needs.release-please.outputs.tag_name }}
-    secrets:
-      AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
 
   aur:
     name: Publish to the AUR
     needs: [release-please, publish]
     if: needs.publish.outputs.aur == 'true'
+    # The AUR key is a secret of the packages environment, which deploys
+    # only from master.
+    environment: packages
     runs-on: ubuntu-latest
     steps:
       - name: Push yapyap-bin

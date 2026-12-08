@@ -33,6 +33,12 @@ These add to the repository's root `CLAUDE.md`, which applies here too.
   `scoop.ts`, never from edits there. The Distribute workflow proposes them
   as pull requests through the automation App, committed through GitHub's
   API so they are signed.
+- Every secret but `SONAR_TOKEN` lives in an environment that deploys only
+  from `master` (`signing`, `packages`, `automation`, `winget`; see
+  CONTRIBUTING). A job that reads one names its environment; a reusable
+  workflow reads environment secrets itself, so callers pass none, and
+  `secrets: inherit` is not used. A job that runs on pull requests too,
+  such as packaging, picks its environment only when it needs the secret.
 - Renovate (ADR 0020) updates every pinned version from
   `.github/renovate.json`, on the automation App's token, here, in the
   Homebrew tap and in the Scoop bucket. A pin it cannot

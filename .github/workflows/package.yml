@@ -37,6 +37,10 @@ jobs:
     # room for a slow notary queue. A hung runner step would otherwise hold
     # the CI run for six hours.
     timeout-minutes: 60
+    # Releases sign with secrets of the signing environment, which deploys
+    # only from master; other runs, pull requests included, take no
+    # environment and build unsigned.
+    environment: ${{ inputs.release && 'signing' || '' }}
     env: &package-env
       # Never sign with whatever identity happens to be on the runner. A
       # release with the macOS certificate turns discovery on: electron-builder
@@ -151,6 +155,7 @@ jobs:
           - { name: macos, os: macos-latest }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    environment: ${{ inputs.release && 'signing' || '' }}
     env: *package-env
     steps: *package-steps
 
@@ -164,6 +169,7 @@ jobs:
           - { name: linux-arm64, os: ubuntu-24.04-arm }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    environment: ${{ inputs.release && 'signing' || '' }}
     env: *package-env
     steps: *package-steps
 

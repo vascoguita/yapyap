@@ -17,6 +17,9 @@ concurrency:
 
 jobs:
   deploy:
+    # The repository signing key and the Cloudflare token are secrets of the
+    # packages environment, which deploys only from master.
+    environment: packages
     name: Deploy package repositories
     runs-on: ubuntu-latest
     timeout-minutes: 30
