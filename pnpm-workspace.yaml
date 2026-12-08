@@ -46,6 +46,15 @@ overrides:
   # modules, and YapYap has none. Remove once app-builder-lib and node-gyp
   # depend on tar 8 or later.
   tar@7: 8.1.2
+  # plist 3 has an advisory (CVE-2026-124078) fixed only in plist 5, which
+  # electron-builder, @electron/osx-sign and @electron/universal still pin as
+  # ^3. They call only parse() and build(), which plist 5 keeps; its patch
+  # adds the default export that `import plist from 'plist'` needs. Remove
+  # both once they depend on plist 5 themselves.
+  plist@3: 5.1.2
   # YapYap builds no Squirrel.Windows installer (NSIS instead), and this
   # optional peer of electron-builder only brings an old glob and rimraf.
   electron-builder-squirrel-windows: '-'
+
+patchedDependencies:
+  plist@5.1.2: patches/plist@5.1.2.patch

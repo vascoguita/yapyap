@@ -1,0 +1,17 @@
+diff --git a/dist/index.js b/dist/index.js
+index bdcfcacb71b0eacc9c902f37f3c0010af448ca35..bfcb11ece4193e1b764a0dffb958d1d28bc1870f 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -3,4 +3,11 @@ export { parseOpenStep } from './parse-openstep.js';
+ export { parseBinary } from './parse-binary.js';
+ export { build } from './build.js';
+ export { buildBinary } from './build-binary.js';
++// YapYap: plist 3's consumers import its default export (#809).
++import { parse as parseXml } from './parse.js';
++import { parseOpenStep as parseText } from './parse-openstep.js';
++import { parseBinary as parseBin } from './parse-binary.js';
++import { build as buildXml } from './build.js';
++import { buildBinary as buildBin } from './build-binary.js';
++export default { parse: parseXml, parseOpenStep: parseText, parseBinary: parseBin, build: buildXml, buildBinary: buildBin };
+ //# sourceMappingURL=index.js.map
+\ No newline at end of file
