@@ -27,13 +27,14 @@ These add to the repository's root `CLAUDE.md`, which applies here too.
   the change can affect macOS (ADR 0007). `Changes` also sizes the pull
   request's mutation run and decides whether macOS and the Renovate check
   run, all in `scripts/src/ci/changes.ts` and `ci-changes.ts`.
-- The Homebrew tap is its own repository, `vascoguita/homebrew-yapyap`,
-  with its own checks; its casks come from `scripts/src/release/homebrew.ts`,
-  never from edits there. The Distribute workflow proposes them as a pull
-  request through the automation App, committed through GitHub's API so
-  they are signed.
+- The Homebrew tap and the Scoop bucket are repositories of their own,
+  `vascoguita/homebrew-yapyap` and `vascoguita/scoop-yapyap`, with their own
+  checks; their files come from `scripts/src/release/homebrew.ts` and
+  `scoop.ts`, never from edits there. The Distribute workflow proposes them
+  as pull requests through the automation App, committed through GitHub's
+  API so they are signed.
 - Renovate (ADR 0020) updates every pinned version from
-  `.github/renovate.json`, on the automation App's token, here and in the
-  Homebrew tap. A pin it cannot
+  `.github/renovate.json`, on the automation App's token, here, in the
+  Homebrew tap and in the Scoop bucket. A pin it cannot
   find on its own, such as the Flatpak runtime or `engines.node`, needs a
   custom manager there. Dependabot only raises security alerts and updates.

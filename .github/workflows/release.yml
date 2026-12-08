@@ -99,7 +99,6 @@ jobs:
       tag: ${{ needs.release-please.outputs.tag_name }}
     secrets:
       AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
-      SCOOP_BUCKET_TOKEN: ${{ secrets.SCOOP_BUCKET_TOKEN }}
       WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
 
   aur:
