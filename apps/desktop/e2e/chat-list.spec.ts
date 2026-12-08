@@ -116,6 +116,9 @@ test('keeps each account’s own chat list width', async ({ app, window, profile
   await clickMenu(app, 'Add Account');
   const work = await whatsAppPage(app, window);
   await expect(work.getByTestId('fake-whatsapp')).toBeVisible();
+  // Electron runs YapYap's renders only once the page stops loading, which
+  // on a slow runner comes well after the page shows (#816).
+  await work.waitForLoadState('load');
   const fresh = await layoutOf(work);
   // A new account starts at WhatsApp's own width.
   expect(fresh.list).not.toBeCloseTo(personal, 0);
