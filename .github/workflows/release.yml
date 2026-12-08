@@ -99,7 +99,6 @@ jobs:
       tag: ${{ needs.release-please.outputs.tag_name }}
     secrets:
       AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}
-      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
 
   aur:
     name: Publish to the AUR
