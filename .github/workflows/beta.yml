@@ -57,7 +57,6 @@ jobs:
     with:
       release: true
       version: ${{ needs.tag.outputs.version }}
-    secrets: inherit
 
   smoke:
     name: Smoke
@@ -80,7 +79,6 @@ jobs:
     name: Package repositories
     needs: publish
     uses: ./.github/workflows/repository.yml
-    secrets: inherit
 
   distribute:
     name: Distribute
@@ -88,5 +86,3 @@ jobs:
     uses: ./.github/workflows/distribute.yml
     with:
       tag: ${{ needs.tag.outputs.tag }}
-    secrets:
-      AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.AUTOMATION_APP_PRIVATE_KEY }}

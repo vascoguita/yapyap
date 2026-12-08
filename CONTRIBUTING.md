@@ -184,6 +184,23 @@ below 10 on purpose or for now (#404):
 The pipelines skip steps whose secrets are missing, and print a notice in the
 job summary instead of failing.
 
+Every secret but `SONAR_TOKEN` is a secret of a GitHub environment that
+deploys only from `master`, so only code that reached `master` through a
+pull request can read it, and only in the jobs that name the environment.
+A branch pushed to this repository cannot, even one that changes a
+workflow. Store each with `gh secret set <NAME> --env <environment> --repo vascoguita/yapyap`:
+
+| Environment  | Secrets                                                                           | Jobs                                                    |
+| ------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `signing`    | `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_*`, `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD` | Packaging, only for releases and betas                  |
+| `packages`   | `PACKAGES_SIGNING_KEY`, `CLOUDFLARE_API_TOKEN`, `AUR_SSH_KEY`                     | Deploying the package repositories, publishing to AUR   |
+| `automation` | `AUTOMATION_APP_PRIVATE_KEY`                                                      | release-please, Renovate, proposing the casks and Scoop |
+| `winget`     | `WINGET_TOKEN`                                                                    | Proposing to winget                                     |
+
+`SONAR_TOKEN` stays a repository secret, as every pull request's analysis
+needs it. Pull requests package without the `signing` environment, so they
+stay unsigned.
+
 | Secret / variable                                                            | Used for                                                                                                                                                                                           | Missing →                                                                                                                  |
 | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `AUTOMATION_APP_CLIENT_ID` (variable), `AUTOMATION_APP_PRIVATE_KEY` (secret) | The YapYap automation GitHub App. The release, Distribute and Renovate workflows mint an hour-long token from it, so their PRs trigger the required checks (see [Automation app](#automation-app)) | Release PRs are opened with the workflow token, and the maintainer re-runs their checks by hand; Renovate proposes nothing |
@@ -216,7 +233,7 @@ by GitHub. To set it up:
 2. Install it on `vascoguita/yapyap`, `vascoguita/homebrew-yapyap` and
    `vascoguita/scoop-yapyap` only.
 3. Generate a private key, store it, and delete the downloaded file:
-   `gh secret set AUTOMATION_APP_PRIVATE_KEY --repo vascoguita/yapyap < key.pem`
+   `gh secret set AUTOMATION_APP_PRIVATE_KEY --env automation --repo vascoguita/yapyap < key.pem`
 4. Store the app's Client ID:
    `gh variable set AUTOMATION_APP_CLIENT_ID --repo vascoguita/yapyap --body <client id>`
 
@@ -231,7 +248,7 @@ the maintainer holds. Create it on your own computer, never in CI:
 ```sh
 export GNUPGHOME=$(mktemp -d)
 gpg --batch --passphrase '' --quick-gen-key 'YapYap packages <packages@guita.org>' ed25519 sign 5y
-gpg --armor --export-secret-keys | gh secret set PACKAGES_SIGNING_KEY --repo vascoguita/yapyap
+gpg --armor --export-secret-keys | gh secret set PACKAGES_SIGNING_KEY --env packages --repo vascoguita/yapyap
 gpg --fingerprint
 rm -rf "$GNUPGHOME"
 ```
@@ -280,8 +297,10 @@ a beta updates only the beta ones.
    A classic token can write to every public repository its account can,
    so create it on a dedicated account that has no access to YapYap's
    repositories. The workflow uses
-   [Komac](https://github.com/russellbanks/Komac), which forks `microsoft/winget-pkgs` under the token's account on first use
-   and opens one pull request per package; winget's moderators review the
+   [Komac](https://github.com/russellbanks/Komac), which opens one pull
+   request per package from the token's account's fork of
+   `microsoft/winget-pkgs`. Komac does not create the fork: fork it once
+   under that account (`gh repo fork microsoft/winget-pkgs --clone=false`); winget's moderators review the
    first one of each package. Before Komac runs, the job checks that the
    token works and has `public_repo` alone, and prints its account and
    expiry date.

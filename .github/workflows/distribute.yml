@@ -14,10 +14,6 @@ on:
         description: The published release, such as v0.1.0 or v0.1.0-beta.1
         type: string
         required: true
-    # Only the tokens this workflow uses, rather than every secret.
-    secrets:
-      AUTOMATION_APP_PRIVATE_KEY:
-        required: false
   workflow_dispatch:
     inputs:
       tag:
@@ -64,6 +60,9 @@ jobs:
     name: Propose to vascoguita/${{ matrix.repository }}
     needs: manifests
     runs-on: ubuntu-latest
+    # The App's private key is a secret of the automation environment, which
+    # deploys only from master.
+    environment: automation
     strategy:
       fail-fast: false
       matrix:
@@ -205,9 +204,10 @@ jobs:
             https://github.com/russellbanks/Komac/releases/download/v2.17.1/komac-2.17.1-x86_64-unknown-linux-gnu.tar.gz
           echo "e694e79cd451afabf47bead66ed34586fef4814f7b94e4b61a098f419978d5d7  $RUNNER_TEMP/komac.tar.gz" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/komac.tar.gz" -C "$RUNNER_TEMP" komac
-      # Komac forks winget-pkgs under the token's owner and opens one pull
-      # request per package. It skips manifests it cannot read without
-      # failing, so its output is checked.
+      # Komac opens one pull request per package from the token's owner's
+      # fork of winget-pkgs, which it does not create (see CONTRIBUTING). It
+      # skips manifests it cannot read without failing, so its output is
+      # checked.
       - name: Open the winget-pkgs pull requests
         if: steps.token.outputs.present == 'true'
         env:
