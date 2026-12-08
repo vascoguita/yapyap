@@ -282,7 +282,13 @@ a beta updates only the beta ones.
    repositories. The workflow uses
    [Komac](https://github.com/russellbanks/Komac), which forks `microsoft/winget-pkgs` under the token's account on first use
    and opens one pull request per package; winget's moderators review the
-   first one of each package.
+   first one of each package. Before Komac runs, the job checks that the
+   token works and has `public_repo` alone, and prints its account and
+   expiry date.
+
+To publish a release again, for example one that came out before a package
+manager was set up, run the Distribute workflow by hand from `master`:
+`gh workflow run distribute.yml --ref master -f tag=v0.1.0-beta.1`.
 
 CI checks the casks with `brew style` and `brew audit` in Homebrew's Linux
 container, so no macOS runner is needed, and the other manifests against the
