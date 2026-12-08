@@ -41,6 +41,7 @@ it with your package manager:
 
 - **Debian, Ubuntu, Fedora and Arch Linux:** add the apt, dnf or pacman
   repository at `packages.guita.org`.
+- **Windows:** `scoop install yapyap/yapyap` from YapYap's Scoop bucket.
 - **macOS:** `brew install --cask yapyap` from YapYap's Homebrew tap.
 - **Any Linux:** the Flatpak or the AppImage from a release.
 
