@@ -79,10 +79,18 @@ test('typing stays fast while the adapter reads the page', async ({ app, window 
     (globalThis as unknown as { stopProbing: () => void }).stopProbing();
   });
   await expect(window.getByTestId('composer')).toHaveText(TYPED_TEXT);
-  const latencies = await window.evaluate(() =>
-    (window as unknown as { typingLatencies: number[] }).typingLatencies.toSorted((a, b) => a - b),
-  );
-  expect(latencies).toHaveLength(TYPED_TEXT.length);
+  const recorded = () =>
+    window.evaluate(() =>
+      (window as unknown as { typingLatencies: number[] }).typingLatencies.toSorted(
+        (a, b) => a - b,
+      ),
+    );
+  // Each latency lands a frame after its keystroke, so the last can still be
+  // pending when the composer already shows the whole text (#814).
+  await expect(async () => {
+    expect(await recorded()).toHaveLength(TYPED_TEXT.length);
+  }).toPass();
+  const latencies = await recorded();
   const p95 = latencies[Math.ceil(latencies.length * 0.95) - 1] ?? Infinity;
   expect(p95).toBeLessThan(TYPING_P95_BUDGET_MS);
 });
