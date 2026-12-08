@@ -54,6 +54,9 @@ jobs:
     name: Package
     needs: tag
     uses: ./.github/workflows/package.yml
+    # A called workflow sees only the secrets its caller passes, even those
+    # of the environment its job names (#817). They stay limited to master.
+    secrets: inherit
     with:
       release: true
       version: ${{ needs.tag.outputs.version }}
@@ -79,10 +82,12 @@ jobs:
     name: Package repositories
     needs: publish
     uses: ./.github/workflows/repository.yml
+    secrets: inherit
 
   distribute:
     name: Distribute
     needs: [tag, publish]
     uses: ./.github/workflows/distribute.yml
+    secrets: inherit
     with:
       tag: ${{ needs.tag.outputs.tag }}

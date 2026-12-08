@@ -35,10 +35,13 @@ These add to the repository's root `CLAUDE.md`, which applies here too.
   API so they are signed.
 - Every secret but `SONAR_TOKEN` lives in an environment that deploys only
   from `master` (`signing`, `packages`, `automation`, `winget`; see
-  CONTRIBUTING). A job that reads one names its environment; a reusable
-  workflow reads environment secrets itself, so callers pass none, and
-  `secrets: inherit` is not used. A job that runs on pull requests too,
-  such as packaging, picks its environment only when it needs the secret.
+  CONTRIBUTING). A job that reads one names its environment. A called
+  workflow sees only the secrets its caller passes, environment secrets
+  included, so the beta and release runs call Package, Package
+  repositories and Distribute with `secrets: inherit` (#817); a call
+  without it builds unsigned and skips deploys with no error. A job that
+  runs on pull requests too, such as packaging, picks its environment only
+  when it needs the secret.
 - Renovate (ADR 0020) updates every pinned version from
   `.github/renovate.json`, on the automation App's token, here, in the
   Homebrew tap and in the Scoop bucket. A pin it cannot

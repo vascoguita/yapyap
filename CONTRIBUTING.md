@@ -199,7 +199,10 @@ workflow. Store each with `gh secret set <NAME> --env <environment> --repo vasco
 
 `SONAR_TOKEN` stays a repository secret, as every pull request's analysis
 needs it. Pull requests package without the `signing` environment, so they
-stay unsigned.
+stay unsigned. The beta and release runs call the Package, Package
+repositories and Distribute workflows with `secrets: inherit`: a called
+workflow sees no secret its caller does not pass, even one of its own
+environment.
 
 | Secret / variable                                                            | Used for                                                                                                                                                                                           | Missing →                                                                                                                  |
 | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
