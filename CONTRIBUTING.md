@@ -195,7 +195,7 @@ job summary instead of failing.
 | `PACKAGES_SIGNING_KEY` (secret)                                              | Signing the apt and dnf repositories at `packages.guita.org` (see [Package repository key](#package-repository-key))                                                                               | The repositories are not deployed                                                                                          |
 | `CLOUDFLARE_API_TOKEN` (secret), `CLOUDFLARE_ACCOUNT_ID` (variable)          | Deploying `packages.guita.org` to the `yapyap-packages` Cloudflare Pages project (a token with Pages Write only)                                                                                   | The repositories are not deployed                                                                                          |
 | `SONAR_TOKEN`                                                                | SonarQube Cloud analysis (a project analysis token for `vascoguita_yapyap`, also stored as a Dependabot secret)                                                                                    | The SonarQube Cloud job fails, and no pull request can merge without its check                                             |
-| `WINGET_TOKEN` (secret)                                                      | Opening pull requests for `YapYap.YapYap` and `YapYap.YapYap.Beta` in `microsoft/winget-pkgs`, from a fork owned by the token's account                                                            | The winget manifests are generated but not proposed                                                                        |
+| `WINGET_TOKEN` (`winget` environment secret)                                 | Opening pull requests for `YapYap.YapYap` and `YapYap.YapYap.Beta` in `microsoft/winget-pkgs`, from a fork owned by the token's account                                                            | The winget manifests are generated but not proposed                                                                        |
 
 Issues that need one of these are labelled `needs-maintainer`.
 
@@ -274,7 +274,12 @@ a beta updates only the beta ones.
    `scripts/src/release/scoop.ts`, never in the bucket.
 3. **winget.** Create a classic token with only the `public_repo` scope
    (Komac cannot open winget-pkgs pull requests with a fine-grained token)
-   and store it as `WINGET_TOKEN`. The workflow uses
+   and store it as `WINGET_TOKEN` in the `winget` environment, which
+   deploys only from `master`:
+   `gh secret set WINGET_TOKEN --env winget --repo vascoguita/yapyap`.
+   A classic token can write to every public repository its account can,
+   so create it on a dedicated account that has no access to YapYap's
+   repositories. The workflow uses
    [Komac](https://github.com/russellbanks/Komac), which forks `microsoft/winget-pkgs` under the token's account on first use
    and opens one pull request per package; winget's moderators review the
    first one of each package.

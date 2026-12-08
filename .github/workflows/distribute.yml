@@ -17,8 +17,6 @@ on:
     secrets:
       AUTOMATION_APP_PRIVATE_KEY:
         required: false
-      WINGET_TOKEN:
-        required: false
 
 permissions:
   contents: read
@@ -139,6 +137,11 @@ jobs:
     name: Propose to winget
     needs: manifests
     runs-on: ubuntu-latest
+    # WINGET_TOKEN is a classic token, broader than this job needs, so it is
+    # a secret of the winget environment, which only runs from master: no
+    # other job or branch can read it. A reusable workflow reads environment
+    # secrets itself; callers cannot pass them.
+    environment: winget
     steps:
       - name: Check for the token
         id: token
