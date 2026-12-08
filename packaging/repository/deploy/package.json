@@ -4,7 +4,7 @@
   "description": "Wrangler, which uploads packages.guita.org; installed with npm ci so every package is pinned by its hash.",
   "license": "MIT",
   "dependencies": {
-    "wrangler": "4.156.0"
+    "wrangler": "4.171.0"
   },
   "//": [
     "Miniflare, through every Wrangler release up to 4.160.1, pins undici 7.30.1,",
