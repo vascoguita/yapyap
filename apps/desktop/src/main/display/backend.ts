@@ -5,7 +5,7 @@ type DisplayBackendSetting = 'auto' | 'wayland' | 'x11';
 type Backend = 'wayland' | 'x11';
 
 /** Where the choice came from, strongest first. */
-type BackendSource = 'command line' | 'environment' | 'settings' | 'automatic';
+type BackendSource = 'command line' | 'settings' | 'automatic';
 
 export interface DisplayBackend {
   /** The value for Chromium's `--ozone-platform` switch, when YapYap must set it. */
@@ -57,9 +57,9 @@ function fromSettings(setting: Backend, env: Environment): DisplayBackend {
 }
 
 /**
- * Chooses how YapYap talks to the Linux display server. Command-line flags
- * and the environment win over the setting, so a user can always get a
- * working window back without editing settings.
+ * Chooses how YapYap talks to the Linux display server. The command-line
+ * flag wins over the setting, so a user can always get a working window
+ * back without editing settings.
  */
 export function chooseDisplayBackend(inputs: BackendInputs): DisplayBackend {
   const none = { ozonePlatform: undefined, fallback: undefined };
@@ -69,12 +69,6 @@ export function chooseDisplayBackend(inputs: BackendInputs): DisplayBackend {
   const flag = fromCommandLine(inputs.argv);
   if (flag !== undefined) {
     return { ...none, active: backendOf(flag, inputs.env), source: 'command line' };
-  }
-  // Electron no longer reads this variable itself, but users and launchers still set it.
-  const hint = inputs.env['ELECTRON_OZONE_PLATFORM_HINT'] ?? '';
-  if (hint !== '') {
-    const active = backendOf(hint, inputs.env);
-    return { ...none, ozonePlatform: active, active, source: 'environment' };
   }
   if (inputs.setting !== 'auto') {
     return fromSettings(inputs.setting, inputs.env);

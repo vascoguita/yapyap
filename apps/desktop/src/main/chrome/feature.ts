@@ -241,8 +241,6 @@ export interface ChromeRuntime {
 export interface AccountMenu extends AccountManager {
   /** The active account's WhatsApp, which Clear Cache and Reset Session act on, and reports describe. */
   readonly activeContents: () => AdapterPage;
-  /** Puts the assistant's draft in the active account's open chat; false when none is open. */
-  readonly insertDraft: (text: string) => Promise<boolean>;
   /** The active account's open chat, with its last `messages` messages; null when none is open. */
   readonly readActiveChat: (messages: number) => Promise<ReadChat | null>;
   /** Replaces the active account's draft; false when no chat is open. */

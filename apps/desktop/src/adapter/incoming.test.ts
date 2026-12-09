@@ -80,15 +80,6 @@ describe('newestMessages', () => {
     expect(part(4)).toBe('e');
   });
 
-  it('still tells messages apart by the older IDs that named the sender', () => {
-    chat('Ana', theirs('false_447700900123@c.us_A1'), theirs('true_447700900123@c.us_B2'));
-    expect(part(3)).toBe('o');
-    const older = part(1);
-    chat('Ana', theirs('false_447700900123@c.us_A1'));
-    expect(part(1)).toBe(older);
-    expect(part(2)).toBe('-');
-  });
-
   it('marks the side no one wrote on, and finds nothing while no chat is open', () => {
     chat('Ana', mine('3EB0A2'));
     expect(part(1)).toBe('-');

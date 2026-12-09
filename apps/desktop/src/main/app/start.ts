@@ -37,7 +37,6 @@ import {
 } from '../notifications/notifier.ts';
 import {
   draftReply,
-  insertDraft,
   readDraft,
   replaceDraft,
   supportsInlineReply,
@@ -280,7 +279,6 @@ function accountMenu(
     togglePrivacyScreen: privacy.toggle,
     entries: summaries(running),
     activeContents: () => running.active().page.contents,
-    insertDraft: (text) => insertDraft(running.active().page.contents, text),
     readActiveChat: (messages) => readOpenChat(running.active().page.contents, messages),
     replaceDraft: (text) => replaceDraft(running.active().page.contents, text),
     readDraft: () => readDraft(running.active().page.contents),

@@ -32,10 +32,7 @@ export const LANDMARKS = {
   /** The open chat's name in its header (#100); older pages named it only by direction (#410). */
   chatName:
     '#main header [data-testid="conversation-info-header-chat-title"], #main header span[dir="auto"]',
-  /**
-   * A message in the open chat. Its ID starts with `true_` when the account
-   * sent it, and names a `@g.us` chat in groups (#100).
-   */
+  /** A message in the open chat (#100). */
   message: '#main [data-id]',
   /** The text of a message, which WhatsApp marks for copying with its sender and time. */
   messageText: '[data-pre-plain-text]',

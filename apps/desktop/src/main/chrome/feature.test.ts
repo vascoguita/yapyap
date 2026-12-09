@@ -20,7 +20,6 @@ const NO_PAGE = { executeJavaScriptInIsolatedWorld: vi.fn(() => Promise.resolve(
 const accountMenuOf = () => ({
   entries: [],
   activeContents: () => NO_PAGE,
-  insertDraft: vi.fn(() => Promise.resolve(true)),
   readActiveChat: vi.fn(() => Promise.resolve(null)),
   replaceDraft: vi.fn(() => Promise.resolve(true)),
   readDraft: vi.fn(() => Promise.resolve(null)),
@@ -610,7 +609,6 @@ describe('createChromeFeature', () => {
         },
       ],
       activeContents: () => contents,
-      insertDraft: vi.fn(() => Promise.resolve(true)),
       readActiveChat: vi.fn(() => Promise.resolve(null)),
       replaceDraft: vi.fn(() => Promise.resolve(true)),
       readDraft: vi.fn(() => Promise.resolve(null)),
@@ -676,7 +674,6 @@ describe('createChromeFeature', () => {
         },
       ],
       activeContents: () => NO_PAGE,
-      insertDraft: vi.fn(() => Promise.resolve(true)),
       readActiveChat: vi.fn(() => Promise.resolve(null)),
       replaceDraft: vi.fn(() => Promise.resolve(true)),
       readDraft: vi.fn(() => Promise.resolve(null)),
@@ -841,7 +838,6 @@ describe('createChromeFeature', () => {
     runtime.setAccountMenu({
       entries,
       activeContents: () => NO_PAGE,
-      insertDraft: vi.fn(() => Promise.resolve(true)),
       readActiveChat: vi.fn(() => Promise.resolve(null)),
       replaceDraft: vi.fn(() => Promise.resolve(true)),
       readDraft: vi.fn(() => Promise.resolve(null)),
@@ -884,7 +880,6 @@ describe('createChromeFeature', () => {
         },
       ],
       activeContents: () => NO_PAGE,
-      insertDraft: vi.fn(() => Promise.resolve(true)),
       readActiveChat: vi.fn(() => Promise.resolve(null)),
       replaceDraft: vi.fn(() => Promise.resolve(true)),
       readDraft: vi.fn(() => Promise.resolve(null)),
@@ -912,7 +907,6 @@ describe('createChromeFeature', () => {
     const menu = {
       entries: [{ ...work, color: 'pink', id: 'a', active: false }],
       activeContents: () => NO_PAGE,
-      insertDraft: vi.fn(() => Promise.resolve(true)),
       readActiveChat: vi.fn(() => Promise.resolve(null)),
       replaceDraft: vi.fn(() => Promise.resolve(true)),
       readDraft: vi.fn(() => Promise.resolve(null)),

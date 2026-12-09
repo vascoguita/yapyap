@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   clearDraft,
   draftReply,
-  insertDraft,
   pressEnter,
   readDraft,
   replaceDraft,
@@ -48,20 +47,6 @@ describe('draftReply', () => {
   });
 });
 
-describe('insertDraft', () => {
-  it('types the assistant’s draft into the open chat’s message box, and nothing when none is open', async () => {
-    const t = setup([true, false]);
-    await expect(insertDraft(t.contents, 'Draft')).resolves.toBe(true);
-    expect(t.contents.insertText).toHaveBeenCalledExactlyOnceWith('Draft');
-    // WhatsApp's view takes the keyboard before anything is typed (#376).
-    expect(t.contents.focus.mock.invocationCallOrder[0]).toBeLessThan(
-      t.contents.insertText.mock.invocationCallOrder[0] ?? 0,
-    );
-    await expect(insertDraft(t.contents, 'Again')).resolves.toBe(false);
-    expect(t.contents.insertText).toHaveBeenCalledOnce();
-  });
-});
-
 describe('clearDraft', () => {
   it('selects the whole draft and deletes it, and does nothing when no chat is open', async () => {
     const t = setup([true, false]);
@@ -92,6 +77,10 @@ describe('replaceDraft', () => {
     // The page selects the whole draft as it focuses the box, before anything is typed.
     expect(scripts[0]?.code).toContain('selectAllChildren');
     expect(t.contents.insertText).toHaveBeenCalledExactlyOnceWith('Rewritten');
+    // WhatsApp's view takes the keyboard before anything is typed (#376).
+    expect(t.contents.focus.mock.invocationCallOrder[0]).toBeLessThan(
+      t.contents.insertText.mock.invocationCallOrder[0] ?? 0,
+    );
     await expect(replaceDraft(t.contents, 'Again')).resolves.toBe(false);
     expect(t.contents.insertText).toHaveBeenCalledOnce();
   });

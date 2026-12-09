@@ -100,7 +100,7 @@ YapYap is closed resets YapYap completely and logs you out of WhatsApp.
 | `--headless`                                                                                          | Runs with no window, tray or dialog, with the MCP server on. On Linux with no display, add `--ozone-platform=headless` (see [headless mode](/guide/headless)) |
 | `--devtools`                                                                                          | Offers **View › Toggle Developer Tools** in a packaged build, which hides it otherwise                                                                        |
 | `--safe-mode`                                                                                         | Starts without hardware acceleration, for this launch only (see [graphics problems](/guide/troubleshooting#graphics-problems))                                |
-| `--ozone-platform=wayland` or `=x11`                                                                  | Linux: uses that display backend for this launch, over the setting and `ELECTRON_OZONE_PLATFORM_HINT`                                                         |
+| `--ozone-platform=wayland` or `=x11`                                                                  | Linux: uses that display backend for this launch, over the setting                                                                                            |
 | `--proxy-server=<proxy>`, `--proxy-bypass-list=<hosts>`, `--proxy-pac-url=<url>`, `--no-proxy-server` | Chromium's proxy options: used for this launch while Settings → Network → Proxy follows the system                                                            |
 | A chat link                                                                                           | Opens that chat, for example `yapyap "https://wa.me/15551234567?text=Hi"` (see [chat links](#chat-links))                                                     |
 
@@ -113,8 +113,7 @@ protection between WhatsApp Web and your computer.
 [Troubleshooting](/guide/troubleshooting#sandbox) explains what to do if
 your system triggers this.
 
-YapYap reads no environment variables of its own, beside Electron's
-`ELECTRON_OZONE_PLATFORM_HINT` on Linux. `YAPYAP_TEST_WHATSAPP_ORIGIN` and
+YapYap reads no environment variables of its own. `YAPYAP_TEST_WHATSAPP_ORIGIN` and
 `YAPYAP_TEST_MODEL_PORTS` exist only for YapYap's automated tests: the
 first points YapYap at a local fake WhatsApp page, and accepts only
 loopback `http` addresses; the second lists the ports where an unpackaged

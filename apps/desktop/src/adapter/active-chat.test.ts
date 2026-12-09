@@ -35,8 +35,8 @@ const PLACES = {
 };
 const LIMITS = { messages: 2, text: 10, name: 8, quote: 6, meta: 40 };
 
-const row = (id: string, text: string) =>
-  `<div data-id="${id}"><div data-pre-plain-text="[08:00, 24/10/2026] Someone: "><span>${text}</span></div><span>08:00</span></div>`;
+const row = (id: string, text: string, own = '') =>
+  `<div data-id="${id}">${own}<div data-pre-plain-text="[08:00, 24/10/2026] Someone: "><span>${text}</span></div><span>08:00</span></div>`;
 
 function page(body: string): Document {
   document.body.innerHTML = body;
@@ -46,10 +46,10 @@ function page(body: string): Document {
 const CHAT = `
 <div id="main">
   <header><span dir="auto">Test Chat One</span></header>
-  ${row('false_447700900123@c.us_A1', 'Hello')}
-  ${row('true_447700900123@c.us_A2', 'Hi there, how are you?')}
-  <div data-id="false_447700900123@c.us_A3"><img alt=""></div>
-  ${row('false_447700900123@c.us_A4', '  See you  ')}
+  ${row('3EB0A1', 'Hello')}
+  ${row('3EB0A2', 'Hi there, how are you?', '<span data-testid="tail-out"></span>')}
+  <div data-id="3EB0A3"><img alt=""></div>
+  ${row('3EB0A4', '  See you  ')}
 </div>`;
 
 describe('readActiveChat', () => {
@@ -81,15 +81,6 @@ describe('readActiveChat', () => {
         { outgoing: true, text: 'Hello', meta: '[09:' },
         { outgoing: true, text: 'How are you?', meta: '[09:' },
       ],
-    });
-  });
-
-  it('knows a group by its messages’ IDs', () => {
-    const group = `<div id="main">${row('false_120363000000000001@g.us_B1_447700900123@c.us', 'Hey')}</div>`;
-    expect(readActiveChat(page(group), PLACES, LIMITS)).toEqual({
-      name: '',
-      group: true,
-      messages: [{ outgoing: false, text: 'Hey', meta: '[08:00, 24/10/2026] Someone: ' }],
     });
   });
 

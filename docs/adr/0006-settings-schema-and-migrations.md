@@ -28,7 +28,7 @@ through an export.
   fails because of settings.
 - **Repair**: missing values take their defaults and only invalid values are
   reset (TypeBox `Value.Default`, then `Value.Repair`), so one bad value never
-  costs the others. Unknown keys are dropped. Sections and values are
+  costs the others. Unknown keys are dropped and count as reset (#829). Sections and values are
   added as the features that own them land, with a default in the schema.
 - **Sections**: `general` (start minimized, autostart, close to
   tray, beta updates, do not disturb), `spelling` (enabled, languages),

@@ -107,8 +107,7 @@ export function newestMessages(
     return null;
   }
   const rows = Array.from(doc.querySelectorAll(places.message));
-  const own = (row: IncomingRow): boolean =>
-    row.dataset['id']?.startsWith('true_') === true || row.querySelector(places.outgoing) !== null;
+  const own = (row: IncomingRow): boolean => row.querySelector(places.outgoing) !== null;
   const newest = (rowsOf: IncomingRow[]): string => {
     const row = rowsOf.at(-1);
     return row === undefined ? '-' : hash(row.dataset['id'] ?? '');

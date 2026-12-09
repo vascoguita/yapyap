@@ -75,7 +75,7 @@ describe('chooseDisplayBackend', () => {
       choose({
         setting: 'x11',
         argv: ['/opt/YapYap/yapyap', flag],
-        env: { ...WAYLAND_SESSION, ELECTRON_OZONE_PLATFORM_HINT: 'x11' },
+        env: WAYLAND_SESSION,
       }),
     ).toEqual({ ozonePlatform: undefined, active, source: 'command line', fallback: undefined });
   });
@@ -86,20 +86,13 @@ describe('chooseDisplayBackend', () => {
     );
   });
 
-  it.each([
-    ['x11', 'x11'],
-    ['wayland', 'wayland'],
-    ['auto', 'wayland'],
-  ] as const)('applies ELECTRON_OZONE_PLATFORM_HINT=%s over the setting', (hint, active) => {
+  it('leaves ELECTRON_OZONE_PLATFORM_HINT to Electron, which no longer reads it', () => {
     expect(
-      choose({ setting: 'x11', env: { ...WAYLAND_SESSION, ELECTRON_OZONE_PLATFORM_HINT: hint } }),
-    ).toEqual({ ozonePlatform: active, active, source: 'environment', fallback: undefined });
-  });
-
-  it('ignores an empty ELECTRON_OZONE_PLATFORM_HINT', () => {
-    expect(choose({ env: { ...X11_SESSION, ELECTRON_OZONE_PLATFORM_HINT: '' } }).source).toBe(
-      'automatic',
-    );
+      choose({
+        setting: 'x11',
+        env: { ...WAYLAND_SESSION, ELECTRON_OZONE_PLATFORM_HINT: 'wayland' },
+      }),
+    ).toEqual({ ozonePlatform: 'x11', active: 'x11', source: 'settings', fallback: undefined });
   });
 });
 

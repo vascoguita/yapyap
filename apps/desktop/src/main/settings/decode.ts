@@ -16,16 +16,12 @@ export function defaultSettings(): Settings {
 }
 
 /**
- * A key the schema does not have, such as a setting YapYap removed (#624).
- * Repair drops it, but no value of the user's was reset, so nothing is said.
+ * Fills missing values with defaults and resets only the values that are
+ * invalid. A key the schema does not have is dropped and counts as a reset.
  */
-const isUnknownKey = (error: { keyword: string; schemaPath: string }): boolean =>
-  error.keyword === 'additionalProperties' || error.schemaPath.endsWith('/additionalProperties');
-
-/** Fills missing values with defaults and resets only the values that are invalid. */
 function normalize(raw: Record<string, unknown>): { settings: Settings; reset: string[] } {
   const filled = Value.Default(SettingsSchema, structuredClone(raw));
-  const errors = [...Value.Errors(SettingsSchema, filled)].filter((error) => !isUnknownKey(error));
+  const errors = [...Value.Errors(SettingsSchema, filled)];
   const reset = [...new Set(errors.map((error) => error.instancePath))];
   return { settings: Value.Repair(SettingsSchema, filled), reset };
 }

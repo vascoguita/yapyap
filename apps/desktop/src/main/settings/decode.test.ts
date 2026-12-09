@@ -127,7 +127,7 @@ describe('decodeSettings', () => {
     });
   });
 
-  it('drops a setting YapYap no longer has without reporting a reset', () => {
+  it('drops a setting YapYap does not have and reports it', () => {
     const decoded = decodeSettings(
       JSON.stringify({
         ...DEFAULTS,
@@ -137,7 +137,7 @@ describe('decodeSettings', () => {
     expect(decoded).toEqual({
       kind: 'ok',
       settings: { ...DEFAULTS, appearance: { ...DEFAULTS.appearance, theme: 'dark' } },
-      reset: [],
+      reset: ['/appearance/pinchZoom', '/appearance'],
     });
   });
 
@@ -156,9 +156,9 @@ describe('decodeSettings', () => {
     });
   });
 
-  it('drops unknown keys', () => {
+  it('drops unknown keys and reports them', () => {
     const decoded = decodeSettings(JSON.stringify({ ...DEFAULTS, secrets: { token: 'x' } }));
-    expect(decoded.kind === 'ok' && 'secrets' in decoded.settings).toBe(false);
+    expect(decoded).toEqual({ kind: 'ok', settings: DEFAULTS, reset: ['/secrets', ''] });
   });
 
   it.each([0, 2])('treats a complete file of version %i as corrupt', (schemaVersion) => {
@@ -229,11 +229,15 @@ describe('decodeSettings', () => {
     });
   });
 
-  it('drops unknown keys inside every section', () => {
+  it('drops and reports unknown keys inside every section', () => {
     const sections = Object.keys(DEFAULTS).filter((key) => key !== 'schemaVersion');
     for (const section of sections) {
       const decoded = decodeSettings(JSON.stringify(withValue(`${section}.extra`, 1)));
-      expect(decoded.kind === 'ok' && decoded.settings, section).toEqual(DEFAULTS);
+      expect(decoded, section).toEqual({
+        kind: 'ok',
+        settings: DEFAULTS,
+        reset: [`/${section}/extra`, `/${section}`],
+      });
     }
   });
 

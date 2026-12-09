@@ -87,7 +87,6 @@ import {
 import { startAppReporting } from './app/start.ts';
 import { findLocalModels, loopbackRequest, modelServerPorts } from './assistant/local-servers.ts';
 import { allowedChats } from './assistant/chats.ts';
-import { removeLeftovers } from './assistant/leftovers.ts';
 import { assistantKeys } from './assistant/keys.ts';
 import { assistantMayReach, confinedFetch, guardedAssistantSession } from './assistant/net.ts';
 import { agentTokens } from './agents/tokens.ts';
@@ -240,7 +239,6 @@ const agentTokenStore = agentTokens({
   warn,
 });
 const keys = assistantKeys(secrets);
-void removeLeftovers(USER_DATA, rm, warn);
 
 /**
  * The assistant's requests go through Electron's network stack on a session
