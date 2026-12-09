@@ -29,12 +29,9 @@ export interface SecretStore {
 
 const FILE_VERSION = 1;
 
-/** Read and write for the user alone. */
-const OWNER_ONLY = 0o600;
-
 /** The secrets file at `path`, readable and writable by the user alone. */
 export function secretFileAt(path: string): SecretFile {
-  const file = textFileAt(path, OWNER_ONLY);
+  const file = textFileAt(path);
   return { read: () => readIfPresent(file), write: file.write };
 }
 

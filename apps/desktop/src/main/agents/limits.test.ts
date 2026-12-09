@@ -34,18 +34,19 @@ describe('slidingCounter', () => {
 });
 
 describe('failureLock', () => {
-  it('locks everyone out after too many failures in a minute, until they age out', () => {
+  it('locks an id out after too many failures in a minute, until they age out', () => {
     const { time, now } = clock();
     const lock = failureLock(now);
     for (let failure = 1; failure < MAX_FAILURES; failure += 1) {
-      lock.failed();
+      lock.failed('a');
     }
-    expect(lock.locked()).toBe(false);
-    lock.failed();
-    expect(lock.locked()).toBe(true);
+    expect(lock.locked('a')).toBe(false);
+    lock.failed('a');
+    expect(lock.locked('a')).toBe(true);
+    expect(lock.locked('b')).toBe(false);
     time.now = MINUTE_MS - 1;
-    expect(lock.locked()).toBe(true);
+    expect(lock.locked('a')).toBe(true);
     time.now = MINUTE_MS;
-    expect(lock.locked()).toBe(false);
+    expect(lock.locked('a')).toBe(false);
   });
 });

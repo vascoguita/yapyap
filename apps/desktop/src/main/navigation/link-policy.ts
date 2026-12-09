@@ -58,12 +58,28 @@ function telLink(url: URL): LinkAction {
   return PHONE.test(number) ? { kind: 'external', url: `tel:${number}` } : DROP;
 }
 
+/**
+ * The only `mailto:` fields a link may fill in (RFC 6068's common ones).
+ * Mail clients honour others, such as `attach=`, which would attach a file
+ * from this computer to a message the user may send without looking (#823).
+ */
+const MAILTO_FIELDS = new Set(['to', 'cc', 'bcc', 'subject', 'body']);
+
+/** A mail link with its recipients checked and only {@link MAILTO_FIELDS} in its query. */
 function mailtoLink(url: URL): LinkAction {
   const recipients = url.pathname === '' ? [] : url.pathname.split(',');
-  const valid = recipients.every((recipient) => EMAIL.test(recipient));
-  return valid && (recipients.length > 0 || url.search !== '')
-    ? { kind: 'external', url: url.href }
-    : DROP;
+  const fields = [...url.searchParams].filter(([name]) => MAILTO_FIELDS.has(name.toLowerCase()));
+  if (!recipients.every((recipient) => EMAIL.test(recipient))) {
+    return DROP;
+  }
+  if (recipients.length === 0 && fields.length === 0) {
+    return DROP;
+  }
+  const query = fields
+    .map(([name, value]) => `${name.toLowerCase()}=${encodeURIComponent(value)}`)
+    .join('&');
+  const search = query === '' ? '' : '?' + query;
+  return { kind: 'external', url: `mailto:${url.pathname}${search}` };
 }
 
 const SCHEME_HANDLERS: Readonly<

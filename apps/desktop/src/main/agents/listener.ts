@@ -7,6 +7,7 @@ import { MAX_BODY_BYTES, refusalOf, TOO_LARGE, type ArrivingRequest } from './re
 export const AGENT_HOST = '127.0.0.1';
 /** How long a request may take to arrive in full. */
 const REQUEST_MS = 5000;
+const MAX_CONNECTIONS = 32;
 
 export interface AgentListener {
   readonly port: number;
@@ -85,6 +86,9 @@ export function listenForAgents(
       response.destroy();
     });
   });
+  // Agents on this computer are few; a program opening connections without
+  // end must not starve them or YapYap of sockets (#823).
+  server.maxConnections = MAX_CONNECTIONS;
   server.requestTimeout = REQUEST_MS;
   server.headersTimeout = REQUEST_MS;
   return new Promise((resolve, reject) => {

@@ -14,12 +14,28 @@ export interface SandboxSwitches {
 }
 
 /**
- * True when Chromium's sandbox was turned off: by `--no-sandbox`, which an
- * AppImage launcher adds on its own when user namespaces are restricted, or
- * by `ELECTRON_DISABLE_SANDBOX`.
+ * Switches that take down a wall around web content: the sandbox itself,
+ * which an AppImage launcher turns off on its own when user namespaces are
+ * restricted; the GPU process's sandbox, alone or by running it in the
+ * browser process; every process in one; or the same-origin policy (#823).
+ * Remote debugging stays allowed: tests and package smoke tests drive
+ * YapYap through it, and only a program already running as the user can
+ * add it.
  */
+const UNSAFE_SWITCHES = [
+  'no-sandbox',
+  'disable-gpu-sandbox',
+  'in-process-gpu',
+  'single-process',
+  'disable-web-security',
+] as const;
+
+/** True when a switch or `ELECTRON_DISABLE_SANDBOX` took down a wall around web content. */
 export function sandboxDisabled(switches: SandboxSwitches, env: Environment): boolean {
-  return switches.hasSwitch('no-sandbox') || isSet(env, 'ELECTRON_DISABLE_SANDBOX');
+  return (
+    UNSAFE_SWITCHES.some((name) => switches.hasSwitch(name)) ||
+    isSet(env, 'ELECTRON_DISABLE_SANDBOX')
+  );
 }
 
 export interface UnsafeStartDependencies {

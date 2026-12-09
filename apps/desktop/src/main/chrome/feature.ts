@@ -167,6 +167,8 @@ export interface ChromeFeatureDependencies {
   /** Everything but the graphics mode, which is only settled at startup. */
   readonly facts: () => Omit<RuntimeFacts, 'graphics'>;
   readonly platform: string;
+  /** Whether the View menu offers the developer tools (`developerToolsAllowed`). */
+  readonly developerTools: boolean;
   readonly rendererRoot: string;
   readonly preloadPath: string;
   readonly readFile: (path: string) => Promise<Uint8Array>;
@@ -464,6 +466,7 @@ function menuActionsOf(
     zoom: (step) => {
       changeZoom(deps.settings, step);
     },
+    developerTools: deps.developerTools,
   });
 }
 

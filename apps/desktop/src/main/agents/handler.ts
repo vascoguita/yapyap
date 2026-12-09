@@ -1,7 +1,7 @@
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
 import { MINUTE_MS, type Counter, type FailureLock } from './limits.ts';
 import { bearerOf, refusalOf, type ArrivingRequest } from './request-checks.ts';
-import type { AgentToken, AgentTokens } from './tokens.ts';
+import { claimedId, type AgentToken, type AgentTokens } from './tokens.ts';
 import type { AgentAccounts } from './tool-steps.ts';
 import { registerTools } from './tools.ts';
 
@@ -104,12 +104,14 @@ export async function answerAgent(
   if (refusal !== undefined) {
     return bare(refusal.status);
   }
-  if (deps.lock.locked()) {
+  const presented = bearerOf(request) ?? '';
+  const claimed = claimedId(presented);
+  if (deps.lock.locked(claimed)) {
     return bare(TOO_MANY);
   }
-  const token = deps.tokens.verify(bearerOf(request) ?? '');
+  const token = deps.tokens.verify(presented);
   if (token === undefined) {
-    deps.lock.failed();
+    deps.lock.failed(claimed);
     return bare(UNAUTHORIZED, { 'www-authenticate': 'Bearer' });
   }
   if (!deps.counter.take(`${token.id}:calls`, token.limits.callsPerMinute, MINUTE_MS)) {

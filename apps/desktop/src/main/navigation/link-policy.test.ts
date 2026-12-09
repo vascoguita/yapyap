@@ -43,6 +43,15 @@ describe('classifyLink', () => {
     ['mailto:a@mail.example.co.uk', 'mailto:a@mail.example.co.uk'],
     ['mailto:?subject=Hi', 'mailto:?subject=Hi'],
     ['Mailto:a@example.com\u0000', 'mailto:a@example.com'],
+    [
+      'mailto:a@example.com?Subject=Hi&attach=/home/ana/.ssh/id_ed25519&body=a%26b&x=1',
+      'mailto:a@example.com?subject=Hi&body=a%26b',
+    ],
+    ['mailto:a@example.com?attach=/etc/passwd', 'mailto:a@example.com'],
+    [
+      'mailto:?cc=b@example.org&bcc=c@example.org',
+      'mailto:?cc=b%40example.org&bcc=c%40example.org',
+    ],
   ])('opens %j in the default browser as %j', (raw, url) => {
     expect(classifyLink(raw, HOME)).toEqual({ kind: 'external', url });
   });
@@ -68,6 +77,7 @@ describe('classifyLink', () => {
     'tel:',
     'tel:123456789012345678901',
     'mailto:',
+    'mailto:?attach=/etc/passwd',
     'mailto:not-an-address',
     'mailto:a b@example.com',
     'mailto:a@example.com,',

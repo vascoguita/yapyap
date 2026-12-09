@@ -60,6 +60,7 @@ function setup() {
       arch: 'x64',
     }),
     platform: 'linux',
+    developerTools: true,
     rendererRoot: '/app/renderer',
     preloadPath: '/app/preload/chrome.cjs',
     readFile: vi.fn(() => Promise.resolve(new Uint8Array([60]))),

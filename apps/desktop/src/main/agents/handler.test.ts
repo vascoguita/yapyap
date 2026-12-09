@@ -185,7 +185,7 @@ describe('answerAgent', () => {
     expect(deps.tokens.verify).not.toHaveBeenCalled();
   });
 
-  it('asks for a token, and locks everyone out after too many wrong ones', async () => {
+  it('asks for a token, and locks out what was guessed after too many wrong ones', async () => {
     const deps = setup();
     const wrong = await post(deps, {}, 'Bearer nope');
     expect(wrong).toEqual({ status: 401, headers: { 'www-authenticate': 'Bearer' }, body: '' });
@@ -193,7 +193,16 @@ describe('answerAgent', () => {
     for (let attempt = 0; attempt < 8; attempt += 1) {
       await post(deps, {}, 'Bearer nope');
     }
+    expect((await post(deps, {}, 'Bearer nope')).status).toBe(429);
+    // Junk guesses lock no real token out (#823).
+    expect((await post(deps, { jsonrpc: '2.0', id: 1, method: 'ping' })).status).toBe(200);
+    const guess = `Bearer ${PRESENTED.slice(0, -1)}0`;
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      expect((await post(deps, {}, guess)).status).toBe(401);
+    }
     expect((await post(deps, {})).status).toBe(429);
+    // A locked-out request is refused before its token is even checked.
+    expect(deps.tokens.verify).toHaveBeenCalledTimes(21);
   });
 
   it('holds a token to its calls a minute, and none when Unlimited', async () => {

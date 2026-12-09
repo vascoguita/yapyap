@@ -26,7 +26,11 @@ function setup() {
       timers.delete(timer);
     }),
   };
-  const page = (src: unknown, body = new Uint8Array(3), ok = true) => {
+  const page = (
+    src: unknown,
+    body: ConstructorParameters<typeof Response>[0] = new Uint8Array(3),
+    ok = true,
+  ) => {
     const fetch = vi.fn(() => Promise.resolve(new Response(body, { status: ok ? 200 : 404 })));
     const executeJavaScriptInIsolatedWorld = vi.fn<AvatarPage['executeJavaScriptInIsolatedWorld']>(
       () => Promise.resolve(src),
@@ -83,6 +87,23 @@ describe('accountAvatars', () => {
     expect(page.fetch).toHaveBeenCalledExactlyOnceWith(PHOTO);
     expect(t.avatars.avatarOf('a')).toBe('data:image/png;base64,3');
     expect(t.deps.onChange).toHaveBeenCalledOnce();
+  });
+
+  it('stops reading an answer as soon as it passes 2 MB, however long it goes on', async () => {
+    const t = setup();
+    let pulls = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull: (controller) => {
+        pulls += 1;
+        controller.enqueue(new Uint8Array(64 * 1024));
+      },
+    });
+    await t.avatars.refresh('a', t.page(PHOTO, endless));
+    expect(t.avatars.avatarOf('a')).toBeUndefined();
+    expect(pulls).toBeLessThan(40);
+    t.advance(60_000);
+    await t.avatars.refresh('a', t.page(PHOTO, null));
+    expect(t.deps.toDataUrl.mock.lastCall?.[0].byteLength).toBe(0);
   });
 
   it('reads again only once due: soon while there is no photo, rarely once there is', async () => {

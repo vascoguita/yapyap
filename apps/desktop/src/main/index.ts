@@ -87,6 +87,7 @@ import { assistantMayReach, confinedFetch, guardedAssistantSession } from './ass
 import { agentTokens } from './agents/tokens.ts';
 import { listenForAgents } from './agents/listener.ts';
 import { headlessRequested, headlessSay, type Terminal } from './headless/headless.ts';
+import { developerToolsAllowed } from './app/menu.ts';
 import { trayImage } from './tray/tray-icon.ts';
 import {
   createAccountHost,
@@ -224,12 +225,9 @@ const secrets = openSecretStore(
   process.platform,
 );
 
-/** Read and write for the user alone: the assistant's chats are named by fingerprint. */
-const OWNER_ONLY = 0o600;
-
-const assistantChats = allowedChats(textFileAt(ASSISTANT_CHATS, OWNER_ONLY), secrets, warn);
+const assistantChats = allowedChats(textFileAt(ASSISTANT_CHATS), secrets, warn);
 const agentTokenStore = agentTokens({
-  file: textFileAt(AGENT_TOKENS, OWNER_ONLY),
+  file: textFileAt(AGENT_TOKENS),
   names: secrets,
   randomHex: (bytes) => randomBytes(bytes).toString('hex'),
   now: Date.now,
@@ -297,6 +295,7 @@ const chrome = createChromeFeature({
     arch: process.arch,
   }),
   platform: process.platform,
+  developerTools: developerToolsAllowed(process.argv, app.isPackaged),
   rendererRoot: join(import.meta.dirname, '..', 'renderer'),
   preloadPath: join(import.meta.dirname, '..', 'preload', 'chrome.cjs'),
   readFile: (path) => readFile(path),

@@ -7,8 +7,18 @@ const switches = (...present: string[]) => ({
 });
 
 describe('sandboxDisabled', () => {
-  it('sees --no-sandbox and ELECTRON_DISABLE_SANDBOX', () => {
-    expect(sandboxDisabled(switches('no-sandbox'), {})).toBe(true);
+  it.each([
+    'no-sandbox',
+    'disable-gpu-sandbox',
+    'in-process-gpu',
+    'single-process',
+    'disable-web-security',
+  ])('sees --%s', (name) => {
+    expect(sandboxDisabled(switches(name), {})).toBe(true);
+  });
+
+  it('sees ELECTRON_DISABLE_SANDBOX, and lets remote debugging through', () => {
+    expect(sandboxDisabled(switches('remote-debugging-port'), {})).toBe(false);
     expect(sandboxDisabled(switches(), { ELECTRON_DISABLE_SANDBOX: '1' })).toBe(true);
   });
 
