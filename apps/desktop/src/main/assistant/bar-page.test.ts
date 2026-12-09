@@ -211,6 +211,14 @@ describe('inPageAssistantBar', () => {
     expect(t.page().executeJavaScriptInIsolatedWorld).toHaveBeenCalledTimes(4);
   });
 
+  it('waits for a slow page before putting the assistant back again (#826)', async () => {
+    const t = setup();
+    t.view.show(true);
+    t.page().executeJavaScriptInIsolatedWorld.mockReturnValue(new Promise(() => undefined));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(t.page().executeJavaScriptInIsolatedWorld).toHaveBeenCalledTimes(2);
+  });
+
   it('takes the assistant out of a page whose account is no longer on screen', () => {
     const t = setup();
     const first = t.page();

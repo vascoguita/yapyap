@@ -59,7 +59,11 @@ import { createLogger } from './logging/logger.ts';
 import { describeError, logProcessErrors } from './app/process-errors.ts';
 import { pause } from './support/pause.ts';
 import { readInstallEvidence } from './updates/install-evidence.ts';
-import { releaseFetcher } from './updates/update-notice.ts';
+import {
+  releaseFetcher,
+  showHeldNotice,
+  type NoticeNotification,
+} from './updates/update-notice.ts';
 import { decideUpdatePolicy, settingsIgnoredBy } from './updates/update-policy.ts';
 import { chooseFolder, electronSettingsFiles } from './settings/transfer-dialogs.ts';
 import { openSettings } from './settings/service.ts';
@@ -156,19 +160,26 @@ const settings = openSettings(USER_DATA, Date.now());
 const installChannel = (): string =>
   readInstallChannel(() => readFileSync(join(app.getAppPath(), 'package.json'), 'utf8'));
 
-const installEvidence = () =>
-  readInstallEvidence({
-    platform: process.platform,
-    env: process.env,
-    exists: existsSync,
-    // The executable sits in YapYap.app/Contents/MacOS.
-    codesign: () =>
-      spawnSync('/usr/bin/codesign', ['-dv', join(process.execPath, '..', '..', '..')], {
-        encoding: 'utf8',
-      }).stderr,
-  });
+/** The update notices still on screen, held so their clicks are not lost (#826). */
+const heldNotices = new Set<NoticeNotification>();
 
-const updatePolicy = decideUpdatePolicy(installChannel(), installEvidence()).policy;
+/**
+ * Read once: on macOS it runs `codesign`, and how YapYap was installed does
+ * not change while it runs (#826).
+ */
+const evidence = readInstallEvidence({
+  platform: process.platform,
+  env: process.env,
+  exists: existsSync,
+  // The executable sits in YapYap.app/Contents/MacOS.
+  codesign: () =>
+    spawnSync('/usr/bin/codesign', ['-dv', join(process.execPath, '..', '..', '..')], {
+      encoding: 'utf8',
+    }).stderr,
+});
+const installEvidence = () => evidence;
+
+const updatePolicy = decideUpdatePolicy(installChannel(), evidence).policy;
 
 const autostart = chooseAutostart({
   platform: process.platform,
@@ -453,11 +464,12 @@ void startAppReporting(
       currentVersion: app.getVersion(),
       fetchJson: releaseFetcher((url, init) => net.fetch(url, init)),
       showNotice: (body, url) => {
-        const notice = new Notification({ title: PRODUCT_NAME, body });
-        notice.on('click', () => {
-          void shell.openExternal(url);
-        });
-        notice.show();
+        showHeldNotice(
+          new Notification({ title: PRODUCT_NAME, body }),
+          url,
+          (link) => shell.openExternal(link),
+          heldNotices,
+        );
       },
     },
     crashes: {
