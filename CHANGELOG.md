@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.3.3](https://github.com/vascoguita/yapyap/compare/v0.3.2...v0.3.3) (2026-12-08)
+
+
+### Features
+
+* **headless:** run with no display, and link accounts from the terminal ([#780](https://github.com/vascoguita/yapyap/issues/780)) ([ae15a94](https://github.com/vascoguita/yapyap/commit/ae15a9464338a7ff8440bed91e02ba10dc0a8d5d)), closes [#587](https://github.com/vascoguita/yapyap/issues/587)
+* **hints:** tip once about spelling and blurring where they apply ([ed26d13](https://github.com/vascoguita/yapyap/commit/ed26d13391bd725cfb2312c3d0e8c9bf38d565ea)), closes [#706](https://github.com/vascoguita/yapyap/issues/706)
+* **settings:** close to the tray and check spelling by default where safe ([a6108c1](https://github.com/vascoguita/yapyap/commit/a6108c1a1c79559345bb581b5bf658b9ebfd4293)), closes [#706](https://github.com/vascoguita/yapyap/issues/706)
+* **settings:** discoverable defaults and one-time tips ([#779](https://github.com/vascoguita/yapyap/issues/779)) ([c7d1119](https://github.com/vascoguita/yapyap/commit/c7d11192645a7939747ffb6c32e9803d2d9a00b0))
+* **tray:** say once that YapYap is still running when closed to the tray ([aafcb6f](https://github.com/vascoguita/yapyap/commit/aafcb6f863b60ca743750b661bedac6ed12741d6))
+
+
+### Bug Fixes
+
+* **accounts:** read a missing profile photo again within a second ([#788](https://github.com/vascoguita/yapyap/issues/788)) ([0e38354](https://github.com/vascoguita/yapyap/commit/0e38354bf572437971ac0ef9a11a1a8ade64a8d0)), closes [#787](https://github.com/vascoguita/yapyap/issues/787)
+* **ci:** pass secrets to the workflows that beta and release runs call ([#818](https://github.com/vascoguita/yapyap/issues/818)) ([e2d7699](https://github.com/vascoguita/yapyap/commit/e2d769958a0254e9b94af642a1f0374fb27355c0)), closes [#817](https://github.com/vascoguita/yapyap/issues/817)
+* **deps:** move tar to 8.0.4 and ws to 8.23.1 ([#777](https://github.com/vascoguita/yapyap/issues/777)) ([5fcb684](https://github.com/vascoguita/yapyap/commit/5fcb6849310bd82b35f15abffbec06b8025c5ec7)), closes [#776](https://github.com/vascoguita/yapyap/issues/776)
+* **headless:** keep a window last left maximized out of sight ([57d1679](https://github.com/vascoguita/yapyap/commit/57d1679936fbfb14720f7d21fe431a70e03b8938)), closes [#587](https://github.com/vascoguita/yapyap/issues/587)
+* **headless:** keep the welcome for the first desktop launch ([224e76b](https://github.com/vascoguita/yapyap/commit/224e76b0e9c95fb1ea481d2f409bcbb16a8a7052)), closes [#587](https://github.com/vascoguita/yapyap/issues/587)
+* **headless:** leave out the assistant bar, and wait for each pairing check ([bd9d962](https://github.com/vascoguita/yapyap/commit/bd9d9627a78ef3f8938c4a3573258b7f6c926473)), closes [#587](https://github.com/vascoguita/yapyap/issues/587)
+* **headless:** print startup notices, and keep the GPU off Linux alone ([6396944](https://github.com/vascoguita/yapyap/commit/6396944f785c31a50cfb1562959ce3741ba3e4e0)), closes [#587](https://github.com/vascoguita/yapyap/issues/587)
+* **headless:** read the login code from its own left and top edges ([84136b3](https://github.com/vascoguita/yapyap/commit/84136b354a1c513a44630c809acf74521d5f61f0)), closes [#587](https://github.com/vascoguita/yapyap/issues/587)
+* **headless:** say when an account is linked, terminal or not ([b5a80fc](https://github.com/vascoguita/yapyap/commit/b5a80fc603d9630a2b0730bb721dc5fdcb5d2304)), closes [#587](https://github.com/vascoguita/yapyap/issues/587)
+* **permissions:** say the media dialog remembers only Allow ([#786](https://github.com/vascoguita/yapyap/issues/786)) ([1234965](https://github.com/vascoguita/yapyap/commit/123496593b65b82e3b385517a36c278da08a8ba8)), closes [#785](https://github.com/vascoguita/yapyap/issues/785)
+* **settings:** pass the default changes on macOS and Windows CI ([99f0b7e](https://github.com/vascoguita/yapyap/commit/99f0b7e80474a90aab9552c92f5451a7145c6d0a))
+* **tray:** let YapYap live in the macOS menu bar alone ([#772](https://github.com/vascoguita/yapyap/issues/772)) ([a3d7536](https://github.com/vascoguita/yapyap/commit/a3d7536fde356d34fd7c76b1480a4273fe30e640)), closes [#708](https://github.com/vascoguita/yapyap/issues/708)
+* **welcome:** say once that dictionaries come from Google ([8482d05](https://github.com/vascoguita/yapyap/commit/8482d05a01c9df100ae71a098f958e66ee9809d5))
+
 ## [0.3.2](https://github.com/vascoguita/yapyap/compare/v0.3.1...v0.3.2) (2026-11-25)
 
 
