@@ -5,7 +5,8 @@ import { SHOW_FALLBACK_MS } from '../window/show-when-ready.ts';
 import { startApp, startAppReporting } from './start.ts';
 import type { AppPort, WindowPort } from './start-types.ts';
 import type { Accounts } from '../accounts/accounts.ts';
-import type { AccountMenu } from '../chrome/feature.ts';
+import type { OpenAccounts } from '../accounts/open-accounts-port.ts';
+import type { AppActions } from './app-actions.ts';
 import type { CaptureChoice } from '../permissions/session-guard.ts';
 import { defaultSettings } from '../settings/decode.ts';
 import type { Settings } from '../settings/schema.ts';
@@ -129,7 +130,7 @@ function fakes(env: Record<string, string | undefined> = {}, argv: readonly stri
       Promise.resolve({ video: { id: 'screen:1:0', name: 'Screen' } }),
     ),
     technicalDetails: () => 'YapYap 0.1.0 (deb)',
-    setAccountMenu: vi.fn<(menu: AccountMenu) => void>(),
+    setAccounts: vi.fn<(accounts: OpenAccounts, actions: AppActions) => void>(),
     openSettings: vi.fn(),
     openAssistantSettings: vi.fn(),
     openWelcome: vi.fn(),
@@ -437,13 +438,23 @@ function clickTray(f: Pick<Fakes, 'tray'>, label: string): void {
   click();
 }
 
-/** What the account menu was last told. */
-function accountMenu(f: Pick<Fakes, 'runtime'>): AccountMenu {
-  const [last] = f.runtime.setAccountMenu.mock.calls.at(-1) ?? [];
+/** The accounts and the actions the menu was last given. */
+function lastMenu(f: Pick<Fakes, 'runtime'>): readonly [OpenAccounts, AppActions] {
+  const last = f.runtime.setAccounts.mock.calls.at(-1);
   if (last === undefined) {
     throw new Error('No account menu was set.');
   }
   return last;
+}
+
+/** What the account menu was last told. */
+function accountMenu(f: Pick<Fakes, 'runtime'>): OpenAccounts {
+  return lastMenu(f)[0];
+}
+
+/** What the menu does as the tray does. */
+function menuActions(f: Pick<Fakes, 'runtime'>): AppActions {
+  return lastMenu(f)[1];
 }
 
 /** What the sidebar was last shown. */
@@ -1168,7 +1179,7 @@ describe('startApp', () => {
       work?.page.fire('page-title-updated', {}, '(1) WhatsApp');
       expect(f.window.setTitle).toHaveBeenLastCalledWith('(1) WhatsApp');
       expect(f.badge.setBadgeCount).toHaveBeenLastCalledWith(3);
-      accountMenu(f).switchTo(ACCOUNT);
+      menuActions(f).switchAccount(ACCOUNT);
       expect(f.window.setTitle).toHaveBeenLastCalledWith('(2) WhatsApp');
       expect(work?.hide).toHaveBeenCalledOnce();
       expect(f.saveAccounts).toHaveBeenCalledWith(expect.objectContaining({ active: ACCOUNT }));
@@ -1347,7 +1358,7 @@ describe('startApp', () => {
         expect(host.page.contents.insertCSS).toHaveBeenCalledWith(expect.stringContaining('blur('));
       }
       expect(trayItem(f, 'Privacy Screen')).toMatchObject({ checked: true });
-      expect(accountMenu(f).privacyScreen).toBe(true);
+      expect(menuActions(f).privacyScreen()).toBe(true);
     });
 
     it('shows a screen share in the tray and the sidebar, and stops it from either', async () => {
@@ -1379,7 +1390,7 @@ describe('startApp', () => {
       showFrom(f, 1);
       expect(f.natives.map((native) => native.options.title)).toEqual(['Work: Alice']);
       expect(audioMuted(f)).toEqual([true, false]);
-      accountMenu(f).switchTo(ACCOUNT);
+      menuActions(f).switchAccount(ACCOUNT);
       expect(audioMuted(f)).toEqual([false, false]);
       windowEvent(f, 'minimize');
       expect(audioMuted(f)).toEqual([true, false]);
@@ -1471,7 +1482,7 @@ describe('startApp', () => {
         [{ code: expect.stringContaining(`part({"width":${width},`) as unknown }],
       ];
       expect(work.executeJavaScriptInIsolatedWorld).toHaveBeenCalledWith(...sized('null'));
-      accountMenu(f).switchTo(ACCOUNT);
+      menuActions(f).switchAccount(ACCOUNT);
       expect(personal.executeJavaScriptInIsolatedWorld).toHaveBeenCalledWith(...sized('320'));
       personal.executeJavaScriptInIsolatedWorld.mockClear();
       f.window.isVisible.mockReturnValue(false);
