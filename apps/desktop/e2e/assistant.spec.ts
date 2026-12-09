@@ -575,6 +575,7 @@ test('takes suggestions away when another chat opens, never showing them there (
     ].map((part) => part.cloneNode(true) as Element);
     const name = document.createElement('span');
     name.dir = 'auto';
+    name.dataset['testid'] = 'conversation-info-header-chat-title';
     name.textContent = 'Test Chat Three';
     parts.find((part) => part.matches('header'))?.replaceChildren(name);
     document.querySelector('#main')?.replaceChildren(...parts);

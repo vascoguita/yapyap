@@ -2,7 +2,7 @@
  * Bump whenever a landmark below changes, so diagnostics show which table a
  * report came from.
  */
-export const LANDMARKS_VERSION = 14;
+export const LANDMARKS_VERSION = 15;
 
 /**
  * Structural landmarks of WhatsApp Web: element ids and attributes that have
@@ -29,9 +29,8 @@ export const LANDMARKS = {
   composerFooter: '#main footer',
   /** The open chat's header, which the rewrite menu stays below (#616). */
   conversationHeader: '#main header',
-  /** The open chat's name in its header (#100); older pages named it only by direction (#410). */
-  chatName:
-    '#main header [data-testid="conversation-info-header-chat-title"], #main header span[dir="auto"]',
+  /** The open chat's name in its header (#100). */
+  chatName: '#main header [data-testid="conversation-info-header-chat-title"]',
   /** A message in the open chat (#100). */
   message: '#main [data-id]',
   /** The text of a message, which WhatsApp marks for copying with its sender and time. */
@@ -80,6 +79,8 @@ export const LANDMARKS = {
    * the screen exist, and their order in the page may differ from the order shown.
    */
   chatRow: '#pane-side [data-testid^="list-item-"]',
+  /** Inside a chat row, what opens the chat when pressed; the row itself does not (#848). */
+  chatCell: '[data-testid="cell-frame-container"]',
   /** A chat row's unread badge, whose text is only the count, in digits whatever the language. */
   unreadCount: '[data-testid="icon-unread-count"]',
   /**

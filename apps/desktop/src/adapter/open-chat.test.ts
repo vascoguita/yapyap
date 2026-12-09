@@ -18,17 +18,18 @@ import { LANDMARKS } from './page-state.ts';
 const PLACES = {
   chatList: LANDMARKS.chatList,
   chatRow: LANDMARKS.chatRow,
+  chatCell: LANDMARKS.chatCell,
   chatTitle: LANDMARKS.chatListName,
 };
 
 const LIST = `
   <div id="pane-side">
-    <div role="row" data-testid="list-item-0">
+    <div role="row" data-testid="list-item-0"><div data-testid="cell-frame-container">
       <div data-testid="cell-frame-title"><span>Chat details</span><span dir="auto" title="Ana"> Ana </span></div>
-    </div>
-    <div role="row" data-testid="list-item-1">
+    </div></div>
+    <div role="row" data-testid="list-item-1"><div data-testid="cell-frame-container">
       <div data-testid="cell-frame-title"><span>Chat details</span><span dir="auto" title="Ana Maria">Ana Maria</span></div>
-    </div>
+    </div></div>
     <div role="row" data-testid="list-item-2"></div>
   </div>`;
 
@@ -56,20 +57,33 @@ function box(clientHeight: number, height: number) {
 const noRows = { querySelectorAll: () => [] };
 
 describe('openChatStep', () => {
-  it('presses the row of the chat named exactly that, as a click would', () => {
+  it('presses the cell in the row of the chat named exactly that, as WhatsApp opens it (#848)', () => {
     document.body.innerHTML = LIST;
     const events: string[] = [];
-    const row = document.querySelector('[data-testid="list-item-0"]');
+    const cell = document.querySelector(
+      '[data-testid="list-item-0"] [data-testid="cell-frame-container"]',
+    );
     for (const type of ['mousedown', 'mouseup', 'click']) {
-      row?.addEventListener(type, () => events.push(type));
+      cell?.addEventListener(type, (event) =>
+        events.push(`${type}:${String(event.target === cell)}`),
+      );
     }
     const other = vi.fn();
     document.querySelector('[data-testid="list-item-1"]')?.addEventListener('mousedown', other);
     const list = box(500, 1000);
     expect(openChatStep(document, PLACES, 'Ana', mouse, list, scrollOn)).toBe('opened');
-    expect(events).toEqual(['mousedown', 'mouseup', 'click']);
+    expect(events).toEqual(['mousedown:true']);
     expect(other).not.toHaveBeenCalled();
     expect(list.scrollTop).toBe(0);
+  });
+
+  it('opens nothing when the chat’s row has no cell to press', () => {
+    document.body.innerHTML =
+      '<div id="pane-side"><div data-testid="list-item-0"><div data-testid="cell-frame-title"><span title="Ana">Ana</span></div></div></div>';
+    const pressed = vi.fn();
+    document.querySelector('[data-testid="list-item-0"]')?.addEventListener('mousedown', pressed);
+    expect(openChatStep(document, PLACES, 'Ana', mouse, box(500, 1000), scrollOn)).toBe('end');
+    expect(pressed).not.toHaveBeenCalled();
   });
 
   it('loads the next rows of the virtualized list when the chat is not among them', () => {
@@ -110,6 +124,7 @@ describe('openChatStep', () => {
     // Only the page's own globals are in scope, as in the isolated world.
     const result: unknown = runInNewContext(chatOpenerStep('Ana Maria'), {
       document,
+      window,
       MouseEvent,
       getComputedStyle,
     });
@@ -121,7 +136,7 @@ describe('openChatStep', () => {
     const code = chatOpenerStep('Ana');
     expect(code).toContain(JSON.stringify(PLACES));
     expect(code).toContain(
-      '(type) => new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 })',
+      '(type) => new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0 })',
     );
     expect(code).toContain(
       '(element) => /(auto|scroll|overlay)/.test(getComputedStyle(element).overflowY)',

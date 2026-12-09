@@ -153,12 +153,12 @@ describe('parsePageState', () => {
 describe('describePageState', () => {
   it('names the view and the landmark table, never the unread count', () => {
     expect(describePageState({ view: 'chats', chatOpen: true, unread: 12 })).toBe(
-      'WhatsApp view=chats, chat_open=true (landmarks v14)',
+      'WhatsApp view=chats, chat_open=true (landmarks v15)',
     );
-    expect(LANDMARKS_VERSION).toBe(14);
+    expect(LANDMARKS_VERSION).toBe(15);
   });
 
   it('says when the page could not be read', () => {
-    expect(describePageState(undefined)).toBe('WhatsApp page unavailable (landmarks v14)');
+    expect(describePageState(undefined)).toBe('WhatsApp page unavailable (landmarks v15)');
   });
 });

@@ -2,9 +2,14 @@ import { Type } from 'typebox';
 import { Value } from 'typebox/value';
 import { LANDMARKS } from './page-state.ts';
 
-interface ChatRow {
-  querySelector(selectors: string): { readonly textContent: string | null } | null;
+/** A part of a chat row: its title to read, or its cell to press. */
+interface RowPart {
+  readonly textContent: string | null;
   dispatchEvent(event: unknown): boolean;
+}
+
+interface ChatRow {
+  querySelector(selectors: string): RowPart | null;
 }
 
 /** An element that may scroll, as far as finding and moving the chat list goes. */
@@ -23,6 +28,7 @@ interface ChatListDocument {
 interface OpenPlaces {
   readonly chatList: string;
   readonly chatRow: string;
+  readonly chatCell: string;
   readonly chatTitle: string;
 }
 
@@ -81,7 +87,7 @@ export function chatScroller(
  */
 export function openChatStep(
   doc: Pick<ChatListDocument, 'querySelectorAll'>,
-  places: Pick<OpenPlaces, 'chatRow' | 'chatTitle'>,
+  places: Pick<OpenPlaces, 'chatRow' | 'chatCell' | 'chatTitle'>,
   name: string,
   makeEvent: (type: string) => unknown,
   list: Pick<Scroller, 'scrollTop' | 'clientHeight'> | null,
@@ -92,10 +98,12 @@ export function openChatStep(
     (candidate) => candidate.querySelector(places.chatTitle)?.textContent?.trim() === name,
   );
   if (row !== undefined) {
-    // WhatsApp opens a chat on the press, older pages on the click; both come.
-    for (const type of ['mousedown', 'mouseup', 'click']) {
-      row.dispatchEvent(makeEvent(type));
+    // WhatsApp opens a chat as its row's cell is pressed, and ignores events on the row itself (#848).
+    const cell = row.querySelector(places.chatCell);
+    if (cell === null) {
+      return 'end';
     }
+    cell.dispatchEvent(makeEvent('mousedown'));
     return 'opened';
   }
   return scroll(list);
@@ -157,6 +165,7 @@ export function chatListToTop(list: Pick<Scroller, 'scrollTop'> | null): boolean
 const PLACES: OpenPlaces = {
   chatList: LANDMARKS.chatList,
   chatRow: LANDMARKS.chatRow,
+  chatCell: LANDMARKS.chatCell,
   chatTitle: LANDMARKS.chatListName,
 };
 
@@ -169,7 +178,7 @@ const SCROLLER = `(${chatScroller.toString()})(document, ${JSON.stringify(PLACES
 /** One step of the opener as code for `executeJavaScriptInIsolatedWorld`. */
 export function chatOpenerStep(name: string): string {
   const makeEvent =
-    '(type) => new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 })';
+    '(type) => new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0 })';
   return `(${openChatStep.toString()})(document, ${JSON.stringify(PLACES)}, ${JSON.stringify(name)}, ${makeEvent}, ${SCROLLER}, ${scrollOn.toString()})`;
 }
 

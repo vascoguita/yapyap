@@ -45,7 +45,7 @@ function page(body: string): Document {
 
 const CHAT = `
 <div id="main">
-  <header><span dir="auto">Test Chat One</span></header>
+  <header><span dir="auto" data-testid="conversation-info-header-chat-title">Test Chat One</span></header>
   ${row('3EB0A1', 'Hello')}
   ${row('3EB0A2', 'Hi there, how are you?', '<span data-testid="tail-out"></span>')}
   <div data-id="3EB0A3"><img alt=""></div>
@@ -158,7 +158,7 @@ describe('readActiveChat', () => {
     // Rows as WhatsApp draws them (#723): none but a captioned one has a copy mark.
     const item = (id: string, inside: string, own = '') =>
       `<div data-id="${id}"><div data-testid="msg-container">${own}${inside}</div></div>`;
-    const chat = `<div id="main"><header><span dir="auto">Ana</span></header>
+    const chat = `<div id="main"><header><span dir="auto" data-testid="conversation-info-header-chat-title">Ana</span></header>
       ${item('C1', '<div data-testid="call-log-system-message"><div data-testid="voip_icce_bubble_1on1_call"></div></div>')}
       ${item('C2', '<span data-testid="author">Rui</span><div data-testid="sticker-container"><img></div>')}
       ${item('C3', '<div data-testid="lottie-animated-emoji-container"></div>', '<span data-testid="tail-out"></span>')}
@@ -282,7 +282,7 @@ describe('readReplyingTo', () => {
     `<div data-testid="quoted-message"><span data-testid="author">${author}</span><span>${text}</span></div>`;
 
   it('reads the message the user replies to above the message box, with the chat (#740)', () => {
-    const chat = `<div id="main"><header><span dir="auto">Ana</span></header>${row('R1', 'Hi')}${box(quoting('Ana', 'Dinner at 8?'))}</div>`;
+    const chat = `<div id="main"><header><span dir="auto" data-testid="conversation-info-header-chat-title">Ana</span></header>${row('R1', 'Hi')}${box(quoting('Ana', 'Dinner at 8?'))}</div>`;
     expect(readActiveChat(page(chat), PLACES, { ...LIMITS, quote: 50 })).toEqual({
       name: 'Ana',
       group: false,
