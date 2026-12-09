@@ -1,4 +1,13 @@
-import { mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Type } from 'typebox';
@@ -29,10 +38,23 @@ describe('textFileAt', () => {
     expect(readdirSync(dir)).toEqual(['state.json']);
   });
 
-  it.skipIf(process.platform === 'win32')('creates the file with the mode it is given', () => {
-    textFileAt(join(dir, 'private.json'), 0o600).write('{}');
+  it.skipIf(process.platform === 'win32')('keeps every file readable by its owner only', () => {
+    textFileAt(join(dir, 'private.json')).write('{}');
     expect(statSync(join(dir, 'private.json')).mode & 0o777).toBe(0o600);
   });
+
+  it.skipIf(process.platform === 'win32')(
+    'never writes through a link planted where the temporary file goes',
+    () => {
+      const target = join(dir, 'elsewhere');
+      writeFileSync(target, 'untouched');
+      symlinkSync(target, join(dir, 'state.json.tmp'));
+      textFileAt(join(dir, 'state.json')).write('{}');
+      expect(readFileSync(target, 'utf8')).toBe('untouched');
+      expect(readFileSync(join(dir, 'state.json'), 'utf8')).toBe('{}');
+      expect(lstatSync(join(dir, 'state.json')).isSymbolicLink()).toBe(false);
+    },
+  );
 });
 
 describe('readIfPresent', () => {

@@ -45,6 +45,17 @@ export interface MenuActions {
   readonly openDownloads: () => void;
   /** Help → Report a Problem: the guided report (#82). */
   readonly openReport: () => void;
+  /** Whether View offers the developer tools; see {@link developerToolsAllowed}. */
+  readonly developerTools: boolean;
+}
+
+/**
+ * Whether YapYap offers the developer tools: always while developing, and
+ * in a packaged build only when started with `--devtools`. In them, anyone
+ * at the keyboard reads and runs anything in WhatsApp's page (#823).
+ */
+export function developerToolsAllowed(argv: readonly string[], packaged: boolean): boolean {
+  return !packaged || argv.includes('--devtools');
 }
 
 /** Zoom in YapYap's own 5% steps, kept per account. */
@@ -83,7 +94,9 @@ function viewMenu(actions: MenuActions, keys: Keys): MenuItemConstructorOptions 
       { role: 'togglefullscreen', ...keyed('fullScreen', keys) },
       { type: 'separator' },
       { label: en.menu.reload, ...keyed('reload', keys), click: actions.reload },
-      { role: 'toggleDevTools', ...keyed('devTools', keys) },
+      ...(actions.developerTools
+        ? [{ role: 'toggleDevTools' as const, ...keyed('devTools', keys) }]
+        : []),
     ],
   };
 }

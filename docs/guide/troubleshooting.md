@@ -144,7 +144,9 @@ Choose one of these safe options:
 ::: danger Never turn the sandbox off
 Do not start YapYap with `--no-sandbox`, and do not lift the user-namespace
 restriction for your whole system. YapYap refuses to run without its
-sandbox, and lifting the restriction weakens every other app too.
+sandbox, and lifting the restriction weakens every other app too. It also
+refuses `--disable-gpu-sandbox`, `--in-process-gpu`, `--single-process` and
+`--disable-web-security`, which take down other walls around WhatsApp.
 :::
 
 ## Report a problem {#diagnostics}

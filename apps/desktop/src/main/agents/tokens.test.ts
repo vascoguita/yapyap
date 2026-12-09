@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_AGENT_LIMITS, type AgentTokenSpec } from '../../shared/api/agents-api.ts';
 import { chatId } from '../assistant/chats.ts';
-import { agentTokens, MAX_TOKENS, reaches, reachesPhone } from './tokens.ts';
+import { agentTokens, claimedId, MAX_TOKENS, reaches, reachesPhone } from './tokens.ts';
 
 const ACCOUNT = '11111111-2222-4333-8444-555555555555';
 const OTHER = '66666666-7777-4888-8999-aaaaaaaaaaaa';
@@ -71,6 +71,14 @@ const RUI = entryId('Rui', '+447700900123');
 const SECRET = '1'.repeat(64);
 const ID = '2'.repeat(16);
 const PRESENTED = `yapyap_mcp_${ID}_${SECRET}`;
+
+describe('claimedId', () => {
+  it('reads the id a token claims, and nothing from anything else', () => {
+    expect(claimedId(PRESENTED)).toBe(ID);
+    expect(claimedId(`${PRESENTED}0`)).toBe('');
+    expect(claimedId('nope')).toBe('');
+  });
+});
 
 describe('agentTokens', () => {
   it('shows a new token once, and keeps only its hash and its chats’ fingerprints', async () => {

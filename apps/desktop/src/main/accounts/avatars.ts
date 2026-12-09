@@ -77,8 +77,28 @@ async function fetchImage(
     return undefined;
   }
   const response = await page.session.fetch(src);
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  return response.ok && bytes.byteLength <= MAX_BYTES ? deps.toDataUrl(bytes) : undefined;
+  const bytes = response.ok ? await readUpTo(response, MAX_BYTES) : undefined;
+  return bytes === undefined ? undefined : deps.toDataUrl(bytes);
+}
+
+/**
+ * The response's bytes, or undefined once they pass `limit`: reading stops
+ * there, so a huge or endless answer never fills memory (#823).
+ */
+async function readUpTo(response: Response, limit: number): Promise<Uint8Array | undefined> {
+  // Response.body is typed loosely; its chunks are bytes.
+  const reader: ReadableStreamDefaultReader<Uint8Array> | undefined = response.body?.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (let read = await reader?.read(); read?.done === false; read = await reader?.read()) {
+    size += read.value.byteLength;
+    if (size > limit) {
+      await reader?.cancel();
+      return undefined;
+    }
+    chunks.push(read.value);
+  }
+  return Buffer.concat(chunks);
 }
 
 async function readAvatar(page: AvatarPage, deps: ImageDependencies): Promise<string | undefined> {

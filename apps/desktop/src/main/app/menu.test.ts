@@ -1,7 +1,7 @@
 import type { MenuItemConstructorOptions } from 'electron';
 import { describe, expect, it, vi } from 'vitest';
 import type { AccountSummary } from '../../shared/api/chrome-api.ts';
-import { buildMenuTemplate } from './menu.ts';
+import { buildMenuTemplate, developerToolsAllowed } from './menu.ts';
 
 function actions(accounts: AccountSummary[] = []) {
   return {
@@ -24,6 +24,7 @@ function actions(accounts: AccountSummary[] = []) {
     openShortcuts: vi.fn(),
     openDownloads: vi.fn(),
     openReport: vi.fn(),
+    developerTools: true,
   };
 }
 
@@ -330,5 +331,21 @@ describe('custom shortcuts in the menus', () => {
         .slice(0, 2)
         .map((item) => item.accelerator),
     ).toEqual(['Alt+1', 'Alt+2']);
+  });
+});
+
+describe('developerToolsAllowed', () => {
+  it('offers the developer tools while developing, and in a package only with --devtools', () => {
+    expect(developerToolsAllowed([], false)).toBe(true);
+    expect(developerToolsAllowed(['yapyap'], true)).toBe(false);
+    expect(developerToolsAllowed(['yapyap', '--devtools'], true)).toBe(true);
+  });
+
+  it('leaves the developer tools out of the View menu when not offered', () => {
+    const view = buildMenuTemplate('linux', { ...actions(), developerTools: false }).find(
+      (menu) => menu.label === '&View',
+    );
+    const roles = (view?.submenu as MenuItemConstructorOptions[]).map((item) => item.role);
+    expect(roles).not.toContain('toggleDevTools');
   });
 });

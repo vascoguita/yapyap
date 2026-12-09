@@ -142,6 +142,11 @@ function parseShown(text: string | undefined): ListedChat {
 /** A token as the agent presents it: `yapyap_mcp_<id>_<secret>`. */
 const PRESENTED = /^yapyap_mcp_([0-9a-f]{16})_([0-9a-f]{64})$/;
 
+/** The token id a presented token claims, or '' for anything that is not shaped like one. */
+export function claimedId(presented: string): string {
+  return PRESENTED.exec(presented)?.[1] ?? '';
+}
+
 const hashOf = (secret: string): string => createHash('sha256').update(secret).digest('hex');
 
 /** Where a token's chat names are kept among YapYap's secrets. */

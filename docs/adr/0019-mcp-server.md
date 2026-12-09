@@ -103,8 +103,10 @@ on failure.
 6. `Authorization: Bearer <token>`. The token's ID selects a record; the
    secret's SHA-256 is compared in constant time. Unknown, revoked or
    expired: `401`, with the same body for each. After 10 failures in a
-   minute, from any caller, every request gets `429` until they are a
-   minute old.
+   minute for one token ID, every request presenting that ID gets `429`
+   until they are a minute old; requests that present no token ID share
+   one count. The lock is per ID so that wrong guesses cannot lock every
+   agent out (#823). The server takes at most 32 connections at once.
 7. The token's calls a minute (§5).
 8. The SDK parses the JSON-RPC message and refuses one that does not
    match the protocol.
@@ -168,8 +170,8 @@ Each token has three limits: 60 calls a minute, and, for a token that
 sends, 5 messages a minute and 100 a day. The defaults are what a new token starts with. The user can raise or lower
 any of them, or set it to **Unlimited**. An unlimited token is still
 checked for everything else, and its calls still run one at a time per
-account. Failed authentication (§3, step 6) is limited for every caller
-and has no setting.
+account. Failed authentication (§3, step 6) is limited per token ID and
+has no setting.
 
 The tools:
 
