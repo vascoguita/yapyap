@@ -78,6 +78,26 @@ describe('checkSpec', () => {
     expect(checkSpec(listed, ACCOUNTS)).toEqual(listed);
   });
 
+  it('makes a token that sends list a chat by its number, the only way it sends', () => {
+    const byName = spec({
+      scopes: ['messages:send'],
+      chats: [{ name: 'Mom', phone: null }],
+      expiresInDays: 30,
+    });
+    expect(checkSpec(byName, ACCOUNTS)).toBe('sendingNumber');
+    const mixed = spec({
+      scopes: ['messages:send'],
+      chats: [
+        { name: 'Mom', phone: null },
+        { name: null, phone: '+44 7700 900123' },
+      ],
+      expiresInDays: 30,
+    });
+    expect(checkSpec(mixed, ACCOUNTS)).toEqual(mixed);
+    const reading = spec({ chats: [{ name: 'Mom', phone: null }] });
+    expect(checkSpec(reading, ACCOUNTS)).toEqual(reading);
+  });
+
   it('makes a token that sends expire within 30 days', () => {
     const sending = {
       scopes: ['messages:send'] as const,

@@ -3,6 +3,9 @@ import type { UnreadSummaryChat } from '../../adapter/unread-summary.ts';
 import { parseInternationalNumber } from '../../shared/phone-number.ts';
 import { reaches, reachesPhone, type AgentToken } from './tokens.ts';
 
+/** How opening a chat by its name went: opened, no chat has it, or more than one does. */
+export type ChatOpening = 'opened' | 'missing' | 'ambiguous';
+
 /** One account's WhatsApp, as the tools reach it through the adapter. */
 export interface AgentPage {
   readonly readOpenChat: (messages: number) => Promise<ReadChat | null>;
@@ -10,8 +13,10 @@ export interface AgentPage {
   readonly readDraft: () => Promise<string | null>;
   readonly replaceDraft: (text: string) => Promise<boolean>;
   readonly pressEnter: () => Promise<boolean>;
-  /** Opens the chat named `name` from the chat list; false when it is not there. */
-  readonly openChat: (name: string) => Promise<boolean>;
+  /** Opens the chat named `name` from the chat list, when it is the only chat with that name. */
+  readonly openChat: (name: string) => Promise<ChatOpening>;
+  /** Empties the open chat's message box. */
+  readonly clearDraft: () => Promise<boolean>;
   /** Opens the chat of the number with these digits; its name, or null when none opens. */
   readonly openPhone: (digits: string) => Promise<string | null>;
 }
@@ -35,6 +40,8 @@ export type ToolFailure =
   | 'no_chat_open'
   | 'chat_missing'
   | 'ambiguous_chat'
+  | 'chat_changed'
+  | 'phone_required'
   | 'invalid_phone'
   | 'scope_missing'
   | 'composer_busy'
@@ -76,13 +83,18 @@ export async function allowedOpenChat(
   return chat.name === opened || reaches(token, chat.name) ? chat : refuse('chat_not_allowed');
 }
 
-/** Opens the chat named `chat` from the list, and checks the open chat is that one. */
+/**
+ * Opens the chat named `chat` from the list, and checks the open chat is
+ * that one. A name more than one chat has is refused: anyone can name a
+ * group like a chat the user knows (#820).
+ */
 async function openByName(page: AgentPage, token: Pick<AgentToken, 'chats'>, chat: string) {
   if (!reaches(token, chat)) {
     refuse('chat_not_allowed');
   }
-  if (!(await page.openChat(chat))) {
-    refuse('chat_not_found');
+  const opening = await page.openChat(chat);
+  if (opening !== 'opened') {
+    refuse(opening === 'ambiguous' ? 'ambiguous_chat' : 'chat_not_found');
   }
   const open = await page.readOpenChat(1);
   if (open?.name !== chat) {
@@ -95,7 +107,7 @@ async function openByName(page: AgentPage, token: Pick<AgentToken, 'chats'>, cha
  * WhatsApp's own link; returns the name WhatsApp shows for it, which the
  * rest of the call may reach.
  */
-async function openByPhone(
+export async function openByPhone(
   page: AgentPage,
   token: Pick<AgentToken, 'chats'>,
   phone: string,

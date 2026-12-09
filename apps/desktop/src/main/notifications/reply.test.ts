@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  clearDraft,
   draftReply,
   insertDraft,
   pressEnter,
@@ -58,6 +59,25 @@ describe('insertDraft', () => {
     );
     await expect(insertDraft(t.contents, 'Again')).resolves.toBe(false);
     expect(t.contents.insertText).toHaveBeenCalledOnce();
+  });
+});
+
+describe('clearDraft', () => {
+  it('selects the whole draft and deletes it, and does nothing when no chat is open', async () => {
+    const t = setup([true, false]);
+    const contents = { ...t.contents, sendInputEvent: vi.fn() };
+    await expect(clearDraft(contents)).resolves.toBe(true);
+    const [, scripts] = t.contents.executeJavaScriptInIsolatedWorld.mock.calls[0] as unknown as [
+      number,
+      { code: string }[],
+    ];
+    expect(scripts[0]?.code).toContain('selectAllChildren');
+    expect(contents.sendInputEvent.mock.calls).toEqual([
+      [{ type: 'keyDown', keyCode: 'Backspace' }],
+      [{ type: 'keyUp', keyCode: 'Backspace' }],
+    ]);
+    await expect(clearDraft(contents)).resolves.toBe(false);
+    expect(contents.sendInputEvent).toHaveBeenCalledTimes(2);
   });
 });
 

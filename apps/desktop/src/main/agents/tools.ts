@@ -7,6 +7,7 @@ import { ACCOUNT_ID_LENGTH, MAX_CHAT_NAME, MAX_PHONE } from './token-spec.ts';
 import { reaches, type AgentToken, type ListedChats } from './tokens.ts';
 import {
   allowedOpenChat,
+  openByPhone,
   openTarget,
   refuse,
   ToolRefusal,
@@ -208,20 +209,42 @@ function countSend(ctx: ToolContext): void {
 }
 
 /**
- * Opens the chat a send goes to, which the agent must name, and returns its
- * name as WhatsApp shows it. Sending to a listed chat opens it, whether or
- * not the token may open chats otherwise.
+ * Opens the chat a send goes to, which the agent must name by its number,
+ * and returns its name as WhatsApp shows it. A name could belong to a
+ * look-alike group, so only a number, which WhatsApp's own link opens,
+ * says for sure who gets the message (#820). Sending to a listed chat
+ * opens it, whether or not the token may open chats otherwise.
  */
 async function openToSend(ctx: ToolContext, page: AgentPage, target: ChatTarget) {
-  const opened = await openTarget(page, { ...ctx.token, scopes: ['chat:open'] }, target);
-  return opened ?? refuse('chat_missing');
+  const phone =
+    target.phone ?? refuse(target.chat === undefined ? 'chat_missing' : 'phone_required');
+  if (target.chat !== undefined) {
+    refuse('ambiguous_chat');
+  }
+  return openByPhone(page, ctx.token, phone);
 }
 
 /**
- * Sends `message` in the chat the agent names, by name or by number, which
- * must be on the token's list. It never touches what the user is typing: a
- * message box with anything in it is refused, not overwritten or sent (ADR
- * 0019).
+ * Types `message` and presses Enter, unless the user opened another chat
+ * meanwhile: then the message is taken out of the box again, never sent.
+ */
+async function typeAndSend(page: AgentPage, name: string, message: string) {
+  if (!(await page.replaceDraft(message))) {
+    refuse('no_chat_open');
+  }
+  if ((await page.readOpenChat(1))?.name !== name) {
+    await page.clearDraft();
+    refuse('chat_changed');
+  }
+  if (!(await page.pressEnter())) {
+    refuse('no_chat_open');
+  }
+}
+
+/**
+ * Sends `message` in the chat of the number the agent names, which must be
+ * on the token's list. It never touches what the user is typing: a message
+ * box with anything in it is refused, not overwritten or sent (ADR 0019).
  */
 async function send(ctx: ToolContext, page: AgentPage, target: ChatTarget, message: string) {
   const name = await openToSend(ctx, page, target);
@@ -229,9 +252,7 @@ async function send(ctx: ToolContext, page: AgentPage, target: ChatTarget, messa
     refuse('composer_busy');
   }
   countSend(ctx);
-  if (!(await page.replaceDraft(message)) || !(await page.pressEnter())) {
-    refuse('no_chat_open');
-  }
+  await typeAndSend(page, name, message);
   if (ctx.token.notify) {
     ctx.notifySent(name);
   }
@@ -246,7 +267,8 @@ function sendingTool(server: McpServer, ctx: ToolContext): void {
     'send_message',
     {
       description:
-        'Sends a plain-text message to a chat this token lists, named by chat or by phone.',
+        'Sends a plain-text message to a chat this token lists by its number: pass it as phone. ' +
+        'A chat name is refused (phone_required), since a group can take any name.',
       inputSchema: z.object({ account, text, chat: chat.optional(), phone: phone.optional() }),
     },
     (args) =>

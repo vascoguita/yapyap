@@ -88,6 +88,20 @@ export function replaceDraft(contents: ReplyContents, text: string): Promise<boo
 }
 
 /**
+ * Empties the open chat's message box, as selecting all of it and pressing
+ * Backspace would; false when no chat is open.
+ */
+export async function clearDraft(contents: ReplyContents & KeyContents): Promise<boolean> {
+  if (!(await focused(contents, SELECT_COMPOSER))) {
+    return false;
+  }
+  for (const type of ['keyDown', 'keyUp'] as const) {
+    contents.sendInputEvent({ type, keyCode: 'Backspace' });
+  }
+  return true;
+}
+
+/**
  * What the user typed in the open chat's message box, for the assistant to
  * rewrite; null when no chat is open. It is message content, so it is never
  * logged.

@@ -69,7 +69,13 @@ type CheckedSpec = Static<typeof SpecSchema>;
 
 /** Why YapYap refuses a token, as a key of the catalog's `agents.problems`. */
 export type SpecProblem =
-  'invalid' | 'noChats' | 'unknownAccount' | 'invalidPhone' | 'chatsNeeded' | 'sendingExpiry';
+  | 'invalid'
+  | 'noChats'
+  | 'unknownAccount'
+  | 'invalidPhone'
+  | 'chatsNeeded'
+  | 'sendingNumber'
+  | 'sendingExpiry';
 
 const sends = (spec: CheckedSpec): boolean => spec.scopes.includes('messages:send');
 
@@ -91,6 +97,10 @@ const badPhone = (spec: CheckedSpec): boolean =>
 const unlisted = (spec: CheckedSpec): boolean =>
   spec.chats === 'all' && spec.scopes.some((scope) => LISTED_CHAT_SCOPES.includes(scope));
 
+/** A token that sends reaches only chats listed by number (#820), so it needs one. */
+const noNumberToSend = (spec: CheckedSpec): boolean =>
+  sends(spec) && spec.chats !== 'all' && spec.chats.every((entry) => entry.phone === null);
+
 /** A token that sends must not outlast the time a sending token may last. */
 const lastsTooLong = (spec: CheckedSpec): boolean =>
   sends(spec) && (spec.expiresInDays ?? Infinity) > SENDING_TOKEN_DAYS;
@@ -105,6 +115,7 @@ const RULES: readonly (readonly [
   ['unknownAccount', (spec, accounts) => spec.accounts.some((account) => !accounts.has(account))],
   ['invalidPhone', badPhone],
   ['chatsNeeded', unlisted],
+  ['sendingNumber', noNumberToSend],
   ['sendingExpiry', lastsTooLong],
 ];
 

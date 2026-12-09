@@ -1,3 +1,5 @@
+import { Type } from 'typebox';
+import { Value } from 'typebox/value';
 import { LANDMARKS } from './page-state.ts';
 
 interface ChatRow {
@@ -30,6 +32,21 @@ interface OpenPlaces {
  */
 type OpenStep = 'opened' | 'scrolled' | 'end';
 
+/** Where an element is on screen, as far as telling rows apart goes. */
+interface Placed {
+  getBoundingClientRect(): { readonly top: number };
+}
+
+/**
+ * One screen of a survey of the chat list for `name`: where each row with
+ * that title sits in the whole list, in pixels from its top, and whether
+ * more of the list is left to load.
+ */
+export interface SurveyStep {
+  readonly at: readonly number[];
+  readonly step: 'scrolled' | 'end';
+}
+
 /**
  * The element that scrolls the chat list: the nearest one around a chat
  * row whose content overflows and that the page lets scroll. Which box
@@ -59,8 +76,8 @@ export function chatScroller(
  * near what is on screen exist. So when the chat's row is not there, this
  * scrolls `list` down by most of a screen, which makes WhatsApp load the
  * next rows, and the caller looks again once they are in. It runs inside
- * the page as source text, so it must stay self-contained, and reports
- * only what it did.
+ * the page as source text, so it must stay self-contained, with
+ * {@link scrollOn} passed in as `scroll`, and reports only what it did.
  */
 export function openChatStep(
   doc: Pick<ChatListDocument, 'querySelectorAll'>,
@@ -68,6 +85,7 @@ export function openChatStep(
   name: string,
   makeEvent: (type: string) => unknown,
   list: Pick<Scroller, 'scrollTop' | 'clientHeight'> | null,
+  scroll: typeof scrollOn,
 ): OpenStep {
   const rows = Array.from(doc.querySelectorAll(places.chatRow)) as ChatRow[];
   const row = rows.find(
@@ -80,6 +98,17 @@ export function openChatStep(
     }
     return 'opened';
   }
+  return scroll(list);
+}
+
+/**
+ * Scrolls `list` down by most of a screen, which makes WhatsApp load the
+ * next rows; 'end' once it cannot scroll further. It runs inside the page
+ * as source text, so it must stay self-contained.
+ */
+export function scrollOn(
+  list: Pick<Scroller, 'scrollTop' | 'clientHeight'> | null,
+): 'scrolled' | 'end' {
   if (list === null) {
     return 'end';
   }
@@ -89,6 +118,31 @@ export function openChatStep(
   const before = list.scrollTop;
   list.scrollTop = before + Math.max(1, Math.floor(list.clientHeight * scrollShare));
   return list.scrollTop > before ? 'scrolled' : 'end';
+}
+
+/**
+ * One step of surveying the chat list for every chat titled exactly `name`
+ * (#820). Anyone can name a group like someone the user knows, so an agent
+ * opens a chat by its name only when one chat has it. The list is
+ * virtualized and reuses its rows, so each is told apart by its place in
+ * the whole list, which stays put as the list scrolls; the caller collects
+ * the places a screen at a time. It runs inside the page as source text,
+ * so it must stay self-contained, with {@link scrollOn} passed in as
+ * `scroll`, and reports only places, never names.
+ */
+export function surveyChatStep(
+  doc: Pick<ChatListDocument, 'querySelectorAll'>,
+  places: Pick<OpenPlaces, 'chatRow' | 'chatTitle'>,
+  name: string,
+  list: (Pick<Scroller, 'scrollTop' | 'clientHeight'> & Placed) | null,
+  scroll: typeof scrollOn,
+): SurveyStep {
+  const rows = Array.from(doc.querySelectorAll(places.chatRow)) as (ChatRow & Placed)[];
+  const top = list === null ? 0 : list.getBoundingClientRect().top - list.scrollTop;
+  const at = rows
+    .filter((row) => row.querySelector(places.chatTitle)?.textContent?.trim() === name)
+    .map((row) => Math.round(row.getBoundingClientRect().top - top));
+  return { at, step: scroll(list) };
 }
 
 /** Puts the chat list back at its top, as people expect to find it. */
@@ -116,11 +170,29 @@ const SCROLLER = `(${chatScroller.toString()})(document, ${JSON.stringify(PLACES
 export function chatOpenerStep(name: string): string {
   const makeEvent =
     '(type) => new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 })';
-  return `(${openChatStep.toString()})(document, ${JSON.stringify(PLACES)}, ${JSON.stringify(name)}, ${makeEvent}, ${SCROLLER})`;
+  return `(${openChatStep.toString()})(document, ${JSON.stringify(PLACES)}, ${JSON.stringify(name)}, ${makeEvent}, ${SCROLLER}, ${scrollOn.toString()})`;
+}
+
+/** One step of the survey as code for `executeJavaScriptInIsolatedWorld`. */
+export function chatSurveyStep(name: string): string {
+  return `(${surveyChatStep.toString()})(document, ${JSON.stringify(PLACES)}, ${JSON.stringify(name)}, ${SCROLLER}, ${scrollOn.toString()})`;
 }
 
 /** Scrolling the chat list to its top, as code for `executeJavaScriptInIsolatedWorld`. */
 export const CHAT_LIST_TO_TOP = `(${chatListToTop.toString()})(${SCROLLER})`;
+
+const SurveySchema = Type.Object(
+  {
+    at: Type.Array(Type.Number(), { maxItems: 200 }),
+    step: Type.Union([Type.Literal('scrolled'), Type.Literal('end')]),
+  },
+  { additionalProperties: false },
+);
+
+/** The survey step's answer; undefined for anything else the page made of it. */
+export function parseSurveyStep(value: unknown): SurveyStep | undefined {
+  return Value.Check(SurveySchema, value) ? value : undefined;
+}
 
 /** The step's answer, or 'end' for anything else the page made of it. */
 export function parseOpenStep(value: unknown): OpenStep {
