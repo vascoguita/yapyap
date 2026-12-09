@@ -721,6 +721,9 @@ export async function unreadBadge(page: Page, name: string, count: number): Prom
 
 /** The user opens the chat named `name` from the fake WhatsApp page's chat list. */
 export async function openChat(page: Page, name: string): Promise<void> {
-  await page.locator('#pane-side [role="row"]', { hasText: name }).dispatchEvent('mousedown');
+  await page
+    .locator('#pane-side [role="row"]', { hasText: name })
+    .locator('[data-testid="cell-frame-container"]')
+    .dispatchEvent('mousedown');
   await expect(page.locator('#main header')).toHaveText(name);
 }

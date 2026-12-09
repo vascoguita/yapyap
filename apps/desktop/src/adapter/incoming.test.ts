@@ -33,7 +33,7 @@ const mine = (id: string) =>
   `<div role="row"><div data-id="${id}"><span data-testid="tail-out"></span>Hey</div></div>`;
 
 const chat = (name: string, ...rows: string[]) => {
-  document.body.innerHTML = `<div id="main"><header><span dir="auto">${name}</span></header>${rows.join('')}</div>`;
+  document.body.innerHTML = `<div id="main"><header><span dir="auto" data-testid="conversation-info-header-chat-title">${name}</span></header>${rows.join('')}</div>`;
 };
 
 const probe = () => newestMessages(document, PLACES, fingerprint, replyingTo);
@@ -90,7 +90,7 @@ describe('newestMessages', () => {
     // A row without an ID, should WhatsApp's markup ever match one, still
     // counts; with an empty chat name, both hash as empty text.
     document.body.innerHTML =
-      '<div id="main"><header><span dir="auto"></span></header><p></p></div>';
+      '<div id="main"><header><span dir="auto" data-testid="conversation-info-header-chat-title"></span></header><p></p></div>';
     expect(
       newestMessages(document, { ...PLACES, message: '#main p' }, fingerprint, replyingTo),
     ).toBe('811c9dc5:811c9dc5:-:i:e:811c9dc5:-');
@@ -123,7 +123,7 @@ describe('newestMessages', () => {
     expect(part(5)).toBe(thumbs);
     // Text without a body of its own, and a row with no text, hash as what they hold.
     document.body.innerHTML =
-      '<div id="main"><header><span dir="auto">Ana</span></header><div data-id="3EB0A1"><div data-pre-plain-text="[15:13] Ana: ">See you</div></div></div>';
+      '<div id="main"><header><span dir="auto" data-testid="conversation-info-header-chat-title">Ana</span></header><div data-id="3EB0A1"><div data-pre-plain-text="[15:13] Ana: ">See you</div></div></div>';
     expect(part(5)).toBe(fingerprint('See you'));
     chat('Ana', theirs('3EB0A1'));
     expect(part(5)).toBe(fingerprint(''));
@@ -160,7 +160,7 @@ describe('newestMessages', () => {
     chat('Ana', theirs('3EB0A1'), reply);
     expect(part(6)).toBe('-');
     // Should WhatsApp ever put the message box inside a row, its quote still is no message's.
-    document.body.innerHTML = `<div id="main"><header><span dir="auto">Ana</span></header><footer><div data-id="3EB0A3"><div data-testid="quoted-message">Dinner?</div></div></footer></div>`;
+    document.body.innerHTML = `<div id="main"><header><span dir="auto" data-testid="conversation-info-header-chat-title">Ana</span></header><footer><div data-id="3EB0A3"><div data-testid="quoted-message">Dinner?</div></div></footer></div>`;
     expect(part(6)).toBe('-');
   });
 
@@ -233,7 +233,7 @@ describe('unreadBadges', () => {
   });
 
   it('names a chat as the open chat’s header does, by its name’s textContent', () => {
-    document.body.innerHTML = `${list(row('Ana', '12'))}<div id="main"><header><span dir="auto">Ana</span></header></div>`;
+    document.body.innerHTML = `${list(row('Ana', '12'))}<div id="main"><header><span dir="auto" data-testid="conversation-info-header-chat-title">Ana</span></header></div>`;
     const [open] = String(newestMessages(document, PLACES, fingerprint, replyingTo)).split(':');
     expect(unreadBadges(document, BADGES, fingerprint, 20, badgeCount)).toBe(`${String(open)}:12`);
   });

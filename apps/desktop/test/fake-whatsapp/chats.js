@@ -1,11 +1,13 @@
-// Opens a chat from the chat list, as WhatsApp does when its row is
-// pressed: the header names the chat, and its unread badge goes, as
+// Opens a chat from the chat list, as WhatsApp does when the cell inside
+// its row is pressed; events on the row itself do nothing (#848): the header names the chat, and its unread badge goes, as
 // WhatsApp marks the messages read, with what its title holds besides the
 // name (#705). The messages stay, so a message
 // sent next still lands after the last one (compose.js).
-const header = document.querySelector('#main header span[dir="auto"]');
+const header = document.querySelector(
+  '#main header [data-testid="conversation-info-header-chat-title"]',
+);
 for (const row of document.querySelectorAll('#pane-side [role="row"]')) {
-  row.addEventListener('mousedown', () => {
+  row.querySelector('[data-testid="cell-frame-container"]').addEventListener('mousedown', () => {
     header.textContent = row.querySelector(
       '[data-testid="cell-frame-title"] span[title]',
     ).textContent;

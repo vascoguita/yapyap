@@ -108,22 +108,28 @@
                    than the name, which goes as the chat opens (#705). -->
               <div id="pane-side" aria-label="Chat list">
                 <div role="row" data-testid="list-item-0">
-                  <div data-testid="cell-frame-title">
-                    <span hidden>Chat details</span
-                    ><span dir="auto" title="Test Chat One">Test Chat One</span>
+                  <div data-testid="cell-frame-container">
+                    <div data-testid="cell-frame-title">
+                      <span hidden>Chat details</span
+                      ><span dir="auto" title="Test Chat One">Test Chat One</span>
+                    </div>
+                    <span data-testid="chat-list-timestamp">20:01</span>
+                    <div data-testid="cell-frame-secondary">
+                      <span dir="ltr">See you at 8</span>
+                    </div>
                   </div>
-                  <span data-testid="chat-list-timestamp">20:01</span>
-                  <div data-testid="cell-frame-secondary"><span dir="ltr">See you at 8</span></div>
                 </div>
                 <div role="row" data-testid="list-item-1">
-                  <div data-testid="cell-frame-title">
-                    <span hidden>Chat details</span
-                    ><span dir="auto" title="Test Chat Two">Test Chat Two</span>
-                  </div>
-                  <span data-testid="chat-list-timestamp">21:15</span>
-                  <div data-testid="cell-frame-secondary">
-                    <span dir="ltr">Are you coming tomorrow?</span>
-                    <span data-testid="icon-unread-count">2</span>
+                  <div data-testid="cell-frame-container">
+                    <div data-testid="cell-frame-title">
+                      <span hidden>Chat details</span
+                      ><span dir="auto" title="Test Chat Two">Test Chat Two</span>
+                    </div>
+                    <span data-testid="chat-list-timestamp">21:15</span>
+                    <div data-testid="cell-frame-secondary">
+                      <span dir="ltr">Are you coming tomorrow?</span>
+                      <span data-testid="icon-unread-count">2</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -132,7 +138,11 @@
           <div data-testid="conversation-pane">
             <div id="main">
               <div data-testid="wallpaper"></div>
-              <header><span dir="auto">Test Chat One</span></header>
+              <header>
+                <span dir="auto" data-testid="conversation-info-header-chat-title"
+                  >Test Chat One</span
+                >
+              </header>
               <div data-testid="conversation-panel-body">
                 <!-- As WhatsApp marks messages today: a bare ID, and only the account's
                  own messages with a tail and a clickable delivery status (#410). -->
