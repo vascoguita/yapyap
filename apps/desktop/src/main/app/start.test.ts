@@ -371,12 +371,6 @@ function fakes(env: Record<string, string | undefined> = {}, argv: readonly stri
       }),
       write: vi.fn(),
     },
-    welcomeDue: {
-      read: vi.fn((): string => {
-        throw new Error('ENOENT');
-      }),
-      write: vi.fn(),
-    },
     windowState: {
       read: vi.fn((): string => {
         throw new Error('ENOENT');
@@ -875,14 +869,16 @@ describe('startApp', () => {
 
   it('opens the welcome a headless first run left due, once', async () => {
     const f = fakes();
-    f.welcomeDue.read.mockReturnValue('due');
+    f.hintsFile.read.mockReturnValue('{"version":1,"never":["spelling"],"welcomeDue":true}');
     await startApp(f);
     expect(f.runtime.openWelcome).toHaveBeenCalledOnce();
-    expect(f.welcomeDue.write).toHaveBeenCalledExactlyOnceWith('');
+    expect(f.hintsFile.write).toHaveBeenCalledExactlyOnceWith(
+      '{"version":1,"never":["spelling"]}\n',
+    );
     const first = fakes();
     first.settings.firstRun = true;
     await startApp(first);
-    expect(first.welcomeDue.write).not.toHaveBeenCalled();
+    expect(first.hintsFile.write).not.toHaveBeenCalled();
   });
 
   it('puts YapYap in the tray, keeping its menu and count up to date', async () => {
@@ -1971,7 +1967,9 @@ describe('startApp headless', () => {
     expect(f.window.show).not.toHaveBeenCalled();
     expect(f.tray.create).not.toHaveBeenCalled();
     expect(f.runtime.openWelcome).not.toHaveBeenCalled();
-    expect(f.welcomeDue.write).toHaveBeenCalledExactlyOnceWith('due');
+    expect(f.hintsFile.write).toHaveBeenCalledExactlyOnceWith(
+      '{"version":1,"never":[],"welcomeDue":true}\n',
+    );
     expect(f.selfUpdate.updater).not.toHaveBeenCalled();
     expect(f.crashes.review).not.toHaveBeenCalled();
     expect(f.globalShortcuts.register).not.toHaveBeenCalled();

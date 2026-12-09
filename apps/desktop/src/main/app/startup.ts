@@ -176,9 +176,13 @@ export function signInToProxies<Window extends WindowPort>(
 
 /** The shortcuts that work from any app, given back when YapYap quits (#75). */
 export function takeGlobalShortcuts<Window extends WindowPort>(
-  deps: Pick<StartDependencies<Window>, 'app' | 'globalShortcuts' | 'settings'>,
+  deps: Pick<StartDependencies<Window>, 'app' | 'argv' | 'globalShortcuts' | 'settings'>,
   window: Window,
 ): void {
+  // Headless, there is no window to show, and the keys stay the desktop's.
+  if (headlessRequested(deps.argv)) {
+    return;
+  }
   followGlobalShortcuts(deps.globalShortcuts, deps.settings, {
     toggleWindow: () => {
       toggleWindow(window);

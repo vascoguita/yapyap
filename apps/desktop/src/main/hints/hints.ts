@@ -25,6 +25,7 @@ const HintsSchema = Type.Object(
       ]),
       { uniqueItems: true, maxItems: 3 },
     ),
+    welcomeDue: Type.Optional(Type.Literal(true)),
   },
   { additionalProperties: false },
 );
@@ -79,19 +80,35 @@ function act(id: HintId, deps: HintsDependencies): void {
 export interface Answered {
   readonly has: (id: Remembered) => boolean;
   readonly add: (id: Remembered) => void;
+  /** A headless first run left the welcome for the first desktop launch (ADR 0021). */
+  readonly welcomeDue: () => boolean;
+  readonly setWelcomeDue: (due: boolean) => void;
 }
 
 export function answeredIn(file: TextFile, warn: (message: string) => void): Answered {
-  const never = new Set<Remembered>(readChecked(file, HintsSchema)?.never ?? []);
-  const add = (id: Remembered): void => {
-    never.add(id);
+  const saved = readChecked(file, HintsSchema);
+  const never = new Set<Remembered>(saved?.never ?? []);
+  let welcomeDue = saved?.welcomeDue === true;
+  const save = (): void => {
+    const state = { version: FORMAT_VERSION, never: [...never], ...(welcomeDue && { welcomeDue }) };
     try {
-      file.write(`${JSON.stringify({ version: FORMAT_VERSION, never: [...never] })}\n`);
+      file.write(`${JSON.stringify(state)}\n`);
     } catch {
       warn('Could not save which tips not to show again.');
     }
   };
-  return { has: (id: Remembered) => never.has(id), add };
+  return {
+    has: (id) => never.has(id),
+    add: (id) => {
+      never.add(id);
+      save();
+    },
+    welcomeDue: () => welcomeDue,
+    setWelcomeDue: (due) => {
+      welcomeDue = due;
+      save();
+    },
+  };
 }
 
 /**
