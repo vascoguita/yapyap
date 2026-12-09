@@ -2,32 +2,40 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 
 /**
  * What `load` gives, undefined while it loads and null once it failed, and
- * what reads it again. With `every`, it is read again that often, in ms;
+ * what reads it again. With `every`, it is read again that long, in ms,
+ * after each read ends, or as long as `every` says for what the read gave;
  * a read that fails shows as null rather than as an unhandled rejection.
  */
 export function useView<T>(
   load: () => Promise<T>,
-  every = 0,
+  every: number | ((value: T | null) => number) = 0,
 ): readonly [T | null | undefined, () => void] {
   const [value, setValue] = useState<T | null | undefined>(undefined);
-  const reload = useCallback((): void => {
-    load().then(
-      (next) => {
-        setValue(() => next);
-      },
-      () => {
-        setValue(null);
-      },
+  const reload = useCallback((): Promise<T | null> => {
+    const read = load().then(
+      (next) => next,
+      () => null,
     );
+    void read.then((next) => {
+      setValue(() => next);
+    });
+    return read;
   }, [load]);
   useEffect(() => {
-    reload();
-    if (every === 0) {
-      return undefined;
-    }
-    const timer = setInterval(reload, every);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let open = true;
+    const follow = (): void => {
+      void reload().then((next) => {
+        const wait = typeof every === 'number' ? every : every(next);
+        if (open && wait > 0) {
+          timer = setTimeout(follow, wait);
+        }
+      });
+    };
+    follow();
     return () => {
-      clearInterval(timer);
+      open = false;
+      clearTimeout(timer);
     };
   }, [reload, every]);
   return [value, reload];

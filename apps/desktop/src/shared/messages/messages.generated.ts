@@ -723,6 +723,10 @@ export interface Messages {
       readonly total: string | number;
     }) => string;
     readonly paused: (params: { readonly received: string | number }) => string;
+    readonly bytes: (params: { readonly size: string | number }) => string;
+    readonly kilobytes: (params: { readonly size: string | number }) => string;
+    readonly megabytes: (params: { readonly size: string | number }) => string;
+    readonly gigabytes: (params: { readonly size: string | number }) => string;
     readonly completed: string;
     readonly cancelled: string;
     readonly interrupted: string;
