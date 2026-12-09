@@ -38,14 +38,10 @@ export function signedByRelease(
   signature: string,
   publicKeys: readonly string[],
 ): boolean {
-  const bytes = Buffer.from(signature.trim(), 'base64');
-  return publicKeys.some((key) => {
-    try {
-      return verify(null, Buffer.from(sums), key, bytes);
-    } catch {
-      return false;
-    }
-  });
+  // Base64 decoding skips the newline a signature file ends with. The keys
+  // are YapYap's own, checked by its tests, so only a broken build throws.
+  const bytes = Buffer.from(signature, 'base64');
+  return publicKeys.some((key) => verify(null, Buffer.from(sums), key, bytes));
 }
 
 /**
@@ -54,10 +50,14 @@ export function signedByRelease(
  * a newer one.
  */
 export function listedFor(sums: string, hash: string, version: string): boolean {
-  return sums.split('\n').some((line) => {
-    const [listed = '', name = ''] = line.split(/\s+\*?/, 2);
-    return listed === hash && name.includes(`-${version}-`);
-  });
+  // A hash is hex, so only the file name can hold the version.
+  return sums
+    .split('\n')
+    .some(
+      (line) =>
+        (line.startsWith(`${hash}  `) || line.startsWith(`${hash} *`)) &&
+        line.includes(`-${version}-`),
+    );
 }
 
 /**

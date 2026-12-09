@@ -20,6 +20,10 @@ const SUMS = `${OTHER}  YapYap-0.2.0-linux-amd64.deb\n${HASH}  YapYap-0.3.0-linu
 const signatureOf = (text: string) => sign(null, Buffer.from(text), privateKey).toString('base64');
 
 describe('UPDATE_PUBLIC_KEYS', () => {
+  it('holds at least the current key', () => {
+    expect(UPDATE_PUBLIC_KEYS.length).toBeGreaterThan(0);
+  });
+
   it.each(UPDATE_PUBLIC_KEYS)(
     'holds Ed25519 public keys, each on one line, as the release workflow reads them',
     (key) => {
@@ -37,7 +41,6 @@ describe('signedByRelease', () => {
     expect(signedByRelease(`${SUMS} `, signatureOf(SUMS), [PUBLIC])).toBe(false);
     const other = generateKeyPairSync('ed25519').publicKey.export({ type: 'spki', format: 'pem' });
     expect(signedByRelease(SUMS, signatureOf(SUMS), [other])).toBe(false);
-    expect(signedByRelease(SUMS, signatureOf(SUMS), ['not a key'])).toBe(false);
     // While the key rotates, either key's signature passes.
     expect(signedByRelease(SUMS, signatureOf(SUMS), [other, PUBLIC])).toBe(true);
   });
@@ -81,6 +84,24 @@ describe('signedUpdate', () => {
     ).resolves.toBe(false);
     await expect(signedUpdate(deps({ [base]: SUMS }), '0.3.0', '/f')).resolves.toBe(false);
   });
+
+  it.each(['10.20.30', '1.0.0-beta.12'])('asks the release of version %s', async (version) => {
+    const d = deps({});
+    await expect(signedUpdate(d, version, '/f')).resolves.toBe(false);
+    expect(d.fetchText).toHaveBeenCalledWith(
+      `https://github.com/vascoguita/yapyap/releases/download/v${version}/SHA256SUMS`,
+      65_536,
+    );
+  });
+
+  it.each(['x1.0.0', '1.0.0x', '1.0', '1.0.0-', '1.0.0-beta/1'])(
+    'asks nothing for %s, which is not a version',
+    async (version) => {
+      const d = deps({});
+      await expect(signedUpdate(d, version, '/f')).resolves.toBe(false);
+      expect(d.fetchText).not.toHaveBeenCalled();
+    },
+  );
 
   it('asks nothing for a version that is not one', async () => {
     const d = deps({});
