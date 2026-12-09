@@ -17,6 +17,16 @@ export interface Question {
   readonly parent?: Electron.BaseWindow;
 }
 
+/** Shows a native message box, on top of `parent` when there is one. */
+export function showMessage(
+  options: Electron.MessageBoxOptions,
+  parent?: Electron.BaseWindow,
+): Promise<Electron.MessageBoxReturnValue> {
+  return parent === undefined
+    ? dialog.showMessageBox(options)
+    : dialog.showMessageBox(parent, options);
+}
+
 /** True only when the user picks the yes button. */
 export async function confirm(question: Question): Promise<boolean> {
   const options = {
@@ -28,8 +38,6 @@ export async function confirm(question: Question): Promise<boolean> {
     defaultId: question.enterMeansYes === true ? 0 : 1,
     cancelId: 1,
   };
-  const { response } = await (question.parent === undefined
-    ? dialog.showMessageBox(options)
-    : dialog.showMessageBox(question.parent, options));
+  const { response } = await showMessage(options, question.parent);
   return response === 0;
 }

@@ -1,4 +1,5 @@
-import { BrowserWindow, dialog, type WebContents } from 'electron';
+import { dialog } from 'electron';
+import { windowOf } from '../window/window-of.ts';
 import { open, writeFile } from 'node:fs/promises';
 import type { SettingsFiles } from './transfer-handlers.ts';
 import { MAX_IMPORT_BYTES } from './transfer.ts';
@@ -9,8 +10,6 @@ const FILTERS = [{ name: en.settings.backup.fileType, extensions: ['json'] }];
 
 // The owner is the settings window's own web contents, handed over by IPC.
 // Without a window there is nobody to ask, which counts as a cancel.
-const windowOf = (owner: object): Electron.BrowserWindow | null =>
-  BrowserWindow.fromWebContents(owner as WebContents);
 
 /** One byte past the limit, so an oversized file is recognizable without reading it all. */
 async function readPrefix(path: string): Promise<string> {

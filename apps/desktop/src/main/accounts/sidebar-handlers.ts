@@ -8,6 +8,7 @@ import type { ViewRegistry } from '../security/views.ts';
 import { CHROME_ORIGIN, CHROME_VIEW } from '../chrome/assets.ts';
 import { isBoolean, noArguments, operation } from '../ipc/arguments.ts';
 import type { ChromeHandler } from '../ipc/chrome.ts';
+import { changeSection } from '../settings/change-section.ts';
 
 /** Wide enough for a 40-character name to wrap onto two lines at most. */
 const SIDEBAR_WIDTH = 220;
@@ -88,10 +89,7 @@ export function sidebarHandlers(
       slot.current?.stopSharing(id);
     }),
     operation(CHROME_CHANNELS.sidebarSetCompact, [isBoolean], (_call, compactSidebar) => {
-      settings.update((current) => ({
-        ...current,
-        appearance: { ...current.appearance, compactSidebar },
-      }));
+      changeSection(settings, 'appearance', { compactSidebar });
     }),
   ];
 }

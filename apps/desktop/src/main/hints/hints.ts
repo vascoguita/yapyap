@@ -4,6 +4,7 @@ import { IDLE_SECONDS } from '../privacy/privacy-screen.ts';
 import type { Settings } from '../settings/schema.ts';
 import type { SettingsService } from '../settings/service.ts';
 import { readChecked, type TextFile } from '../support/atomic-write.ts';
+import { changeSection } from '../settings/change-section.ts';
 
 /** The features YapYap tips the user about while they are off (#706). */
 export type HintId = 'spelling' | 'blurWhenIdle';
@@ -71,10 +72,7 @@ function act(id: HintId, deps: HintsDependencies): void {
     deps.openSpelling();
     return;
   }
-  deps.settings.update((current) => ({
-    ...current,
-    privacy: { ...current.privacy, blurWhenIdle: true },
-  }));
+  changeSection(deps.settings, 'privacy', { blurWhenIdle: true });
 }
 
 /** What was answered or said for good, kept in `hints.json`; a write that fails keeps it for this run. */

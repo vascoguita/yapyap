@@ -1,10 +1,5 @@
-import {
-  BrowserWindow,
-  desktopCapturer,
-  webContents,
-  type WebContents,
-  type WebFrameMain,
-} from 'electron';
+import { desktopCapturer, webContents, type WebFrameMain } from 'electron';
+import { windowOf } from '../window/window-of.ts';
 import type { CaptureChoice, DisplayCapturePort } from './session-guard.ts';
 
 /**
@@ -34,7 +29,7 @@ export function electronCapture(
   return {
     contentsOfFrame: (frame) => webContents.fromFrame(frame as WebFrameMain),
     isVisibleAndFocused: (contents) => {
-      const window = BrowserWindow.fromWebContents(contents as WebContents);
+      const window = windowOf(contents);
       return (
         window !== null && isShownIn(window, contents) && window.isVisible() && window.isFocused()
       );

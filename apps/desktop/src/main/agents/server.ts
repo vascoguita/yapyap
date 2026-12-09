@@ -6,6 +6,7 @@ import { failureLock, slidingCounter } from './limits.ts';
 import type { AgentListener } from './listener.ts';
 import type { AgentToken, AgentTokens } from './tokens.ts';
 import { accountQueue, type AgentAccounts } from './tool-steps.ts';
+import { changeSection } from '../settings/change-section.ts';
 
 /** How many calls Settings lists; older ones are forgotten. */
 export const MAX_ACTIVITY = 500;
@@ -83,7 +84,7 @@ function answering(
 
 /** Saves the port the system gave, which agents' configs then name. */
 function keep(settings: SettingsService, port: number): void {
-  settings.update((current) => ({ ...current, agents: { ...current.agents, port } }));
+  changeSection(settings, 'agents', { port });
 }
 
 /**
