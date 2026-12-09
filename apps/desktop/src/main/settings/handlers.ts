@@ -9,6 +9,17 @@ import { noArguments } from '../ipc/arguments.ts';
 import type { ChromeHandler } from '../ipc/chrome.ts';
 import { SettingsSchema, type Settings } from './schema.ts';
 import type { SettingsService } from './service.ts';
+import { en } from '../../shared/messages/en.ts';
+import type { ChromePage } from '../chrome/window-opener.ts';
+import { WINDOW_SIZES } from '../chrome/window-sizes.ts';
+
+export const SETTINGS_PAGE: ChromePage = {
+  path: 'settings.html',
+  window: {
+    title: en.windows.settings,
+    ...WINDOW_SIZES.large,
+  },
+};
 
 /** A field ID such as `reliability.zoom` as a JSON Pointer into the settings. */
 const pointer = (id: string): string => `/${id.replace('.', '/')}`;

@@ -9,6 +9,19 @@ import type { AccountChange } from './running.ts';
 import { isProxyAddress } from '../../shared/proxy-address.ts';
 import { isString, noArguments, operation } from '../ipc/arguments.ts';
 import type { ChromeHandler } from '../ipc/chrome.ts';
+import { en } from '../../shared/messages/en.ts';
+import type { ChromePage } from '../chrome/window-opener.ts';
+import { WINDOW_SIZES } from '../chrome/window-sizes.ts';
+
+export const ACCOUNTS_PAGE: ChromePage = {
+  path: 'accounts.html',
+  window: {
+    title: en.windows.accounts,
+    ...WINDOW_SIZES.large,
+    minimizable: false,
+    maximizable: false,
+  },
+};
 
 /** The accounts as the Accounts window manages them. */
 export interface AccountManager {

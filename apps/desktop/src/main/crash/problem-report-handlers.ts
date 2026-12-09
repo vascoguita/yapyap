@@ -3,6 +3,17 @@ import { en } from '../../shared/messages/en.ts';
 import { bugReportUrl } from './crash-report.ts';
 import { noArguments, operation } from '../ipc/arguments.ts';
 import type { ChromeHandler } from '../ipc/chrome.ts';
+import type { ChromePage } from '../chrome/window-opener.ts';
+import { WINDOW_SIZES } from '../chrome/window-sizes.ts';
+
+export const REPORT_PAGE: ChromePage = {
+  path: 'report.html',
+  window: {
+    title: en.windows.report,
+    ...WINDOW_SIZES.medium,
+    minimizable: false,
+  },
+};
 
 /** The issue title: the description's first line, shortened. */
 const MAX_TITLE = 80;

@@ -9,8 +9,11 @@ These add to the repository's root `CLAUDE.md`, which applies here too.
   `src/shared/api/chrome-api.ts`, the preload bridge, and a handler registered
   through `registerChromeHandlers`, which checks the sender and payload. Node's
   URL parser treats `app:` as opaque, so compare origins with `isSameOrigin`.
-  A window's handlers live in its feature's folder as `<page>-handlers.ts`;
-  `src/main/chrome/` keeps only what every chrome window shares. Contracts
+  A window's handlers and its `ChromePage` live in its feature's folder as
+  `<page>-handlers.ts`; `src/main/chrome/` keeps only what every chrome
+  window shares. `app/start.ts` and `chrome/feature.ts` only put features
+  together: how a feature is wired to the accounts and the window lives in
+  its own folder (`accounts/open-accounts.ts`, `tray/account-indicators.ts`). Contracts
   between processes (`*-api.ts`) live in `src/shared/api/`, and the main
   process answers each in a `<name>-ipc.ts` or a handlers file.
   `src/main/` holds only `index.ts` beside its folders: lifecycle code goes

@@ -396,6 +396,7 @@ void startAppReporting(
     platform: process.platform,
     env: process.env,
     argv: process.argv,
+    headless,
     wasOpenedAtLogin: () => app.getLoginItemSettings().wasOpenedAtLogin,
     terminal,
     openExternal: (url) => shell.openExternal(url),

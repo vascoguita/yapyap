@@ -219,6 +219,8 @@ export interface StartDependencies<Window extends WindowPort> {
   readonly env: Environment;
   /** The command line, for `--safe-mode`, `--headless` and the login flag. */
   readonly argv: readonly string[];
+  /** Whether YapYap runs with no window, read once from `argv` (ADR 0021). */
+  readonly headless: boolean;
   /** Whether macOS opened YapYap as a login item, which passes no flag (#699). */
   readonly wasOpenedAtLogin: () => boolean;
   /** Where headless mode shows what the user must see, such as a login code (ADR 0021). */
