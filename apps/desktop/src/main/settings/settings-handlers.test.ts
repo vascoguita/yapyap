@@ -274,6 +274,9 @@ describe('settingsHandlers', () => {
     await expect(t.handler('settings:set').handle(t.call, HARDWARE, 'no')).rejects.toThrow(
       'Invalid setting.',
     );
+    await expect(t.handler('settings:set').handle(t.call, 42, true)).rejects.toThrow(
+      'Invalid setting.',
+    );
     expect(t.service.update).not.toHaveBeenCalled();
   });
 

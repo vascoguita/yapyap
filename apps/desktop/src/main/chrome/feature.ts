@@ -43,7 +43,11 @@ import {
   type AssistantSources,
 } from '../assistant/assistant-chrome.ts';
 import type { AgentSources } from '../agents/server.ts';
-import { SETTINGS_PAGE, settingsHandlers, type SettingEffect } from '../settings/settings-handlers.ts';
+import {
+  SETTINGS_PAGE,
+  settingsHandlers,
+  type SettingEffect,
+} from '../settings/settings-handlers.ts';
 import type { SettingsService } from '../settings/service.ts';
 import { backupHandlers, type SettingsFiles } from '../settings/backup-handlers.ts';
 import type { ViewRegistry } from '../security/views.ts';
