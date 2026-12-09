@@ -115,7 +115,8 @@ Press <kbd>Alt</kbd> to show the menus when you need them.
 - **Edit**: undo, redo, cut, copy, paste, paste as plain text and select
   all.
 - **View**: **Actual Size**, **Zoom In**, **Zoom Out**, **Privacy Screen**,
-  full screen, **Reload**, and the developer tools.
+  full screen, **Reload**, and, when YapYap was started with `--devtools`,
+  the developer tools.
 - **Window**: **Minimize** and **Downloads…**.
 - **Help**: **About YapYap**, **Keyboard Shortcuts…** and **Report a
   Problem…**. On macOS, **About YapYap** is in the **YapYap** menu.

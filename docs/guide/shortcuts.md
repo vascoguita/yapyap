@@ -26,7 +26,7 @@ These are YapYap's own keys. On macOS, use <kbd>⌘</kbd> where the table says
 | <kbd>Ctrl</kbd>+<kbd>0</kbd>                                                                            | Actual size                                                 |
 | <kbd>Ctrl</kbd>+<kbd>R</kbd>                                                                            | Reload WhatsApp                                             |
 | <kbd>F11</kbd> (macOS: <kbd>⌃</kbd><kbd>⌘</kbd><kbd>F</kbd>)                                            | Full screen                                                 |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> (macOS: <kbd>⌥</kbd><kbd>⌘</kbd><kbd>I</kbd>)             | Developer tools                                             |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> (macOS: <kbd>⌥</kbd><kbd>⌘</kbd><kbd>I</kbd>)             | Developer tools, when YapYap was started with `--devtools`  |
 | <kbd>Ctrl</kbd>+<kbd>Z</kbd>                                                                            | Undo                                                        |
 | <kbd>Ctrl</kbd>+<kbd>Y</kbd> (macOS: <kbd>⇧</kbd><kbd>⌘</kbd><kbd>Z</kbd>)                              | Redo                                                        |
 | <kbd>Ctrl</kbd>+<kbd>X</kbd>                                                                            | Cut                                                         |
