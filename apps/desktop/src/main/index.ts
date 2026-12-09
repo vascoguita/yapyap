@@ -60,6 +60,12 @@ import { describeError, logProcessErrors } from './app/process-errors.ts';
 import { pause } from './support/pause.ts';
 import { readInstallEvidence } from './updates/install-evidence.ts';
 import {
+  fileSha256,
+  signedUpdate,
+  textFetcher,
+  UPDATE_PUBLIC_KEYS,
+} from './updates/signed-sums.ts';
+import {
   releaseFetcher,
   showHeldNotice,
   type NoticeNotification,
@@ -436,6 +442,16 @@ void startAppReporting(
         return electronUpdater.autoUpdater;
       },
       askToInstall: askToInstallUpdateWithDialog,
+      signed: (version, file) =>
+        signedUpdate(
+          {
+            fetchText: textFetcher((url) => net.fetch(url)),
+            sha256: fileSha256,
+            publicKeys: UPDATE_PUBLIC_KEYS,
+          },
+          version,
+          file,
+        ),
     },
     badge: {
       setBadgeCount: (count) => app.setBadgeCount(count),

@@ -303,6 +303,7 @@ function fakes(env: Record<string, string | undefined> = {}, argv: readonly stri
         instance,
         updater: vi.fn(() => Promise.resolve(instance)),
         askToInstall: vi.fn(() => Promise.resolve(false)),
+        signed: vi.fn(() => Promise.resolve(true)),
       };
     })(),
     badge: {

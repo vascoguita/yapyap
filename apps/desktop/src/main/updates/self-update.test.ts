@@ -22,6 +22,7 @@ function deps(policy: 'self-update' | 'notify' | 'system' | 'manual', agree = tr
     policy,
     betas: vi.fn(() => false),
     askToInstall: vi.fn(() => Promise.resolve(agree)),
+    signed: vi.fn(() => Promise.resolve(true)),
     every: vi.fn(),
     warn: vi.fn(),
   };
@@ -78,10 +79,29 @@ describe('startSelfUpdates', () => {
     const d = deps('self-update');
     startSelfUpdates(() => Promise.resolve(updater), d);
     await flush();
-    updater.emit('update-downloaded', { version: '0.2.0' });
+    updater.emit('update-downloaded', {
+      version: '0.2.0',
+      downloadedFile: '/cache/YapYap-0.2.0-win-setup.exe',
+    });
     await flush();
+    expect(d.signed).toHaveBeenCalledExactlyOnceWith('0.2.0', '/cache/YapYap-0.2.0-win-setup.exe');
     expect(d.askToInstall).toHaveBeenCalledExactlyOnceWith('0.2.0');
     expect(updater.quitAndInstall).toHaveBeenCalledOnce();
+  });
+
+  it('never offers an update its release did not sign (#822)', async () => {
+    const updater = fakeUpdater();
+    const d = deps('self-update');
+    d.signed.mockResolvedValueOnce(false);
+    startSelfUpdates(() => Promise.resolve(updater), d);
+    await flush();
+    updater.emit('update-downloaded', { version: '0.2.0', downloadedFile: '/cache/x' });
+    await flush();
+    expect(d.askToInstall).not.toHaveBeenCalled();
+    expect(updater.quitAndInstall).not.toHaveBeenCalled();
+    expect(d.warn).toHaveBeenCalledExactlyOnceWith(
+      'A downloaded YapYap update does not match its signed checksums; it was not installed.',
+    );
   });
 
   it('keeps running the current version when the user says later', async () => {
@@ -89,7 +109,10 @@ describe('startSelfUpdates', () => {
     const d = deps('self-update', false);
     startSelfUpdates(() => Promise.resolve(updater), d);
     await flush();
-    updater.emit('update-downloaded', { version: '0.2.0' });
+    updater.emit('update-downloaded', {
+      version: '0.2.0',
+      downloadedFile: '/cache/YapYap-0.2.0-win-setup.exe',
+    });
     await flush();
     expect(updater.quitAndInstall).not.toHaveBeenCalled();
   });
@@ -101,7 +124,10 @@ describe('startSelfUpdates', () => {
     startSelfUpdates(() => Promise.resolve(updater), d);
     await flush();
     updater.emit('error', new Error('bad signature'));
-    updater.emit('update-downloaded', { version: '0.2.0' });
+    updater.emit('update-downloaded', {
+      version: '0.2.0',
+      downloadedFile: '/cache/YapYap-0.2.0-win-setup.exe',
+    });
     await flush();
     expect(d.warn.mock.calls).toEqual([
       ['Could not check for or download a YapYap update.'],

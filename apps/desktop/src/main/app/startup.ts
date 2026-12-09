@@ -130,6 +130,7 @@ export function announceStartup(
     betas,
     policy: deps.releases.policy,
     askToInstall: deps.selfUpdate.askToInstall,
+    signed: deps.selfUpdate.signed,
     every: setInterval,
     warn: deps.warn,
   });
