@@ -30,7 +30,9 @@ YapYap.
 
 On the AppImage, the Windows installer and the macOS app, YapYap checks for
 a new version when it starts and then once a day. It downloads the new
-version in the background and checks that it is genuine. Then it asks:
+version in the background and checks that it is genuine: its checksum must
+be in the release's list of checksums, signed with YapYap's own key.
+Anything else is never installed. Then it asks:
 
 1. YapYap shows **YapYap _version_ is ready to install**.
 2. Choose **Restart and Install** to install it now. YapYap closes to

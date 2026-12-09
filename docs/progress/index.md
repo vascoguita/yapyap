@@ -5,16 +5,18 @@ elsewhere, and short notes on what each pull request changed. Decisions and
 their reasons belong in the ADRs (`docs/adr/`), and released changes in
 `CHANGELOG.md`. Git history keeps the long versions of older notes.
 
-## Current state (2026-12-06)
+## Current state (2026-12-10)
 
-- **Latest stable release:** v0.3.2 (2026-11-25). **Latest beta:**
-  v0.3.2-beta.6 (2026-11-25). The release-please PR for 0.3.3 is open.
+- **Latest stable release:** v0.3.3 (2026-12-09). **Latest beta:**
+  v0.3.3-beta.3 (2026-12-08). The release-please PR for 0.3.4 is open.
   Releases happen only by merging it, and a release needs a published beta
   of its version first (#184).
-- **Next:** M8 (#119 Flathub, #118 the final audit and v1.0.0).
+- **Next:** M8, the final audit and v1.0.0 (#118). The audit's fixes and
+  refactors are done (#824, #826 to #833, #848); the docs and the release
+  checklist remain. Flathub (#119) comes after v1.0.0.
 - **Waiting on the maintainer:** #24 (Windows code signing), #25 (AUR
   credentials), #402 (renew the macOS certificate before 2027-11-25).
-- **Open outside milestones:** #345 (winget and Scoop).
+- **Open outside milestones:** #819 (winget).
   See `gh issue list` for the live list.
 
 | Milestone                                            | Status                           |
@@ -27,7 +29,7 @@ their reasons belong in the ADRs (`docs/adr/`), and released changes in
 | M5 · Extension platform                              | Done; removed by ADR 0018 (#571) |
 | M6 · AI writing assistant (v0.2.0)                   | Done; made part of YapYap (#505) |
 | M7 · Hardening                                       | Done                             |
-| M8 · Docs and v1.0.0                                 | In progress (#118, #119)         |
+| M8 · Docs and v1.0.0                                 | In progress (#118); #119 after   |
 
 ## Conventions
 
