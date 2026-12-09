@@ -243,6 +243,7 @@ async function forgetAccount<Window extends WindowPort>(
   signals.forget(account.id);
   avatars.forget(account.id);
   deps.chatListWidths.forget(account.id);
+  deps.forgetAccountElsewhere(account.id);
   const session = deps.sessionOf(partitionOf(account));
   await session.clearStorageData();
   await session.clearCache();

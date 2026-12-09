@@ -209,6 +209,19 @@ describe('agentTokens', () => {
     expect(t.names.forgetAll).toHaveBeenCalledWith(`agents/chat/${ID}/`);
   });
 
+  it('forgets a removed account: revokes tokens for it alone, and unlists it from others', async () => {
+    const t = setup();
+    await t.tokens.create(spec());
+    await t.tokens.create(spec({ accounts: [OTHER] }));
+    expect(t.tokens.count()).toBe(2);
+    t.tokens.forgetAccount(OTHER);
+    const left = await t.tokens.list();
+    expect(left.map((token) => [token.id, token.accounts])).toEqual([[ID, [ACCOUNT]]]);
+    expect(t.names.forgetAll).toHaveBeenCalledTimes(1);
+    expect(t.names.forgetAll).not.toHaveBeenCalledWith(`agents/chat/${ID}/`);
+    expect(JSON.parse(t.file.text)).toMatchObject({ tokens: [{ accounts: [ACCOUNT] }] });
+  });
+
   it('narrows a token one step at a time, never leaving it with nothing', async () => {
     const t = setup();
     await t.tokens.create(spec());

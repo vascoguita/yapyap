@@ -195,6 +195,11 @@ export interface StartDependencies<Window extends WindowPort> {
   readonly ipc: WhatsAppIpc<ShareSender>;
   /** Each account's chat list width, apart from settings and `accounts.json` (#79). */
   readonly chatListWidths: ChatListWidths;
+  /**
+   * Forgets what other features keep about a removed account: the chats the
+   * assistant may read and the agent tokens that list it (#825).
+   */
+  readonly forgetAccountElsewhere: (account: string) => void;
   /** `hints.json`: the tips the user answered for good (#706). */
   readonly hintsFile: TextFile;
   /** `welcome-due`: a headless first run left the welcome for the first desktop launch (ADR 0021). */

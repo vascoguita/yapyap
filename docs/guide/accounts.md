@@ -107,7 +107,9 @@ click **Ask Again for Camera and Microphone**. See
 ## Remove an account
 
 Removing an account logs it out and deletes its WhatsApp data on this
-computer. Its chats stay on your phone.
+computer. Its chats stay on your phone. YapYap also forgets the chats the
+AI assistant could read in it, and agent tokens stop listing it; a token
+made for that account alone is revoked.
 
 1. Open **Account → Manage Accounts…** and click the account. (Or switch to
    the account and choose **Account → Remove Account…**.)

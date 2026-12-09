@@ -74,6 +74,11 @@ export interface AgentTokens {
   readonly list: () => Promise<readonly AgentTokenView[]>;
   readonly count: () => number;
   readonly revoke: (id: string) => void;
+  /**
+   * Forgets a removed account: tokens that listed it alone are revoked, the
+   * others no longer list it (#825).
+   */
+  readonly forgetAccount: (account: string) => void;
   /** False when the token is gone, or the step would leave it unusable. */
   readonly narrow: (id: string, step: AgentNarrowingStep) => boolean;
   /** The chats a token lists, as the user entered them, for the agent to see what it may reach. */
@@ -308,9 +313,21 @@ export function agentTokens(sources: TokenSources): AgentTokens {
       store.tokens = store.tokens.filter((token) => token.id !== id);
       store.save();
     },
+    forgetAccount: (account) => {
+      forgetAccount(store, account);
+    },
     narrow: (id, step) => narrow(store, id, step),
     listed: (id) => listed(store, sources.names, id),
   };
+}
+
+function forgetAccount(store: Store, account: string): void {
+  const sole = store.tokens.filter((token) => token.accounts.every((kept) => kept === account));
+  store.forget(sole);
+  store.tokens = store.tokens
+    .filter((token) => !sole.includes(token))
+    .map((token) => ({ ...token, accounts: token.accounts.filter((kept) => kept !== account) }));
+  store.save();
 }
 
 /** Whether `token` may reach the chat named `name`. */

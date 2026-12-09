@@ -57,6 +57,7 @@ function setup() {
       list: vi.fn(() => Promise.resolve([VIEW])),
       count: vi.fn(() => 1),
       revoke: vi.fn(),
+      forgetAccount: vi.fn(),
       narrow: vi.fn(() => true),
       listed: vi.fn(),
     },
