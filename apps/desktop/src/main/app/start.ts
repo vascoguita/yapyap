@@ -226,6 +226,7 @@ function openAccount<Window extends WindowPort>(
     .then(() => contents.loadURL(wiring.firstUrl(account)))
     .then(reportedElsewhere, reportedElsewhere);
   const close = (): void => {
+    recovery.detach();
     notifier.closeAll();
     wiring.notifiers.all.delete(notifier);
     host.close();

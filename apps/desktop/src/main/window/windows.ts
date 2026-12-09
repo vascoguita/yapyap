@@ -190,6 +190,8 @@ export function createAccountHost(window: BaseWindow, renderer: RendererOptions)
     close: () => {
       hide();
       closePages();
+      // The main window outlives its accounts; it keeps no listener for one closed (#824).
+      window.removeListener('closed', closePages);
     },
   };
 }

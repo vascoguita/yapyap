@@ -30,10 +30,10 @@ interface FakeSettings extends SettingsService {
  */
 export function fakeSettings(values: SectionValues = {}): FakeSettings {
   let settings = withValues(defaultSettings(), values);
-  const listeners: ((settings: Settings) => void)[] = [];
+  const listeners = new Set<(settings: Settings) => void>();
   const update = vi.fn<SettingsService['update']>((change) => {
     settings = change(settings);
-    for (const listener of listeners) {
+    for (const listener of [...listeners]) {
       listener(settings);
     }
   });
@@ -43,7 +43,13 @@ export function fakeSettings(values: SectionValues = {}): FakeSettings {
     firstRun: false,
     update,
     onChange: (listener) => {
-      listeners.push(listener);
+      const own = (current: Settings): void => {
+        listener(current);
+      };
+      listeners.add(own);
+      return () => {
+        listeners.delete(own);
+      };
     },
     change: (next) => {
       update((current) => withValues(current, next));

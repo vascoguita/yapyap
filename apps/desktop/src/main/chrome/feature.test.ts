@@ -12,6 +12,28 @@ import {
 import type { IpcInvokeEvent } from '../ipc/chrome.ts';
 import { NO_CUSTOM_CODE } from '../../shared/custom-code.ts';
 
+/** A WhatsApp page whose adapter answers nothing. */
+const NO_PAGE = { executeJavaScriptInIsolatedWorld: vi.fn(() => Promise.resolve(null)) };
+
+/** One account on screen, whose page answers nothing. */
+const accountMenuOf = () => ({
+  entries: [],
+  activeContents: () => NO_PAGE,
+  insertDraft: vi.fn(() => Promise.resolve(true)),
+  readActiveChat: vi.fn(() => Promise.resolve(null)),
+  replaceDraft: vi.fn(() => Promise.resolve(true)),
+  readDraft: vi.fn(() => Promise.resolve(null)),
+  agentPage: vi.fn(() => undefined),
+  switchTo: vi.fn(),
+  add: vi.fn(),
+  privacyScreen: false,
+  togglePrivacyScreen: vi.fn(),
+  update: vi.fn(() => true),
+  remove: vi.fn(() => Promise.resolve(true)),
+  permissions: vi.fn((): readonly string[] | undefined => undefined),
+  forgetPermissions: vi.fn(),
+});
+
 type Listener = (event: IpcInvokeEvent, ...args: unknown[]) => unknown;
 
 function setup() {
@@ -644,7 +666,7 @@ describe('createChromeFeature', () => {
           active: true,
         },
       ],
-      activeContents: () => ({}),
+      activeContents: () => NO_PAGE,
       insertDraft: vi.fn(() => Promise.resolve(true)),
       readActiveChat: vi.fn(() => Promise.resolve(null)),
       replaceDraft: vi.fn(() => Promise.resolve(true)),
@@ -809,7 +831,7 @@ describe('createChromeFeature', () => {
     ];
     runtime.setAccountMenu({
       entries,
-      activeContents: () => ({}),
+      activeContents: () => NO_PAGE,
       insertDraft: vi.fn(() => Promise.resolve(true)),
       readActiveChat: vi.fn(() => Promise.resolve(null)),
       replaceDraft: vi.fn(() => Promise.resolve(true)),
@@ -852,7 +874,7 @@ describe('createChromeFeature', () => {
           active: false,
         },
       ],
-      activeContents: () => ({}),
+      activeContents: () => NO_PAGE,
       insertDraft: vi.fn(() => Promise.resolve(true)),
       readActiveChat: vi.fn(() => Promise.resolve(null)),
       replaceDraft: vi.fn(() => Promise.resolve(true)),
@@ -880,7 +902,7 @@ describe('createChromeFeature', () => {
     const work = { id: 'b', name: 'Work', color: 'blue', enabled: true, muted: false, proxy: '' };
     const menu = {
       entries: [{ ...work, color: 'pink', id: 'a', active: false }],
-      activeContents: () => ({}),
+      activeContents: () => NO_PAGE,
       insertDraft: vi.fn(() => Promise.resolve(true)),
       readActiveChat: vi.fn(() => Promise.resolve(null)),
       replaceDraft: vi.fn(() => Promise.resolve(true)),
@@ -948,7 +970,7 @@ describe('createChromeFeature', () => {
     );
   });
 
-  it('describes the first WhatsApp view in the diagnostics', async () => {
+  it('describes the WhatsApp view on screen in the diagnostics', async () => {
     const t = setup();
     const runtime = t.feature.afterReady(t.views, vi.fn(), 'hardware accelerated');
     const contents = {
@@ -964,7 +986,7 @@ describe('createChromeFeature', () => {
         clearStorageData: vi.fn(() => Promise.resolve()),
       },
     };
-    runtime.attachRecovery(contents, 'https://web.whatsapp.com', vi.fn());
+    runtime.setAccountMenu({ ...accountMenuOf(), activeContents: () => contents });
     openReport(t);
     await expect(t.call('report:diagnostics')).resolves.toContain(
       '\nWhatsApp view=chats, chat_open=true (landmarks v13)\n\nRecent log:',
@@ -985,6 +1007,35 @@ describe('createChromeFeature', () => {
 
   it('keeps chrome storage in memory', () => {
     expect(CHROME_PARTITION).toBe('yapyap-chrome');
+  });
+
+  it('forgets a closed account’s recovery screen (#824)', () => {
+    const t = setup();
+    const runtime = t.feature.afterReady(t.views, vi.fn(), 'hardware accelerated');
+    const handlers = new Map<string, (...args: never[]) => void>();
+    const contents = {
+      on: vi.fn((event: string, listener: (...args: never[]) => void) => {
+        handlers.set(event, listener);
+      }),
+      executeJavaScriptInIsolatedWorld: vi.fn(),
+      reload: vi.fn(),
+      forcefullyCrashRenderer: vi.fn(),
+      loadURL: vi.fn(() => Promise.resolve()),
+      session: {
+        clearCache: vi.fn(() => Promise.resolve()),
+        clearStorageData: vi.fn(() => Promise.resolve()),
+      },
+    };
+    const overlay = { webContents: { loadURL: vi.fn(() => Promise.resolve()) }, remove: vi.fn() };
+    const recovery = runtime.attachRecovery(contents, 'https://web.whatsapp.com', () => overlay);
+    handlers.get('did-fail-load')?.(
+      ...([{}, -106, 'ERR', 'https://web.whatsapp.com/', true] as never[]),
+    );
+    expect(t.call('recovery:problem', overlay.webContents)).toMatchObject({ kind: 'load-failed' });
+    recovery.detach();
+    expect(() => t.call('recovery:problem', overlay.webContents)).toThrow(
+      'No recovery screen belongs to this window.',
+    );
   });
 
   it('shows the recovery screen over a failing WhatsApp view and routes its actions to it', async () => {

@@ -162,6 +162,8 @@ describe('secureAllWebContents', () => {
       webRequest: { onBeforeSendHeaders: vi.fn() },
     };
     t.createSession(session);
+    // An account opening again secures its session again; it happens once (#824).
+    t.createSession(session);
     expect(session.setPermissionRequestHandler).toHaveBeenCalledOnce();
     expect(session.setUserAgent).toHaveBeenCalledExactlyOnceWith('Chrome UA');
     expect(session.setDisplayMediaRequestHandler).toHaveBeenCalledWith(expect.any(Function), {

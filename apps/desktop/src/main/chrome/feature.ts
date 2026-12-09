@@ -208,7 +208,10 @@ export interface ChromeRuntime {
     contents: WhatsAppContents,
     origin: string,
     createOverlay: (renderer: RendererOptions) => Overlay,
-  ) => Pick<Recovery, 'reconnect'>;
+  ) => Pick<Recovery, 'reconnect'> & {
+    /** Forgets the page once its account closes, so the list never grows (#824). */
+    readonly detach: () => void;
+  };
   /** YapYap's screen-sharing picker, for platforms without a system one. */
   readonly pickCaptureSource: SourcePicker['pick'];
   /** The About window's technical details, for crash reports. */
@@ -234,8 +237,8 @@ export interface ChromeRuntime {
 
 /** The accounts as the menu and the Accounts window need them. */
 export interface AccountMenu extends AccountManager {
-  /** The active account's WhatsApp, which Clear Cache and Reset Session act on. */
-  readonly activeContents: () => object;
+  /** The active account's WhatsApp, which Clear Cache and Reset Session act on, and reports describe. */
+  readonly activeContents: () => AdapterPage;
   /** Puts the assistant's draft in the active account's open chat; false when none is open. */
   readonly insertDraft: (text: string) => Promise<boolean>;
   /** The active account's open chat, with its last `messages` messages; null when none is open. */
@@ -281,11 +284,9 @@ function recoveryAttacher(
   views: ViewRegistry,
   warn: (message: string) => void,
   recoveries: Map<object, Recovery>,
-  pages: AdapterPage[],
 ): ChromeRuntime['attachRecovery'] {
   const technicalDetails = () => diagnostics(deps);
   return (contents, origin, createOverlay) => {
-    pages.push(contents);
     const recovery = createRecovery({
       contents,
       origin,
@@ -304,7 +305,12 @@ function recoveryAttacher(
       showFailure: recovery.show,
       warn,
     });
-    return recovery;
+    return {
+      reconnect: recovery.reconnect,
+      detach: () => {
+        recoveries.delete(contents);
+      },
+    };
   };
 }
 
@@ -452,7 +458,7 @@ type MenuAssistant = Pick<AssistantChrome, 'refreshBar'>;
 /** The menu's actions for the accounts as they are. */
 function menuActionsOf(
   deps: ChromeDependencies,
-  slots: Pick<ChromeSlots, 'recoveries' | 'pages'>,
+  slots: Pick<ChromeSlots, 'recoveries'>,
   openers: ChromeOpeners,
   warn: (message: string) => void,
 ): (menu: AccountMenu | undefined) => MenuActions {
@@ -486,7 +492,7 @@ function onShortcutChange(settings: SettingsService, rebuild: () => void): void 
  */
 function accountMenuSetter(
   deps: ChromeDependencies,
-  slots: Pick<ChromeSlots, 'recoveries' | 'pages' | 'accounts'>,
+  slots: Pick<ChromeSlots, 'recoveries' | 'accounts'>,
   openers: ChromeOpeners,
   assistant: MenuAssistant,
   warn: (message: string) => void,
@@ -518,13 +524,13 @@ function serveChromePages(deps: ChromeFeatureDependencies): void {
 
 function allHandlers(
   deps: ChromeDependencies,
-  { recoveries, pages, picker, accounts, sidebar }: ChromeSlots,
+  { recoveries, picker, accounts, sidebar }: ChromeSlots,
 ): ChromeHandler[] {
   return [
     ...aboutHandlers(deps),
     ...recoveryHandlers(recoveries),
     ...problemReportHandlers({
-      diagnostics: () => currentDiagnostics(deps, pages),
+      diagnostics: () => currentDiagnostics(deps, accounts.current?.activeContents()),
       writeClipboard: deps.writeClipboard,
       openExternal: deps.openExternal,
       recordTrace: deps.recordTrace,
@@ -550,7 +556,6 @@ function allHandlers(
 /** What YapYap's pages share with the main process: the pages it watches and what they act on. */
 interface ChromeSlots {
   readonly recoveries: Map<object, Recovery>;
-  readonly pages: AdapterPage[];
   readonly picker: SourcePicker;
   readonly accounts: AccountsSlot;
   readonly sidebar: SidebarSlot;
@@ -562,7 +567,6 @@ function chromeSlots(
 ): ChromeSlots {
   return {
     recoveries: new Map(),
-    pages: [],
     picker: sourcePicker(deps, windows),
     accounts: {},
     sidebar: {},
@@ -679,7 +683,7 @@ function startChrome(
   const withGraphics = { ...deps, facts: () => ({ ...deps.facts(), graphics }) };
   const windows = chromeWindows(deps, renderer, views, warn);
   const slots = chromeSlots(deps, windows);
-  const { recoveries, pages, picker, sidebar } = slots;
+  const { recoveries, picker, sidebar } = slots;
   const standby = standbyWindows(deps, windows, slots.accounts);
   const handlers = [
     ...allHandlers(withGraphics, slots),
@@ -689,7 +693,7 @@ function startChrome(
   registerChromeHandlers(deps.ipc, views, handlers, warn);
   const openers = chromeOpeners(windows, standby);
   return {
-    attachRecovery: recoveryAttacher(withGraphics, renderer, views, warn, recoveries, pages),
+    attachRecovery: recoveryAttacher(withGraphics, renderer, views, warn, recoveries),
     pickCaptureSource: picker.pick,
     technicalDetails: () => formatTechnicalDetails(buildAboutInfo(withGraphics.facts())),
     setAccountMenu: accountMenuSetter(withGraphics, slots, openers, standby.assistant, warn),

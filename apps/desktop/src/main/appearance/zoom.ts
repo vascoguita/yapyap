@@ -32,6 +32,7 @@ export function changeZoom(settings: Pick<SettingsService, 'update'>, step: Zoom
 export interface ZoomableContents {
   setZoomFactor(factor: number): void;
   on(event: 'did-finish-load', listener: () => void): unknown;
+  once(event: 'destroyed', listener: () => void): unknown;
 }
 
 /**
@@ -47,8 +48,10 @@ export function followZoomSetting(
   const apply = (current: Settings): void => {
     contents.setZoomFactor(current.appearance.zoom);
   };
-  followSettings(settings, apply);
+  const stop = followSettings(settings, apply);
   contents.on('did-finish-load', () => {
     apply(settings.current());
   });
+  // A closed account's page must not hear later changes (#824).
+  contents.once('destroyed', stop);
 }

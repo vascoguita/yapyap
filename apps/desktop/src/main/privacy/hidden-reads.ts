@@ -2,6 +2,7 @@ import { followSettings, type SettingsService } from '../settings/service.ts';
 
 export interface ThrottledContents {
   setBackgroundThrottling(allowed: boolean): void;
+  once(event: 'destroyed', listener: () => void): unknown;
 }
 
 /**
@@ -15,7 +16,9 @@ export function followHiddenReadsSetting(
   contents: ThrottledContents,
   settings: Pick<SettingsService, 'current' | 'onChange'>,
 ): void {
-  followSettings(settings, (current) => {
+  const stop = followSettings(settings, (current) => {
     contents.setBackgroundThrottling(current.privacy.unreadWhileHidden);
   });
+  // A closed account's page must not hear later changes (#824).
+  contents.once('destroyed', stop);
 }

@@ -43,6 +43,7 @@ function setup({
       }),
       onChange: (listener: (settings: Settings) => void) => {
         listeners.push(listener);
+        return () => undefined;
       },
     },
     platform,
