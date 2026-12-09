@@ -117,20 +117,27 @@ export function settingsHandlers(
   const problems = new Map<string, string>();
   const snapshot = (): SettingsSnapshot =>
     snapshotOf(service, fields, launched, Object.fromEntries(problems), platform);
-  const change = ([id, value]: readonly unknown[]): unknown =>
-    withValue(service.current(), String(id), value);
+  /** A listed field and a value it may take; a folder field only goes back to the default. */
+  const changeOf = (args: readonly unknown[]): { id: string; value: unknown } | undefined => {
+    const [id, value] = args;
+    const field = fields.find((candidate) => candidate.id === id);
+    const allowed =
+      args.length === 2 &&
+      field !== undefined &&
+      (field.folder === undefined || value === '') &&
+      Value.Check(SettingsSchema, withValue(service.current(), field.id, value));
+    return allowed ? { id: field.id, value } : undefined;
+  };
   return [
     { channel: CHROME_CHANNELS.settingsGet, accepts: noArguments, handle: snapshot },
     {
       channel: CHROME_CHANNELS.settingsSet,
-      accepts: (args) =>
-        args.length === 2 &&
-        fields.some(
-          (field) => field.id === args[0] && (field.folder === undefined || args[1] === ''),
-        ) &&
-        Value.Check(SettingsSchema, change(args)),
-      handle: async (_call, ...args) => {
-        await saveUnlessRefused(service, effects, problems, String(args[0]), args[1]);
+      accepts: (args) => changeOf(args) !== undefined,
+      handle: async (_call, id, value) => {
+        if (typeof id !== 'string') {
+          throw new TypeError('Invalid setting.');
+        }
+        await saveUnlessRefused(service, effects, problems, id, value);
         return snapshot();
       },
     },

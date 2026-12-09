@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_AGENT_LIMITS, type AgentTokenSpec } from '../../shared/api/agents-api.ts';
-import { chatId } from '../assistant/chats.ts';
+import { chatId } from '../whatsapp-page/chat-id.ts';
 import { agentTokens, claimedId, MAX_TOKENS, reaches, reachesPhone } from './tokens.ts';
 
 const ACCOUNT = '11111111-2222-4333-8444-555555555555';

@@ -1,7 +1,7 @@
 import { dialog } from 'electron';
 import { windowOf } from '../window/window-of.ts';
 import { open, writeFile } from 'node:fs/promises';
-import type { SettingsFiles } from './transfer-handlers.ts';
+import type { SettingsFiles } from './backup-handlers.ts';
 import { MAX_IMPORT_BYTES } from './transfer.ts';
 import { en } from '../../shared/messages/en.ts';
 import { confirm } from '../dialogs/confirm.ts';

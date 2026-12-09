@@ -1,8 +1,7 @@
-import { createHash } from 'node:crypto';
 import { Type } from 'typebox';
-import { Value } from 'typebox/value';
 import type { SecretStore } from '../secrets/secret-store.ts';
 import { readChecked, type TextFile } from '../support/atomic-write.ts';
+import { ChatId, chatId } from '../whatsapp-page/chat-id.ts';
 
 const UUID = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
 const FORMAT_VERSION = 1;
@@ -10,8 +9,6 @@ const FORMAT_VERSION = 1;
 const MAX_ACCOUNTS = 32;
 /** The most chats remembered per account; the oldest are forgotten first. */
 export const MAX_ALLOWED = 500;
-
-const ChatId = Type.String({ pattern: '^[0-9a-f]{64}$' });
 
 const ChatsSchema = Type.Object(
   {
@@ -24,15 +21,6 @@ const ChatsSchema = Type.Object(
   },
   { additionalProperties: false },
 );
-
-/** Whether `value` is a chat's fingerprint, as {@link chatId} makes one. */
-export const isChatId = (value: unknown): value is string => Value.Check(ChatId, value);
-
-/**
- * A chat's fingerprint: the SHA-256 of its name, so the file never holds
- * the name itself.
- */
-export const chatId = (name: string): string => createHash('sha256').update(name).digest('hex');
 
 /** One account's allowed chats, with their names where the system could keep them safely. */
 interface AllowedInAccount {

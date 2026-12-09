@@ -1,0 +1,82 @@
+import { describe, expect, it, vi } from 'vitest';
+import { clearDraft, pressEnter, readDraft, replaceDraft } from './composer.ts';
+
+function setup(answers: unknown[]) {
+  const contents = {
+    executeJavaScriptInIsolatedWorld: vi.fn(() => {
+      const answer = answers.shift();
+      return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
+    }),
+    insertText: vi.fn(() => Promise.resolve()),
+    focus: vi.fn(),
+    sendInputEvent: vi.fn(),
+  };
+  const deps = { wait: vi.fn(() => Promise.resolve()), warn: vi.fn() };
+  return { contents, deps };
+}
+
+describe('clearDraft', () => {
+  it('selects the whole draft and deletes it, and does nothing when no chat is open', async () => {
+    const t = setup([true, false]);
+    const contents = { ...t.contents, sendInputEvent: vi.fn() };
+    await expect(clearDraft(contents)).resolves.toBe(true);
+    const [, scripts] = t.contents.executeJavaScriptInIsolatedWorld.mock.calls[0] as unknown as [
+      number,
+      { code: string }[],
+    ];
+    expect(scripts[0]?.code).toContain('selectAllChildren');
+    expect(contents.sendInputEvent.mock.calls).toEqual([
+      [{ type: 'keyDown', keyCode: 'Backspace' }],
+      [{ type: 'keyUp', keyCode: 'Backspace' }],
+    ]);
+    await expect(clearDraft(contents)).resolves.toBe(false);
+    expect(contents.sendInputEvent).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('replaceDraft', () => {
+  it('types over everything in the message box, and nothing when none is open', async () => {
+    const t = setup([true, false]);
+    await expect(replaceDraft(t.contents, 'Rewritten')).resolves.toBe(true);
+    const [, scripts] = t.contents.executeJavaScriptInIsolatedWorld.mock.calls[0] as unknown as [
+      number,
+      { code: string }[],
+    ];
+    // The page selects the whole draft as it focuses the box, before anything is typed.
+    expect(scripts[0]?.code).toContain('selectAllChildren');
+    expect(t.contents.insertText).toHaveBeenCalledExactlyOnceWith('Rewritten');
+    // WhatsApp's view takes the keyboard before anything is typed (#376).
+    expect(t.contents.focus.mock.invocationCallOrder[0]).toBeLessThan(
+      t.contents.insertText.mock.invocationCallOrder[0] ?? 0,
+    );
+    await expect(replaceDraft(t.contents, 'Again')).resolves.toBe(false);
+    expect(t.contents.insertText).toHaveBeenCalledOnce();
+  });
+});
+
+describe('readDraft', () => {
+  it('reads the draft through the adapter, and fails on anything else it returns', async () => {
+    const t = setup(['Running late', null, { html: '<b>' }]);
+    await expect(readDraft(t.contents)).resolves.toBe('Running late');
+    const [world, scripts] = t.contents.executeJavaScriptInIsolatedWorld.mock
+      .calls[0] as unknown as [number, { code: string }[]];
+    expect(world).toBe(1000);
+    expect(scripts[0]?.code).toContain('readComposer');
+    await expect(readDraft(t.contents)).resolves.toBeNull();
+    await expect(readDraft(t.contents)).rejects.toThrow('The draft could not be read.');
+  });
+});
+
+describe('pressEnter', () => {
+  it('presses Enter in the open chat’s message box, and nothing when none is open', async () => {
+    const t = setup([true, false]);
+    await expect(pressEnter(t.contents)).resolves.toBe(true);
+    expect(t.contents.sendInputEvent.mock.calls).toEqual([
+      [{ type: 'keyDown', keyCode: 'Enter' }],
+      [{ type: 'char', keyCode: '\r' }],
+      [{ type: 'keyUp', keyCode: 'Enter' }],
+    ]);
+    await expect(pressEnter(t.contents)).resolves.toBe(false);
+    expect(t.contents.sendInputEvent).toHaveBeenCalledTimes(3);
+  });
+});

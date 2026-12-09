@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { allowedChats, chatId, isChatId, MAX_ALLOWED } from './chats.ts';
+import { chatId } from '../whatsapp-page/chat-id.ts';
+import { allowedChats, MAX_ALLOWED } from './chats.ts';
 
 const ACCOUNT = '11111111-2222-4333-8444-555555555555';
 const OTHER = '66666666-7777-4888-8999-aaaaaaaaaaaa';
@@ -29,14 +29,6 @@ function stores(text = '', canKeep = true) {
   };
   return { file, kept, names };
 }
-
-describe('chatId', () => {
-  it('is the SHA-256 of the chat’s name', () => {
-    expect(chatId('Ana')).toBe(createHash('sha256').update('Ana').digest('hex'));
-    expect(isChatId(chatId('Ana'))).toBe(true);
-    expect(isChatId('Ana')).toBe(false);
-  });
-});
 
 describe('allowedChats', () => {
   it('allows chats per account, keeping only fingerprints in the file and names encrypted', async () => {

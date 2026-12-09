@@ -3,7 +3,7 @@ import { operation } from '../ipc/arguments.ts';
 import { CHROME_CHANNELS } from '../../shared/api/chrome-api.ts';
 import { SETTING_FIELDS } from '../../shared/settings-fields.ts';
 import type { ChromeHandler } from '../ipc/chrome.ts';
-import { withValue } from './handlers.ts';
+import { withValue } from './settings-handlers.ts';
 import { SettingsSchema } from './schema.ts';
 import type { SettingsService } from './service.ts';
 

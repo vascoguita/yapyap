@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fakeSettings } from '../../../test/fake-settings.ts';
-import { settingsHandlers } from './handlers.ts';
+import { settingsHandlers } from './settings-handlers.ts';
 
 vi.mock('../../shared/settings-fields.ts', () => ({
   SETTING_FIELDS: [

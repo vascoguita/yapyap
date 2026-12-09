@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_AGENT_LIMITS, type AgentTokenView } from '../../shared/api/agents-api.ts';
-import { chatId } from '../assistant/chats.ts';
+import { chatId } from '../whatsapp-page/chat-id.ts';
 import type { ChromeHandler } from '../ipc/chrome.ts';
-import { agentsHandlers, type AgentsSettingsDependencies } from './settings-handlers.ts';
+import { agentsHandlers, type AgentsSettingsDependencies } from './agents-handlers.ts';
 import { MAX_TOKENS } from './tokens.ts';
 
 const ACCOUNT = '11111111-2222-4333-8444-555555555555';

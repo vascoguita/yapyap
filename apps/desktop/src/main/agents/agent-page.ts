@@ -7,15 +7,15 @@ import {
 } from '../../adapter/open-chat.ts';
 import { runInAdapterWorld } from '../../adapter/world.ts';
 import { pause } from '../support/pause.ts';
-import { readOpenChat, readUnreadChats } from '../assistant/chat-reading.ts';
+import { readOpenChat, readUnreadChats } from '../whatsapp-page/chat-reading.ts';
 import {
   clearDraft,
   pressEnter,
   readDraft,
   replaceDraft,
   type KeyContents,
-  type ReplyContents,
-} from '../notifications/reply.ts';
+  type ComposerContents,
+} from '../whatsapp-page/composer.ts';
 import type { AgentPage, ChatOpening } from './tool-steps.ts';
 
 /** How long WhatsApp takes to show a chat after its row is pressed. */
@@ -35,7 +35,7 @@ type Wait = (ms: number) => Promise<void>;
  * virtualized chat list until the chat is there or the list ends.
  */
 async function lookFor(
-  contents: ReplyContents,
+  contents: ComposerContents,
   name: string,
   wait: Wait,
   screen = 1,
@@ -57,7 +57,7 @@ async function lookFor(
  * than YapYap looks through, as it cannot tell then.
  */
 async function countNamed(
-  contents: ReplyContents,
+  contents: ComposerContents,
   name: string,
   wait: Wait,
   seen = new Set<number>(),
@@ -85,7 +85,7 @@ async function countNamed(
  * than one chat has opens none (#820).
  */
 async function openFromList(
-  contents: ReplyContents,
+  contents: ComposerContents,
   name: string,
   wait: Wait,
 ): Promise<ChatOpening> {
@@ -106,12 +106,16 @@ async function openFromList(
 }
 
 /** The page as opening a number needs it: WhatsApp's own `/send?phone=` link. */
-interface LinkContents extends ReplyContents {
+interface LinkContents extends ComposerContents {
   loadURL(url: string): Promise<unknown>;
 }
 
 /** The chat open once the page has loaded, looked for a while; null if none opens. */
-async function openedChat(contents: ReplyContents, wait: Wait, step = 1): Promise<string | null> {
+async function openedChat(
+  contents: ComposerContents,
+  wait: Wait,
+  step = 1,
+): Promise<string | null> {
   const chat = await readOpenChat(contents, 1).catch(() => null);
   if (chat !== null || step >= LINK_STEPS) {
     return chat?.name ?? null;

@@ -1,5 +1,5 @@
 import { agentServer } from './server.ts';
-import { agentsHandlers } from './settings-handlers.ts';
+import { agentsHandlers } from './agents-handlers.ts';
 import type { AgentAccounts } from './tool-steps.ts';
 import type { ChromeHandler } from '../ipc/chrome.ts';
 import type { AccountsSlot, ChromeFeatureDependencies } from '../chrome/feature.ts';

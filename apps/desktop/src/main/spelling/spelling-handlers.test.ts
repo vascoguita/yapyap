@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { CHROME_CHANNELS } from '../../shared/api/chrome-api.ts';
 import { defaultSettings } from '../settings/decode.ts';
 import type { Settings } from '../settings/schema.ts';
-import { spellingHandlers } from './spelling-languages-handlers.ts';
+import { spellingHandlers } from './spelling-handlers.ts';
 
 const AVAILABLE = [
   'da',

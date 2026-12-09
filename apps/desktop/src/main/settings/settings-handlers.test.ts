@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SETTING_FIELDS } from '../../shared/settings-fields.ts';
 import { fakeSettings } from '../../../test/fake-settings.ts';
 import { defaultSettings } from './decode.ts';
-import { settingsHandlers, type SettingEffect } from './handlers.ts';
+import { settingsHandlers, type SettingEffect } from './settings-handlers.ts';
 
 const HARDWARE = 'reliability.hardwareAcceleration';
 const VIDEO = 'reliability.hardwareVideoDecoding';
@@ -272,6 +272,9 @@ describe('settingsHandlers', () => {
   it('refuses to save an invalid value that reaches it directly', async () => {
     const t = setup();
     await expect(t.handler('settings:set').handle(t.call, HARDWARE, 'no')).rejects.toThrow(
+      'Invalid setting.',
+    );
+    await expect(t.handler('settings:set').handle(t.call, 42, true)).rejects.toThrow(
       'Invalid setting.',
     );
     expect(t.service.update).not.toHaveBeenCalled();

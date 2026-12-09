@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ReadChat } from '../../adapter/active-chat.ts';
 import { DEFAULT_AGENT_LIMITS, type AgentScope } from '../../shared/api/agents-api.ts';
-import { chatId } from '../assistant/chats.ts';
+import { chatId } from '../whatsapp-page/chat-id.ts';
 import { answerAgent, type AgentHandlerDependencies } from './handler.ts';
 import { slidingCounter } from '../support/sliding-counter.ts';
 import { failureLock } from './limits.ts';

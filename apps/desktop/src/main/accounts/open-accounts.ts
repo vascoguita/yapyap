@@ -11,8 +11,8 @@ import { accountSignals, type AccountSignals } from './account-signals.ts';
 import { partitionOf, type Account } from './accounts.ts';
 import { contextMenuFor, guardAccountSession } from '../app/account-session.ts';
 import { runAccounts, type RunningAccounts } from './running.ts';
-import { readDraft, replaceDraft } from '../notifications/reply.ts';
-import { readOpenChat } from '../assistant/chat-reading.ts';
+import { readDraft, replaceDraft } from '../whatsapp-page/composer.ts';
+import { readOpenChat } from '../whatsapp-page/chat-reading.ts';
 import { agentPageOf } from '../agents/agent-page.ts';
 import { unreadBadge } from '../badge/unread-badge.ts';
 import type {

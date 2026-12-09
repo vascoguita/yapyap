@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ChromeHandler } from '../ipc/chrome.ts';
-import { chatId } from './chats.ts';
-import { assistantHandlers, type AssistantSettingsDependencies } from './settings-handlers.ts';
+import { chatId } from '../whatsapp-page/chat-id.ts';
+import { assistantHandlers, type AssistantSettingsDependencies } from './assistant-handlers.ts';
 import type { Setup } from './setup.ts';
 
 const ACCOUNT = '11111111-2222-4333-8444-555555555555';
