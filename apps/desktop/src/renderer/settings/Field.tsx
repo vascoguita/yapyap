@@ -11,6 +11,7 @@ import {
   type SettingValue,
 } from '../../shared/settings-fields.ts';
 import { Icon } from '../shared/icons.tsx';
+import { isShown } from './pages.ts';
 
 const text = en.settings;
 
@@ -431,7 +432,11 @@ export function fieldsOf(
   onChange: Change,
   dimmed: readonly string[] = [],
 ): JSX.Element[] {
-  return SETTING_FIELDS.filter((field) => ids.includes(field.id)).map((field) => (
+  const { values } = snapshot;
+  const shown = SETTING_FIELDS.filter(
+    (field) => ids.includes(field.id) && isShown(field.id, values),
+  );
+  return shown.map((field) => (
     <Field
       key={field.id}
       field={field}

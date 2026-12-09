@@ -1,9 +1,8 @@
 import type { JSX } from 'preact';
 import type { ChromeApi, SettingsSnapshot } from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
-import { SETTING_FIELDS } from '../../shared/settings-fields.ts';
 import { useEscapeToClose } from '../shared/escape.ts';
-import { Field, type Change } from '../settings/Field.tsx';
+import { fieldsOf, type Change } from '../settings/Field.tsx';
 import { useSnapshot } from '../settings/Settings.tsx';
 import { AssistantStep } from './AssistantStep.tsx';
 import { SpellingStep } from './SpellingStep.tsx';
@@ -29,20 +28,12 @@ function Group(props: {
   readonly snapshot: SettingsSnapshot;
   readonly onChange: Change;
 }): JSX.Element {
-  const { group, snapshot } = props;
-  const ids: readonly string[] = group.ids;
-  const fields = SETTING_FIELDS.filter(
-    (field) => ids.includes(field.id) && field.id in snapshot.values,
-  );
+  const { group } = props;
   return (
     <section>
       <h2>{group.title}</h2>
       {'note' in group ? <p class="hint">{group.note}</p> : null}
-      <div class="group">
-        {fields.map((field) => (
-          <Field key={field.id} field={field} snapshot={snapshot} onChange={props.onChange} />
-        ))}
-      </div>
+      <div class="group">{fieldsOf(group.ids, props.snapshot, props.onChange)}</div>
     </section>
   );
 }
