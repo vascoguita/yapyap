@@ -2,6 +2,19 @@ import { CHROME_CHANNELS, type PickerOffer } from '../../shared/api/chrome-api.t
 import { isBoolean, isString, noArguments, operation } from '../ipc/arguments.ts';
 import type { ChromeCall, ChromeHandler } from '../ipc/chrome.ts';
 import type { CaptureChoice, CaptureSource } from '../permissions/session-guard.ts';
+import { en } from '../../shared/messages/en.ts';
+import type { ChromePage } from '../chrome/window-opener.ts';
+import { WINDOW_SIZES } from '../chrome/window-sizes.ts';
+
+export const PICKER_PAGE: ChromePage = {
+  path: 'picker.html',
+  window: {
+    title: en.windows.picker,
+    ...WINDOW_SIZES.large,
+    minimizable: false,
+    modal: true,
+  },
+};
 
 /** A capture source as `desktopCapturer` describes it. */
 export interface DesktopSource extends CaptureSource {

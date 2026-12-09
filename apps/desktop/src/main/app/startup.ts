@@ -15,7 +15,7 @@ import { en } from '../../shared/messages/en.ts';
 import { followGlobalShortcuts, toggleWindow } from '../shortcuts/global-shortcuts.ts';
 import { createProxyLogin } from '../network/proxy-login.ts';
 import { useCameraPortal } from '../permissions/camera-portal.ts';
-import { headlessCanStart, headlessRequested, useHeadlessDisplay } from '../headless/headless.ts';
+import { headlessCanStart, useHeadlessDisplay } from '../headless/headless.ts';
 import type { ChromeRuntime } from '../chrome/feature.ts';
 import type { StartDependencies, WindowPort } from './start-types.ts';
 import type { Environment } from '../support/environment.ts';
@@ -74,7 +74,7 @@ export function beforeReady<Window extends WindowPort>(
 export function applyDisplayBackend<Window extends WindowPort>(
   deps: StartDependencies<Window>,
 ): DisplayBackend {
-  const headless = headlessRequested(deps.argv)
+  const headless = deps.headless
     ? useHeadlessDisplay(deps.app.commandLine, deps.argv, deps.platform)
     : undefined;
   if (headless !== undefined) {
@@ -177,11 +177,11 @@ export function signInToProxies<Window extends WindowPort>(
 
 /** The shortcuts that work from any app, given back when YapYap quits (#75). */
 export function takeGlobalShortcuts<Window extends WindowPort>(
-  deps: Pick<StartDependencies<Window>, 'app' | 'argv' | 'globalShortcuts' | 'settings'>,
+  deps: Pick<StartDependencies<Window>, 'app' | 'headless' | 'globalShortcuts' | 'settings'>,
   window: Window,
 ): void {
   // Headless, there is no window to show, and the keys stay the desktop's.
-  if (headlessRequested(deps.argv)) {
+  if (deps.headless) {
     return;
   }
   followGlobalShortcuts(deps.globalShortcuts, deps.settings, {
@@ -201,10 +201,7 @@ export function takeGlobalShortcuts<Window extends WindowPort>(
 export function windowStartsHidden<Window extends WindowPort>(
   deps: StartDependencies<Window>,
 ): boolean {
-  return (
-    startsHidden(deps.settings.current().general.startMinimized, deps) ||
-    headlessRequested(deps.argv)
-  );
+  return startsHidden(deps.settings.current().general.startMinimized, deps) || deps.headless;
 }
 
 /** Opens the main window where the user left it. */
@@ -246,7 +243,7 @@ function refuseWithoutSandbox<Window extends WindowPort>(
 ): Promise<void> {
   return refuseUnsafeStart({
     whenReady: () => deps.app.whenReady(),
-    explain: headlessRequested(deps.argv) ? () => Promise.resolve(false) : deps.explainUnsafeStart,
+    explain: deps.headless ? () => Promise.resolve(false) : deps.explainUnsafeStart,
     openExternal: deps.openExternal,
     logError: deps.logError,
     quit: () => {
@@ -263,7 +260,7 @@ function refuseWithoutSandbox<Window extends WindowPort>(
 export function refusal<Window extends WindowPort>(
   deps: StartDependencies<Window>,
 ): Promise<void> | undefined {
-  if (headlessRequested(deps.argv) && !headlessCanStart(deps.argv, deps.platform, deps.env)) {
+  if (deps.headless && !headlessCanStart(deps.argv, deps.platform, deps.env)) {
     deps.logError(en.headless.needsBackend);
     deps.app.exit(1);
     return Promise.resolve();

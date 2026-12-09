@@ -1,7 +1,7 @@
 import type { MenuItemConstructorOptions } from 'electron';
 import { buildAboutInfo, formatTechnicalDetails, type RuntimeFacts } from '../about/about-info.ts';
-import { aboutHandlers } from '../about/about-handlers.ts';
-import { currentDiagnostics, diagnostics } from '../crash/diagnostics.ts';
+import { ABOUT_PAGE, aboutHandlers } from '../about/about-handlers.ts';
+import { currentDiagnostics } from '../crash/diagnostics.ts';
 import { recoveryHandlers } from '../recovery/recovery-handlers.ts';
 import type { AdapterPage } from '../../adapter/world.ts';
 import type { ReadChat } from '../../adapter/active-chat.ts';
@@ -20,15 +20,19 @@ import {
 import type { InstallEvidence } from '../updates/update-policy.ts';
 import {
   createSourcePicker,
+  PICKER_PAGE,
   type DesktopSource,
   type SourceKind,
   type SourcePicker,
 } from '../capture/picker.ts';
-import { changeZoom } from '../appearance/zoom.ts';
-import { buildMenuTemplate, type MenuActions } from '../app/menu.ts';
+import type { MenuActions } from '../app/menu.ts';
 import { pause } from '../support/pause.ts';
-import { accountsHandlers, type AccountManager } from '../accounts/accounts-handlers.ts';
-import { problemReportHandlers } from '../crash/problem-report-handlers.ts';
+import {
+  ACCOUNTS_PAGE,
+  accountsHandlers,
+  type AccountManager,
+} from '../accounts/accounts-handlers.ts';
+import { problemReportHandlers, REPORT_PAGE } from '../crash/problem-report-handlers.ts';
 import {
   attachSidebar,
   sidebarHandlers,
@@ -36,32 +40,24 @@ import {
   type SidebarSlot,
   type SidebarSource,
 } from '../accounts/sidebar-handlers.ts';
-import {
-  createRecovery,
-  type Overlay,
-  type RecoverableContents,
-  type Recovery,
-} from '../recovery/controller.ts';
-import { guardCrashes, type CrashableContents } from '../recovery/crash-guard.ts';
-import { monitorPage, type MonitoredContents } from '../recovery/monitor.ts';
-import { isAccountColor } from '../accounts/accounts.ts';
+import { type Overlay, type RecoverableContents, type Recovery } from '../recovery/controller.ts';
+import type { CrashableContents } from '../recovery/crash-guard.ts';
+import type { MonitoredContents } from '../recovery/monitor.ts';
 import {
   createAssistantChrome,
   type AssistantChrome,
   type AssistantSources,
 } from '../assistant/assistant-chrome.ts';
-import { agentServer, type AgentSources } from '../agents/server.ts';
-import { agentsHandlers } from '../agents/settings-handlers.ts';
-import type { AgentAccounts, AgentPage } from '../agents/tool-steps.ts';
-import { setDoNotDisturb } from '../notifications/quiet.ts';
-import { settingsHandlers, type SettingEffect } from '../settings/handlers.ts';
+import type { AgentSources } from '../agents/server.ts';
+import type { AgentPage } from '../agents/tool-steps.ts';
+import { SETTINGS_PAGE, settingsHandlers, type SettingEffect } from '../settings/handlers.ts';
 import type { SettingsService } from '../settings/service.ts';
-import type { Settings } from '../settings/schema.ts';
 import { settingsTransferHandlers, type SettingsFiles } from '../settings/transfer-handlers.ts';
 import type { ViewRegistry } from '../security/views.ts';
 import type { RendererOptions } from '../window/web-preferences.ts';
 import type { WindowOptions } from '../window/windows.ts';
 import { CHROME_SCHEME, createChromeHandler } from './assets.ts';
+import { WELCOME_PAGE } from '../welcome/welcome-page.ts';
 import { registerChromeHandlers, type ChromeHandler, type IpcMainPort } from '../ipc/chrome.ts';
 import {
   chromeWindowOpener,
@@ -70,70 +66,12 @@ import {
   type ChromeWindowDependencies,
   type ChromeWindowPort,
 } from './window-opener.ts';
-import { en } from '../../shared/messages/en.ts';
-import { WINDOW_SIZES } from './window-sizes.ts';
+import { accountMenuSetter } from '../app/menu-actions.ts';
+import { recoveryAttacher } from '../recovery/attach-recovery.ts';
+import { agentsOf } from '../agents/agents-chrome.ts';
 
 /** In memory only: app chrome never shares storage with WhatsApp or keeps any. */
 export const CHROME_PARTITION = 'yapyap-chrome';
-
-const ABOUT_PAGE: ChromePage = {
-  path: 'about.html',
-  window: {
-    title: en.windows.about,
-    width: WINDOW_SIZES.dialogWidth,
-    height: 640,
-    resizable: false,
-    minimizable: false,
-    maximizable: false,
-  },
-};
-
-const PICKER_PAGE: ChromePage = {
-  path: 'picker.html',
-  window: {
-    title: en.windows.picker,
-    ...WINDOW_SIZES.large,
-    minimizable: false,
-    modal: true,
-  },
-};
-
-const ACCOUNTS_PAGE: ChromePage = {
-  path: 'accounts.html',
-  window: {
-    title: en.windows.accounts,
-    ...WINDOW_SIZES.large,
-    minimizable: false,
-    maximizable: false,
-  },
-};
-
-const WELCOME_PAGE: ChromePage = {
-  path: 'welcome.html',
-  window: {
-    title: en.windows.welcome,
-    ...WINDOW_SIZES.medium,
-    minimizable: false,
-    maximizable: false,
-  },
-};
-
-const REPORT_PAGE: ChromePage = {
-  path: 'report.html',
-  window: {
-    title: en.windows.report,
-    ...WINDOW_SIZES.medium,
-    minimizable: false,
-  },
-};
-
-const SETTINGS_PAGE: ChromePage = {
-  path: 'settings.html',
-  window: {
-    title: en.windows.settings,
-    ...WINDOW_SIZES.large,
-  },
-};
 
 interface PrivilegedScheme {
   readonly scheme: string;
@@ -254,11 +192,8 @@ export interface AccountMenu extends AccountManager {
   readonly togglePrivacyScreen: () => void;
 }
 
-/** Until the accounts are open, their menu items do nothing. */
-const ignore = (): void => undefined;
-
 /** The accounts once they are open; replaced whenever they change. */
-interface AccountsSlot {
+export interface AccountsSlot {
   current?: AccountMenu;
 }
 
@@ -274,45 +209,9 @@ export interface ChromeFeature {
 }
 
 /** The dependencies, with the facts completed by the graphics mode startup settled on. */
-type ChromeDependencies = Omit<ChromeFeatureDependencies, 'facts'> & {
+export type ChromeDependencies = Omit<ChromeFeatureDependencies, 'facts'> & {
   readonly facts: () => RuntimeFacts;
 };
-
-function recoveryAttacher(
-  deps: ChromeDependencies,
-  renderer: RendererOptions,
-  views: ViewRegistry,
-  warn: (message: string) => void,
-  recoveries: Map<object, Recovery>,
-): ChromeRuntime['attachRecovery'] {
-  const technicalDetails = () => diagnostics(deps);
-  return (contents, origin, createOverlay) => {
-    const recovery = createRecovery({
-      contents,
-      origin,
-      views,
-      technicalDetails,
-      warn,
-      createOverlay: () => createOverlay(renderer),
-      writeClipboard: deps.writeClipboard,
-    });
-    recoveries.set(contents, recovery);
-    monitorPage(contents, { onFailure: recovery.show, schedule: setTimeout, warn });
-    guardCrashes(contents, {
-      now: Date.now,
-      schedule: setTimeout,
-      notify: deps.notify,
-      showFailure: recovery.show,
-      warn,
-    });
-    return {
-      reconnect: recovery.reconnect,
-      detach: () => {
-        recoveries.delete(contents);
-      },
-    };
-  };
-}
 
 function sourcePicker(
   deps: ChromeFeatureDependencies,
@@ -327,64 +226,6 @@ function sourcePicker(
       return openPromptWindow(windows, PICKER_PAGE, parent == null ? {} : { parent });
     },
   });
-}
-
-/** Acts on the account on screen. */
-function accountActions(
-  deps: ChromeFeatureDependencies,
-  recoveries: ReadonlyMap<object, Recovery>,
-  menu: AccountMenu | undefined,
-  warn: (message: string) => void,
-): Pick<MenuActions, 'reload' | 'clearCache' | 'logOut' | 'removeAccount'> {
-  const failed = (): void => {
-    warn('Could not finish an account maintenance action.');
-  };
-  const active = (): Recovery | undefined =>
-    menu === undefined ? undefined : recoveries.get(menu.activeContents());
-  return {
-    reload: () => {
-      active()?.retry().catch(failed);
-    },
-    clearCache: () => {
-      active()?.clearCacheAndRetry().catch(failed);
-    },
-    logOut: () => {
-      deps
-        .confirmLogOut()
-        .then((confirmed) => (confirmed ? active()?.logOut() : undefined))
-        .catch(failed);
-    },
-    removeAccount: () => {
-      const entry = menu?.entries.find((candidate) => candidate.active);
-      if (menu === undefined || entry === undefined) {
-        return;
-      }
-      deps
-        .confirmRemoveAccount(entry.name)
-        .then((confirmed) => (confirmed ? menu.remove(entry.id) : false))
-        .catch(failed);
-    },
-  };
-}
-
-/** Do not disturb, kept in the settings, and muting the account on screen. */
-function quietActions(
-  settings: SettingsService,
-  menu: AccountMenu | undefined,
-): Pick<MenuActions, 'doNotDisturb' | 'setDoNotDisturb' | 'setMuted'> {
-  return {
-    doNotDisturb: settings.current().general.doNotDisturb,
-    setDoNotDisturb: (on) => {
-      setDoNotDisturb(settings, on);
-    },
-    setMuted: (muted) => {
-      const entry = menu?.entries.find((candidate) => candidate.active);
-      if (menu !== undefined && entry !== undefined && isAccountColor(entry.color)) {
-        const { name, color, enabled, proxy } = entry;
-        menu.update(entry.id, { name, color, enabled, muted, proxy });
-      }
-    },
-  };
 }
 
 function chromeWindows(
@@ -408,7 +249,7 @@ function plainOpener(windows: ChromeWindowDependencies, page: ChromePage): () =>
 }
 
 /** YapYap's own windows, one each: opening one again focuses it. */
-type ChromeOpeners = Pick<
+export type ChromeOpeners = Pick<
   MenuActions,
   'openAccounts' | 'openAbout' | 'openSettings' | 'openShortcuts' | 'openDownloads' | 'openReport'
 >;
@@ -425,95 +266,6 @@ function chromeOpeners(
     openShortcuts: standby.openShortcuts,
     openDownloads: opener(DOWNLOADS_PAGE),
     openReport: opener(REPORT_PAGE),
-  };
-}
-
-/** The accounts and the privacy screen, which do nothing until the accounts are open. */
-function menuAccounts(
-  menu: AccountMenu | undefined,
-): Pick<
-  MenuActions,
-  'accounts' | 'switchAccount' | 'addAccount' | 'privacyScreen' | 'togglePrivacyScreen'
-> {
-  if (menu === undefined) {
-    return {
-      accounts: [],
-      switchAccount: ignore,
-      addAccount: ignore,
-      privacyScreen: false,
-      togglePrivacyScreen: ignore,
-    };
-  }
-  return {
-    accounts: menu.entries,
-    switchAccount: menu.switchTo,
-    addAccount: menu.add,
-    privacyScreen: menu.privacyScreen,
-    togglePrivacyScreen: menu.togglePrivacyScreen,
-  };
-}
-
-type MenuAssistant = Pick<AssistantChrome, 'refreshBar'>;
-
-/** The menu's actions for the accounts as they are. */
-function menuActionsOf(
-  deps: ChromeDependencies,
-  slots: Pick<ChromeSlots, 'recoveries'>,
-  openers: ChromeOpeners,
-  warn: (message: string) => void,
-): (menu: AccountMenu | undefined) => MenuActions {
-  return (menu) => ({
-    ...menuAccounts(menu),
-    ...openers,
-    ...accountActions(deps, slots.recoveries, menu, warn),
-    ...quietActions(deps.settings, menu),
-    zoom: (step) => {
-      changeZoom(deps.settings, step);
-    },
-    developerTools: deps.developerTools,
-  });
-}
-
-/** Calls `rebuild` when the user changes an in-app shortcut, whose keys the menu shows. */
-function onShortcutChange(settings: SettingsService, rebuild: () => void): void {
-  const keysOf = ({ shortcuts }: Settings): string => JSON.stringify(shortcuts.custom);
-  let keys = keysOf(settings.current());
-  settings.onChange((current) => {
-    const changed = keysOf(current);
-    if (changed !== keys) {
-      keys = changed;
-      rebuild();
-    }
-  });
-}
-
-/**
- * Sets the application menu now, without accounts, and again whenever the
- * accounts or a shortcut change; returns how to give it the accounts.
- */
-function accountMenuSetter(
-  deps: ChromeDependencies,
-  slots: Pick<ChromeSlots, 'recoveries' | 'accounts'>,
-  openers: ChromeOpeners,
-  assistant: MenuAssistant,
-  warn: (message: string) => void,
-): (menu: AccountMenu) => void {
-  const actions = menuActionsOf(deps, slots, openers, warn);
-  const set = (menu: AccountMenu | undefined): void => {
-    deps.setMenu(
-      buildMenuTemplate(deps.platform, actions(menu), deps.settings.current().shortcuts.custom),
-    );
-  };
-  const rebuild = (): void => {
-    set(slots.accounts.current);
-  };
-  set(undefined);
-  onShortcutChange(deps.settings, rebuild);
-  return (menu) => {
-    slots.accounts.current = menu;
-    set(menu);
-    // Each account has its own allowed chats and its own open chat.
-    assistant.refreshBar();
   };
 }
 
@@ -555,7 +307,7 @@ function allHandlers(
 }
 
 /** What YapYap's pages share with the main process: the pages it watches and what they act on. */
-interface ChromeSlots {
+export interface ChromeSlots {
   readonly recoveries: Map<object, Recovery>;
   readonly picker: SourcePicker;
   readonly accounts: AccountsSlot;
@@ -587,40 +339,6 @@ function assistantOf(
     settings: deps.settings,
     accounts: () => accounts.current,
     warn: windows.warn,
-  });
-}
-
-/** The accounts as AI agents reach them, once they are open. */
-function agentAccounts(accounts: AccountsSlot): AgentAccounts | undefined {
-  const menu = accounts.current;
-  return (
-    menu && {
-      list: () => menu.entries.map(({ id, name }) => ({ id, name })),
-      page: menu.agentPage,
-    }
-  );
-}
-
-/** The MCP server for AI agents and Settings › Agents' operations (ADR 0019). */
-function agentsOf(
-  deps: ChromeFeatureDependencies,
-  accounts: AccountsSlot,
-  warn: (message: string) => void,
-): ChromeHandler[] {
-  const { agents } = deps;
-  const reach = (): AgentAccounts | undefined => agentAccounts(accounts);
-  const server = agentServer({
-    ...agents,
-    settings: deps.settings,
-    accounts: reach,
-    notify: deps.notify,
-    warn,
-  });
-  return agentsHandlers({
-    server,
-    tokens: agents.tokens,
-    accounts: reach,
-    writeClipboard: deps.writeClipboard,
   });
 }
 

@@ -358,6 +358,7 @@ function fakes(env: Record<string, string | undefined> = {}, argv: readonly stri
     onResume: vi.fn(),
     env,
     argv,
+    headless: argv.includes('--headless'),
     wasOpenedAtLogin: vi.fn(() => false),
     terminal: { isTTY: true, write: vi.fn<(text: string) => void>() },
     chatListWidths: {
