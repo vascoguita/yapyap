@@ -61,6 +61,9 @@ function setup(state: () => Promise<SidebarState> = () => Promise.resolve(STATE)
     stopSharing: vi.fn(() => Promise.resolve()),
     onState: vi.fn((listener: (next: SidebarState) => void) => {
       push = listener;
+      return () => {
+        push = undefined;
+      };
     }),
   };
   const accounts = { add: vi.fn(() => Promise.resolve({ accounts: [], colors: [] })) };

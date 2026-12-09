@@ -28,10 +28,11 @@ interface LegacyConstraints {
  * stop it, so the share can always be seen and ended outside the page
  * (#161). Like the notification stand-in (ADR 0011), it runs in WhatsApp's
  * main world as source text, so it must not use anything from outside its
- * body. It reports IDs only; the stream never leaves the page.
+ * body. It reports IDs only; the stream never leaves the page. The bridge
+ * comes in as an argument, never as a global, so page scripts cannot call
+ * it themselves (#828).
  */
-export function installShareShim(bridgeName: string): void {
-  const bridge = Reflect.get(globalThis, bridgeName) as ShareBridge;
+export function installShareShim(bridge: ShareBridge): void {
   // Without media devices there is nothing to share, so nothing to watch.
   const proto: CaptureMethods =
     (Reflect.get(globalThis, 'MediaDevices') as { prototype: CaptureMethods } | undefined)

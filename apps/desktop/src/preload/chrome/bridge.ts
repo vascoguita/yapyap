@@ -1,5 +1,6 @@
 import {
   CHROME_CHANNELS,
+  chromePageApis,
   SIDEBAR_STATE_EVENT,
   type ChromeEvents,
   type AboutInfo,
@@ -22,11 +23,11 @@ import {
 import type { AgentsView, AgentTokenCreated } from '../../shared/api/agents-api.ts';
 
 type Invoke = (channel: string, ...args: unknown[]) => Promise<unknown>;
-/** Hears one of the events the main process sends. */
+/** Hears one of the events the main process sends; returns a function that stops. */
 type Listen = <Event extends keyof ChromeEvents>(
   event: Event,
   listener: (payload: ChromeEvents[Event]) => void,
-) => void;
+) => () => void;
 
 /** An operation that takes nothing and answers nothing. */
 const running = (invoke: Invoke, channel: string) => async (): Promise<void> => {
@@ -94,9 +95,7 @@ function sidebarBridge(invoke: Invoke, listen: Listen): ChromeApi['sidebar'] {
     stopSharing: async (id) => {
       await invoke(CHROME_CHANNELS.sidebarStopSharing, id);
     },
-    onState: (listener) => {
-      listen(SIDEBAR_STATE_EVENT, listener);
-    },
+    onState: (listener) => listen(SIDEBAR_STATE_EVENT, listener),
   };
 }
 
@@ -235,4 +234,9 @@ export function createChromeBridge(invoke: Invoke, listen: Listen): ChromeApi {
     customCode: customCodeBridge(invoke),
     proxyLogin: proxyLoginBridge(invoke),
   };
+}
+
+/** Only the parts of `api` the page at `pathname` may use (#828). */
+export function pageBridge(api: ChromeApi, pathname: string): Partial<ChromeApi> {
+  return Object.fromEntries(chromePageApis(pathname).map((part) => [part, api[part]]));
 }

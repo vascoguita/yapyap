@@ -1,5 +1,6 @@
 import type { MenuItemConstructorOptions } from 'electron';
 import { join } from 'node:path';
+import { CHROME_PAGE_APIS, namespaceOfChannel } from '../../shared/api/chrome-api.ts';
 import { describe, expect, it, vi } from 'vitest';
 import { defaultSettings } from '../settings/decode.ts';
 import type { Settings } from '../settings/schema.ts';
@@ -33,6 +34,12 @@ const accountMenuOf = () => ({
   permissions: vi.fn((): readonly string[] | undefined => undefined),
   forgetPermissions: vi.fn(),
 });
+
+/** A chrome page that may call `channel`, as only such a page can (#828). */
+const pageOwning = (channel: string): string =>
+  Object.entries(CHROME_PAGE_APIS).find(([, parts]) =>
+    parts.some((part) => part === namespaceOfChannel(channel)),
+  )?.[0] ?? 'none.html';
 
 type Listener = (event: IpcInvokeEvent, ...args: unknown[]) => unknown;
 
@@ -173,7 +180,7 @@ function setup() {
     listeners.get(channel)?.(
       {
         sender,
-        senderFrame: { url: 'app://chrome/about.html' },
+        senderFrame: { url: `app://chrome/${pageOwning(channel)}` },
       },
       ...args,
     );

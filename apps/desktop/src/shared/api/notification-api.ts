@@ -1,6 +1,3 @@
-/** The global the WhatsApp preload exposes to the page for its notifications (ADR 0011). */
-export const NOTIFICATION_BRIDGE = 'yapyapNotifications';
-
 /** Fixed channels, one per operation, between the WhatsApp preload and the main process. */
 export const NOTIFICATION_CHANNELS = {
   show: 'whatsapp:notification-show',

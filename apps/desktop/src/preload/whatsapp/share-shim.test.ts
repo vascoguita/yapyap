@@ -39,8 +39,7 @@ function install(methods: readonly string[] = ['getDisplayMedia', 'getUserMedia'
     prototype[method] = vi.fn(() => Promise.resolve(next.value));
   }
   Reflect.set(globalThis, 'MediaDevices', { prototype });
-  Reflect.set(globalThis, 'testShareBridge', bridge);
-  installShareShim('testShareBridge');
+  installShareShim(bridge);
   const devices = Object.create(prototype) as Devices;
   return { bridge, devices, next, stop: (id: string) => stopRequest?.(id) };
 }
@@ -66,7 +65,6 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   Reflect.deleteProperty(globalThis, 'MediaDevices');
-  Reflect.deleteProperty(globalThis, 'testShareBridge');
 });
 
 const FIRST = '00000000-0000-4000-8000-000000000001';
@@ -115,7 +113,7 @@ describe('installShareShim', () => {
     expect(t.devices['getDisplayMedia']).toBeUndefined();
     Reflect.deleteProperty(globalThis, 'MediaDevices');
     expect(() => {
-      installShareShim('testShareBridge');
+      installShareShim(t.bridge);
     }).not.toThrow();
   });
 });

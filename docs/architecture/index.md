@@ -70,9 +70,10 @@ checked channels.
   and they add no observers.
 - **App chrome** is YapYap's own UI: the sidebar, Settings and every other
   dialog. It is served from `app://chrome/` on an
-  in-memory partition under a strict CSP. Its typed preload bridge can
-  only invoke named operations, and the main process checks each call's
-  sender and payload before acting.
+  in-memory partition under a strict CSP. Its typed preload bridge gives
+  each page only the parts of the API it uses, and the main process checks
+  each call's sender, that its page owns the operation, and its payload
+  before acting.
 - **The main process** owns everything that touches the system: files,
   settings, secrets (through the system keychain), notifications, the tray,
   permissions and updates. It denies every permission by default

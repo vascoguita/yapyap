@@ -23,9 +23,9 @@ function setup() {
   } satisfies IpcMainPort;
   const handle = vi.fn((call: { sender: object }, ...args: unknown[]) => ({ call, echoed: args }));
   const warn = vi.fn();
-  registerChromeHandlers(ipc, views, [{ channel: 'test:op', accepts: noArguments, handle }], warn);
+  registerChromeHandlers(ipc, views, [{ channel: 'about:op', accepts: noArguments, handle }], warn);
   const call = (sender: object, frameUrl: string | null, ...args: unknown[]) =>
-    listeners.get('test:op')?.(
+    listeners.get('about:op')?.(
       { sender, senderFrame: frameUrl === null ? null : { url: frameUrl } },
       ...args,
     );
@@ -48,10 +48,16 @@ describe('registerChromeHandlers', () => {
     ['a chrome window showing another origin', (t) => [t.chrome, 'https://evil.example/']],
     ['a destroyed frame', (t) => [t.chrome, null]],
     ['an unexpected payload', (t) => [t.chrome, 'app://chrome/about.html', { inject: true }]],
+    [
+      'a chrome page that does not own the operation (#828)',
+      (t) => [t.chrome, 'app://chrome/picker.html'],
+    ],
+    ['a chrome page YapYap does not have', (t) => [t.chrome, 'app://chrome/other.html']],
+    ['a page named like an object property', (t) => [t.chrome, 'app://chrome/toString']],
   ])('rejects calls from %s and logs only the channel', (_, args) => {
     const t = setup();
-    expect(() => t.call(...args(t))).toThrow('Rejected an IPC call on test:op.');
+    expect(() => t.call(...args(t))).toThrow('Rejected an IPC call on about:op.');
     expect(t.handle).not.toHaveBeenCalled();
-    expect(t.warn).toHaveBeenCalledExactlyOnceWith('Rejected an IPC call on test:op.');
+    expect(t.warn).toHaveBeenCalledExactlyOnceWith('Rejected an IPC call on about:op.');
   });
 });

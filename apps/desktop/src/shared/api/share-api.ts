@@ -1,6 +1,3 @@
-/** The global the WhatsApp preload exposes to the page for its screen shares (#161). */
-export const SHARE_BRIDGE = 'yapyapScreenShare';
-
 /** Fixed channels, one per operation, between the WhatsApp preload and the main process. */
 export const SHARE_CHANNELS = {
   started: 'whatsapp:share-started',
