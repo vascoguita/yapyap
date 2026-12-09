@@ -7,7 +7,7 @@ import { MAX_ACCOUNT_NAME } from '../../shared/api/chrome-api.ts';
 import { ACCOUNT_COLORS, isAccountColor } from './accounts.ts';
 import type { AccountChange } from './running.ts';
 import { isProxyAddress } from '../../shared/proxy-address.ts';
-import { argumentsOf, isString, noArguments } from '../ipc/arguments.ts';
+import { isString, noArguments, operation } from '../ipc/arguments.ts';
 import type { ChromeHandler } from '../ipc/chrome.ts';
 
 /** The accounts as the Accounts window manages them. */
@@ -38,6 +38,8 @@ function parseChange(value: unknown): AccountChange | undefined {
     : undefined;
 }
 
+const isChange = (value: unknown): value is object => parseChange(value) !== undefined;
+
 /** WhatsApp always runs in one account at least, so the last running one stays. */
 function isLastRunning(entries: readonly AccountSummary[], entry: AccountSummary): boolean {
   return entry.enabled && entries.every((other) => other === entry || !other.enabled);
@@ -46,20 +48,16 @@ function isLastRunning(entries: readonly AccountSummary[], entry: AccountSummary
 /** What an account may use, and forgetting the camera and microphone answers (#77). */
 function permissionHandlers(current: () => AccountManager | undefined): ChromeHandler[] {
   return [
-    {
-      channel: CHROME_CHANNELS.accountsPermissions,
-      accepts: argumentsOf(isString),
-      handle: (_call, id) => current()?.permissions(id as string) ?? null,
-    },
-    {
-      channel: CHROME_CHANNELS.accountsForgetPermissions,
-      accepts: argumentsOf(isString),
-      handle: (_call, id) => {
-        const manager = current();
-        manager?.forgetPermissions(id as string);
-        return manager?.permissions(id as string) ?? null;
-      },
-    },
+    operation(
+      CHROME_CHANNELS.accountsPermissions,
+      [isString],
+      (_call, id) => current()?.permissions(id) ?? null,
+    ),
+    operation(CHROME_CHANNELS.accountsForgetPermissions, [isString], (_call, id) => {
+      const manager = current();
+      manager?.forgetPermissions(id);
+      return manager?.permissions(id) ?? null;
+    }),
   ];
 }
 
@@ -103,27 +101,19 @@ export function accountsHandlers(
         return list();
       },
     },
-    {
-      channel: CHROME_CHANNELS.accountsSave,
-      accepts: argumentsOf(isString, (change) => parseChange(change) !== undefined),
-      handle: (_call, id, change) => {
-        const manager = current();
-        const parsed = parseChange(change);
-        const saved = manager !== undefined && parsed !== undefined;
-        return saved && manager.update(id as string, parsed) ? list() : null;
-      },
-    },
-    {
-      channel: CHROME_CHANNELS.accountsRemove,
-      accepts: argumentsOf(isString),
-      handle: async (_call, id) => {
-        const manager = current();
-        if (manager === undefined) {
-          return list();
-        }
-        return (await removeAccount(manager, id as string, confirmRemove)) ? list() : null;
-      },
-    },
+    operation(CHROME_CHANNELS.accountsSave, [isString, isChange], (_call, id, change) => {
+      const manager = current();
+      const parsed = parseChange(change);
+      const saved = manager !== undefined && parsed !== undefined;
+      return saved && manager.update(id, parsed) ? list() : null;
+    }),
+    operation(CHROME_CHANNELS.accountsRemove, [isString], async (_call, id) => {
+      const manager = current();
+      if (manager === undefined) {
+        return list();
+      }
+      return (await removeAccount(manager, id, confirmRemove)) ? list() : null;
+    }),
     ...permissionHandlers(current),
   ];
 }

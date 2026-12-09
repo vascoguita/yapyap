@@ -56,7 +56,6 @@ import { syncAutostartSetting } from '../autostart/autostart.ts';
 import { followSpellingSetting } from '../spelling/spelling.ts';
 import { sidebarSource } from '../accounts/sidebar-source.ts';
 import { headlessRequested } from '../headless/headless.ts';
-import { readIfPresent } from '../support/atomic-write.ts';
 import { showPairingCodes } from '../headless/pairing.ts';
 import {
   beforeReady,
@@ -734,7 +733,7 @@ function pairInTerminal<Window extends WindowPort>(
   });
 }
 
-/** Opens the main window with every account, and waits for their first loads. */
+/** Opens the main window with every account, and waits for their first loads. Returns `hints.json`'s state. */
 async function openWindow<Window extends WindowPort>(
   deps: StartDependencies<Window>,
   chrome: ChromeRuntime,
@@ -742,14 +741,12 @@ async function openWindow<Window extends WindowPort>(
   instances: Instances,
   origin: string,
   proxy: ProxyController,
-): Promise<void> {
-  // The tips and the close-to-tray notice share `hints.json`, so one place writes it.
+): Promise<Answered> {
+  // The tips, the close-to-tray notice and the welcome share `hints.json`, so one place writes it.
   const answered = answeredIn(deps.hintsFile, deps.warn);
   const window = openMainWindow(deps, answered);
+  takeGlobalShortcuts(deps, window);
   const headless = headlessRequested(deps.argv);
-  if (!headless) {
-    takeGlobalShortcuts(deps, window);
-  }
   const chatList = attachChatList(deps, window, security, origin);
   const running = openAccounts({
     deps,
@@ -777,33 +774,33 @@ async function openWindow<Window extends WindowPort>(
   }
   // A failed load must not end startup: the monitor shows the recovery screen.
   await Promise.all(running.opened().map(({ page }) => page.loaded));
+  return answered;
 }
-
-/** What `welcome-due` holds while the welcome waits for a desktop launch. */
-const WELCOME_DUE = 'due';
 
 /**
  * The first launch opens the welcome over WhatsApp, and saves the default
  * settings, so the welcome never opens again (#84). Headless, nobody would
  * see it, and the run saves settings, such as the agents' port, so the next
- * launch would not count as the first: `welcome-due` keeps the welcome for
- * the first desktop launch (ADR 0021).
+ * launch would not count as the first: `hints.json` keeps the welcome due
+ * for the first desktop launch (ADR 0021).
  */
 function welcomeOnFirstRun<Window extends WindowPort>(
   deps: StartDependencies<Window>,
   chrome: ChromeRuntime,
+  answered: Answered,
 ): void {
-  const left = readIfPresent(deps.welcomeDue) === WELCOME_DUE;
+  const left = answered.welcomeDue();
   if (!deps.settings.firstRun && !left) {
     return;
   }
   if (headlessRequested(deps.argv)) {
-    deps.welcomeDue.write(WELCOME_DUE);
+    answered.setWelcomeDue(true);
     return;
   }
+  // Saving the defaults as they are is what makes the next launch not the first.
   deps.settings.update((settings) => settings);
   if (left) {
-    deps.welcomeDue.write('');
+    answered.setWelcomeDue(false);
   }
   chrome.openWelcome();
 }
@@ -876,8 +873,8 @@ export async function startApp<Window extends WindowPort>(
   announceUnlessHeadless(deps, graphics, () => {
     reportCrash(chrome.technicalDetails);
   });
-  await openWindow(deps, chrome, security, instances, origin, proxy);
-  welcomeOnFirstRun(deps, chrome);
+  const answered = await openWindow(deps, chrome, security, instances, origin, proxy);
+  welcomeOnFirstRun(deps, chrome, answered);
 }
 
 /**

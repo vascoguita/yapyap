@@ -1,4 +1,5 @@
 import type { SettingsService } from '../settings/service.ts';
+import { changeSection } from '../settings/change-section.ts';
 
 export interface QuietAccount {
   readonly id: string;
@@ -33,5 +34,5 @@ export function quietAudio(
 
 /** Turns do not disturb on or off, from the tray or the menu. */
 export function setDoNotDisturb(settings: Pick<SettingsService, 'update'>, on: boolean): void {
-  settings.update((current) => ({ ...current, general: { ...current.general, doNotDisturb: on } }));
+  changeSection(settings, 'general', { doNotDisturb: on });
 }

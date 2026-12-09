@@ -7,6 +7,7 @@ import {
   sessionMarker,
   type Session,
 } from './crash-report.ts';
+import { DAY_MS } from '../support/time.ts';
 
 type CrashReportsSetting = 'off' | 'local' | 'ask';
 
@@ -26,7 +27,6 @@ export interface CrashFiles {
 
 /** A crash report older than this is no longer worth keeping. */
 const REPORT_DAYS = 30;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface CrashReportDependencies {
   readonly files: CrashFiles;

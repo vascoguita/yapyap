@@ -13,7 +13,7 @@ import {
   type ShortcutId,
 } from '../../shared/shortcuts.ts';
 import type { SettingsService } from '../settings/service.ts';
-import { argumentsOf, noArguments } from '../ipc/arguments.ts';
+import { noArguments, operation } from '../ipc/arguments.ts';
 import type { ChromeHandler } from '../ipc/chrome.ts';
 
 const text = en.shortcuts;
@@ -24,7 +24,7 @@ const MAX_ACCELERATOR = 64;
 type Service = Pick<SettingsService, 'current' | 'update'>;
 
 /** New keys of a sane length, or null to go back to YapYap's own. */
-const isKeysOrReset = (value: unknown): boolean =>
+const isKeysOrReset = (value: unknown): value is string | null =>
   value === null || (typeof value === 'string' && value.length <= MAX_ACCELERATOR);
 
 const isGlobal = (id: string): id is GlobalShortcutId =>
@@ -108,22 +108,22 @@ export function shortcutHandlers(
     ...list().shortcuts.map((shortcut) => shortcut.id),
     ...GLOBAL_SHORTCUTS.map((shortcut) => shortcut.id),
   ]);
+  const isKnown = (id: unknown): id is string => typeof id === 'string' && known.has(id);
   // Reset never clashes.
   const problemFor = (id: string, keys: string | null): string =>
     keys === null ? '' : problemOf(service, platform, id, keys);
   return [
     { channel: CHROME_CHANNELS.shortcutsList, accepts: noArguments, handle: list },
-    {
-      channel: CHROME_CHANNELS.shortcutsSet,
-      accepts: argumentsOf((id) => known.has(String(id)), isKeysOrReset),
-      handle: (_call, id, accelerator): ShortcutChange => {
-        const keys = accelerator as string | null;
-        const problem = problemFor(String(id), keys);
+    operation(
+      CHROME_CHANNELS.shortcutsSet,
+      [isKnown, isKeysOrReset],
+      (_call, id, keys): ShortcutChange => {
+        const problem = problemFor(id, keys);
         if (problem === '') {
-          save(service, String(id), keys);
+          save(service, id, keys);
         }
         return { ...list(), problem };
       },
-    },
+    ),
   ];
 }

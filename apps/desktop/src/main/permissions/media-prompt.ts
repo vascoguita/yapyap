@@ -1,14 +1,8 @@
-import {
-  BaseWindow,
-  BrowserWindow,
-  dialog,
-  systemPreferences,
-  type MessageBoxOptions,
-  type WebContents,
-} from 'electron';
+import { BaseWindow, systemPreferences, type MessageBoxOptions } from 'electron';
 import { en } from '../../shared/messages/en.ts';
 import { PRODUCT_NAME } from '../identity/product.ts';
-import { confirm } from '../dialogs/confirm.ts';
+import { confirm, showMessage } from '../dialogs/confirm.ts';
+import { windowOf } from '../window/window-of.ts';
 import type { ViewInfo } from '../security/views.ts';
 import type { MediaType } from './session-guard.ts';
 
@@ -39,9 +33,7 @@ async function systemAllows(
         message: TEXT.systemRefused({ device: DEVICE_NAMES[type] }),
         detail: TEXT.systemRefusedDetail,
       };
-      await (parent === undefined
-        ? dialog.showMessageBox(options)
-        : dialog.showMessageBox(parent, options));
+      await showMessage(options, parent);
       return false;
     }
   }
@@ -56,7 +48,7 @@ async function systemAllows(
  * (#724).
  */
 function windowFor(contents: object | null): Electron.BaseWindow | undefined {
-  const owner = contents === null ? null : BrowserWindow.fromWebContents(contents as WebContents);
+  const owner = contents === null ? null : windowOf(contents);
   return owner ?? BaseWindow.getFocusedWindow() ?? undefined;
 }
 

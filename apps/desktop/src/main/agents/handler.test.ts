@@ -3,7 +3,8 @@ import type { ReadChat } from '../../adapter/active-chat.ts';
 import { DEFAULT_AGENT_LIMITS, type AgentScope } from '../../shared/api/agents-api.ts';
 import { chatId } from '../assistant/chats.ts';
 import { answerAgent, type AgentHandlerDependencies } from './handler.ts';
-import { failureLock, slidingCounter } from './limits.ts';
+import { slidingCounter } from '../support/sliding-counter.ts';
+import { failureLock } from './limits.ts';
 import type { AgentToken, ListedChats } from './tokens.ts';
 import { accountQueue, type AgentPage, type ChatOpening } from './tool-steps.ts';
 

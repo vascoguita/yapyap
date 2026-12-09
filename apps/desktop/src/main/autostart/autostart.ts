@@ -1,6 +1,7 @@
 import { en } from '../../shared/messages/en.ts';
 import type { SettingsService } from '../settings/service.ts';
 import { LOGIN_FLAG } from './login-launch.ts';
+import { changeSection } from '../settings/change-section.ts';
 
 /** Whether YapYap starts when the user logs in, as the operating system sees it. */
 export interface AutostartPort {
@@ -98,10 +99,7 @@ export function syncAutostartSetting(
       port.refresh();
     }
     if (enabled !== settings.current().general.autostart) {
-      settings.update((current) => ({
-        ...current,
-        general: { ...current.general, autostart: enabled },
-      }));
+      changeSection(settings, 'general', { autostart: enabled });
     }
   } catch (error) {
     warn(`Could not check autostart: ${String(error)}`);

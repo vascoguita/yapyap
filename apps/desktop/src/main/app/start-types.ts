@@ -202,8 +202,6 @@ export interface StartDependencies<Window extends WindowPort> {
   readonly forgetAccountElsewhere: (account: string) => void;
   /** `hints.json`: the tips the user answered for good (#706). */
   readonly hintsFile: TextFile;
-  /** `welcome-due`: a headless first run left the welcome for the first desktop launch (ADR 0021). */
-  readonly welcomeDue: TextFile;
   /** `process.versions.chrome`: the identity must match the bundled engine. */
   readonly chromeVersion: string;
   readonly platform: string;

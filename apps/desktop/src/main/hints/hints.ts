@@ -4,6 +4,7 @@ import { IDLE_SECONDS } from '../privacy/privacy-screen.ts';
 import type { Settings } from '../settings/schema.ts';
 import type { SettingsService } from '../settings/service.ts';
 import { readChecked, type TextFile } from '../support/atomic-write.ts';
+import { changeSection } from '../settings/change-section.ts';
 
 /** The features YapYap tips the user about while they are off (#706). */
 export type HintId = 'spelling' | 'blurWhenIdle';
@@ -24,6 +25,7 @@ const HintsSchema = Type.Object(
       ]),
       { uniqueItems: true, maxItems: 3 },
     ),
+    welcomeDue: Type.Optional(Type.Literal(true)),
   },
   { additionalProperties: false },
 );
@@ -71,29 +73,42 @@ function act(id: HintId, deps: HintsDependencies): void {
     deps.openSpelling();
     return;
   }
-  deps.settings.update((current) => ({
-    ...current,
-    privacy: { ...current.privacy, blurWhenIdle: true },
-  }));
+  changeSection(deps.settings, 'privacy', { blurWhenIdle: true });
 }
 
 /** What was answered or said for good, kept in `hints.json`; a write that fails keeps it for this run. */
 export interface Answered {
   readonly has: (id: Remembered) => boolean;
   readonly add: (id: Remembered) => void;
+  /** A headless first run left the welcome for the first desktop launch (ADR 0021). */
+  readonly welcomeDue: () => boolean;
+  readonly setWelcomeDue: (due: boolean) => void;
 }
 
 export function answeredIn(file: TextFile, warn: (message: string) => void): Answered {
-  const never = new Set<Remembered>(readChecked(file, HintsSchema)?.never ?? []);
-  const add = (id: Remembered): void => {
-    never.add(id);
+  const saved = readChecked(file, HintsSchema);
+  const never = new Set<Remembered>(saved?.never ?? []);
+  let welcomeDue = saved?.welcomeDue === true;
+  const save = (): void => {
+    const state = { version: FORMAT_VERSION, never: [...never], ...(welcomeDue && { welcomeDue }) };
     try {
-      file.write(`${JSON.stringify({ version: FORMAT_VERSION, never: [...never] })}\n`);
+      file.write(`${JSON.stringify(state)}\n`);
     } catch {
       warn('Could not save which tips not to show again.');
     }
   };
-  return { has: (id: Remembered) => never.has(id), add };
+  return {
+    has: (id) => never.has(id),
+    add: (id) => {
+      never.add(id);
+      save();
+    },
+    welcomeDue: () => welcomeDue,
+    setWelcomeDue: (due) => {
+      welcomeDue = due;
+      save();
+    },
+  };
 }
 
 /**
