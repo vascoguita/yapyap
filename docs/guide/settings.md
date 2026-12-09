@@ -263,11 +263,13 @@ To bring settings over from another computer:
 What the file holds:
 
 - Your choices on the General, Appearance, Notifications & privacy,
-  Spelling, Downloads, Keyboard shortcuts, Network and Advanced pages.
+  Spelling, Downloads, Keyboard shortcuts and Advanced pages, except the
+  downloads folder.
 - Never your WhatsApp login, your chats or your accounts.
-- Never the AI Assistant or Agents pages, nor your API keys or passwords.
-  Importing keeps this computer's choices there, so a file someone sends
-  you cannot send your chats somewhere else.
+- Never the Network, AI Assistant or Agents pages, nor your downloads
+  folder, API keys or passwords. Importing keeps this computer's choices
+  there, so a file someone sends you cannot route your connection or your
+  chats somewhere else, nor save attachments where they would run.
 - Not your custom code.
 
 YapYap checks an imported file carefully. It refuses a file that is not a

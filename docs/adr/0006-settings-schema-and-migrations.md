@@ -47,8 +47,11 @@ through an export.
   classified. Partition names, cookies and secrets never reach an export:
   they live outside `settings.json`. A section that must stay on this
   computer stays out of exports and keeps its current values on import
-  (`LOCAL_SECTIONS`): `assistant` and `agents`, so a file cannot point the
-  assistant at another provider or server, nor turn on the MCP server.
+  (`LOCAL_SECTIONS`): `network`, `assistant` and `agents`, so a file
+  cannot route traffic through another proxy, point the assistant at
+  another provider or server, nor turn on the MCP server. The downloads
+  folder stays local the same way (`LOCAL_VALUES`), so a file cannot make
+  attachments save into a startup folder (#821).
   Import reads at most 64 KiB, requires the format marker, runs the same
   checks as loading, refuses a file of another schema version, and asks
   before replacing.

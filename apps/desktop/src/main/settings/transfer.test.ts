@@ -22,20 +22,24 @@ describe('exportSettings', () => {
     // A failure here means a new section: list it in EXPORTED_SECTIONS only
     // if it holds nothing private, and otherwise keep it out of exports and
     // keep its current values on import.
-    expect(Object.keys(SettingsSchema.properties)).toEqual([
-      'schemaVersion',
-      ...EXPORTED_SECTIONS,
-      ...LOCAL_SECTIONS,
-    ]);
+    expect(Object.keys(SettingsSchema.properties).sort()).toEqual(
+      ['schemaVersion', ...EXPORTED_SECTIONS, ...LOCAL_SECTIONS].sort(),
+    );
   });
 
   it('writes the settings under a format marker, readable by people', () => {
     const settings = defaultSettings();
     const text = exportSettings(settings);
-    const { assistant, agents, ...exported } = settings;
+    const { assistant, agents, network, ...kept } = settings;
     expect(assistant).toMatchObject({ provider: 'none' });
     expect(agents).toEqual({ enabled: false, port: 0 });
-    expect(JSON.parse(text)).toEqual({ format: 'yapyap-settings', settings: exported });
+    expect(network).toMatchObject({ proxyMode: 'system' });
+    const { folder, ...downloads } = kept.downloads;
+    expect(folder).toBe('');
+    expect(JSON.parse(text)).toEqual({
+      format: 'yapyap-settings',
+      settings: { ...kept, downloads },
+    });
     expect(text).toMatch(/^\{\n {2}"format": "yapyap-settings",\n/);
     expect(text.endsWith('}\n')).toBe(true);
   });
@@ -43,10 +47,11 @@ describe('exportSettings', () => {
   it('leaves out anything the schema does not define, whatever got into memory', () => {
     const settings = { ...defaultSettings(), session: 'cookie=secret' };
     const exported = JSON.parse(exportSettings(settings)) as { settings: Record<string, unknown> };
-    const { assistant, agents, ...expected } = defaultSettings();
-    expect(assistant).toBeDefined();
-    expect(agents).toBeDefined();
-    expect(exported.settings).toEqual(expected);
+    const { assistant, agents, network, ...expected } = defaultSettings();
+    expect([assistant, agents, network]).not.toContain(undefined);
+    const { folder, ...downloads } = expected.downloads;
+    expect(folder).toBe('');
+    expect(exported.settings).toEqual({ ...expected, downloads });
     expect(settings.session).toBe('cookie=secret');
   });
 });
@@ -152,6 +157,32 @@ describe('keepLocal', () => {
     };
     expect(keepLocal(imported, current)).toEqual({ ...imported, assistant: local });
     expect(keepLocal(current, imported).assistant).toEqual(imported.assistant);
+  });
+
+  it('keeps this installation’s proxy and downloads folder, whatever the file says (#821)', () => {
+    const current = defaultSettings();
+    current.downloads.folder = '/home/ana/Downloads';
+    const imported = defaultSettings();
+    imported.network = { proxyMode: 'manual', proxyServer: 'http://192.0.2.1:8080' };
+    imported.downloads = {
+      askWhere: false,
+      openWhenDone: true,
+      folder: '/home/ana/.config/autostart',
+    };
+    expect(keepLocal(imported, current)).toEqual({
+      ...imported,
+      network: current.network,
+      downloads: { askWhere: false, openWhenDone: true, folder: '/home/ana/Downloads' },
+    });
+  });
+
+  it('leaves out the proxy and the downloads folder when exporting', () => {
+    const settings = defaultSettings();
+    settings.network = { proxyMode: 'manual', proxyServer: 'http://192.0.2.1:8080' };
+    settings.downloads.folder = '/home/ana/Downloads';
+    const text = exportSettings(settings);
+    expect(text).not.toContain('192.0.2.1');
+    expect(text).not.toContain('/home/ana');
   });
 
   it('never lets an imported file turn on the MCP server for agents (ADR 0019)', () => {

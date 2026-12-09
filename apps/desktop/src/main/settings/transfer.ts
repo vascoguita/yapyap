@@ -31,25 +31,43 @@ export const EXPORTED_SECTIONS = [
   'reliability',
   'downloads',
   'privacy',
-  'network',
   'shortcuts',
 ] as const;
 
 /**
  * Sections that stay with this installation: never exported, and kept as
  * they are on import. A file someone hands the user must not be able to
- * point the assistant at another provider or server (ADR 0017), or turn on
- * the MCP server for agents (ADR 0019).
+ * route their traffic through another proxy (#821), point the assistant at
+ * another provider or server (ADR 0017), or turn on the MCP server for
+ * agents (ADR 0019).
  */
-export const LOCAL_SECTIONS = ['assistant', 'agents'] as const;
+export const LOCAL_SECTIONS = ['network', 'assistant', 'agents'] as const;
 
-/** Imported settings, with this installation's own sections left as they are. */
+/**
+ * Values of exported sections that stay with this installation too. An
+ * imported downloads folder could be a startup folder, where an attachment
+ * saved without asking runs at the next login (#821).
+ */
+const LOCAL_VALUES = [['downloads', 'folder']] as const;
+
+/** Imported settings, with this installation's own sections and values left as they are. */
 export function keepLocal(imported: Settings, current: Settings): Settings {
   const merged: Record<string, unknown> = { ...imported };
   for (const section of LOCAL_SECTIONS) {
     merged[section] = current[section];
   }
+  for (const [section, key] of LOCAL_VALUES) {
+    merged[section] = { ...imported[section], [key]: current[section][key] };
+  }
   return merged as Settings;
+}
+
+/** A section as exported, without the values that stay with this installation. */
+function exportedSection(section: (typeof EXPORTED_SECTIONS)[number], settings: Settings): unknown {
+  const local = new Set<string>(
+    LOCAL_VALUES.filter(([owner]) => owner === section).map(([, key]) => key),
+  );
+  return Object.fromEntries(Object.entries(settings[section]).filter(([key]) => !local.has(key)));
 }
 
 /**
@@ -61,7 +79,7 @@ export function exportSettings(settings: Settings): string {
   const clean = Value.Clean(SettingsSchema, Value.Clone(settings)) as Settings;
   const exported: Record<string, unknown> = { schemaVersion: clean.schemaVersion };
   for (const section of EXPORTED_SECTIONS) {
-    exported[section] = clean[section];
+    exported[section] = exportedSection(section, clean);
   }
   return `${JSON.stringify({ format: SETTINGS_EXPORT_FORMAT, settings: exported }, null, 2)}\n`;
 }
