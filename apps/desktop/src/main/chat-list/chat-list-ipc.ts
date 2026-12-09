@@ -1,5 +1,5 @@
 import { CHAT_LIST_CHANNELS } from '../../shared/api/chat-list-api.ts';
-import { argumentsOf, noArguments } from '../ipc/arguments.ts';
+import { noArguments, operation } from '../ipc/arguments.ts';
 import {
   registerWhatsAppListeners,
   type WhatsAppIpc,
@@ -18,13 +18,9 @@ export function listenToChatList(
   senders: WhatsAppSenders,
 ): void {
   registerWhatsAppListeners(ipc, senders, [
-    {
-      channel: CHAT_LIST_CHANNELS.resize,
-      accepts: argumentsOf(isChatListWidth),
-      handle: ({ account }, width) => {
-        widths.set(account, width as number);
-      },
-    },
+    operation(CHAT_LIST_CHANNELS.resize, [isChatListWidth], ({ account }, width) => {
+      widths.set(account, width);
+    }),
     {
       channel: CHAT_LIST_CHANNELS.reset,
       accepts: noArguments,

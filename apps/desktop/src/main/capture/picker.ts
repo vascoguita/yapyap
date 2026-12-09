@@ -1,5 +1,5 @@
 import { CHROME_CHANNELS, type PickerOffer } from '../../shared/api/chrome-api.ts';
-import { argumentsOf, isBoolean, isString, noArguments } from '../ipc/arguments.ts';
+import { isBoolean, isString, noArguments, operation } from '../ipc/arguments.ts';
 import type { ChromeCall, ChromeHandler } from '../ipc/chrome.ts';
 import type { CaptureChoice, CaptureSource } from '../permissions/session-guard.ts';
 
@@ -87,13 +87,13 @@ function pickerHandlers(
   owned: (call: ChromeCall) => ActivePick,
   offerAudio: boolean,
 ): ChromeHandler[] {
-  const choose = (call: ChromeCall, id: unknown, audio: unknown): void => {
+  const choose = (call: ChromeCall, id: string, audio: boolean): void => {
     const pick = owned(call);
     const video = pick.sources.find((source) => source.id === id);
     if (video === undefined) {
       throw new Error('That source was not offered.');
     }
-    pick.settle(audio === true && offerAudio ? { video, audio: 'loopback' } : { video });
+    pick.settle(audio && offerAudio ? { video, audio: 'loopback' } : { video });
   };
   return [
     {
@@ -101,11 +101,7 @@ function pickerHandlers(
       accepts: noArguments,
       handle: (call) => toOffer(owned(call), offerAudio),
     },
-    {
-      channel: CHROME_CHANNELS.pickerChoose,
-      accepts: argumentsOf(isString, isBoolean),
-      handle: choose,
-    },
+    operation(CHROME_CHANNELS.pickerChoose, [isString, isBoolean], choose),
     {
       channel: CHROME_CHANNELS.pickerCancel,
       accepts: noArguments,

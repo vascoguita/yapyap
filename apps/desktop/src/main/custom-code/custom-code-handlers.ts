@@ -2,7 +2,10 @@ import { CHROME_CHANNELS, type CustomCodeView } from '../../shared/api/chrome-ap
 import { ALL_ACCOUNTS, isSnippetText, type CustomCode } from '../../shared/custom-code.ts';
 import { en } from '../../shared/messages/en.ts';
 import { isCustomCode, type CustomCodeController } from './custom-code.ts';
-import { argumentsOf, isString, noArguments } from '../ipc/arguments.ts';
+import { isString, noArguments, operation } from '../ipc/arguments.ts';
+
+/** Snippet text to try, or null to stop trying one. */
+const isPreviewCss = (css: unknown): css is string | null => css === null || isSnippetText(css);
 import type { ChromeHandler } from '../ipc/chrome.ts';
 
 type AccountList = () => readonly { readonly id: string; readonly name: string }[];
@@ -38,22 +41,14 @@ export function customCodeHandlers(
   const known = (): Set<string> => new Set(view().scopes.map((scope) => scope.id));
   return [
     { channel: CHROME_CHANNELS.customCodeGet, accepts: noArguments, handle: view },
-    {
-      channel: CHROME_CHANNELS.customCodeSave,
-      accepts: argumentsOf(isCustomCode),
-      handle: (_call, value) => {
-        code.save(tidy(value as CustomCode, known()));
-        return view();
-      },
-    },
-    {
-      channel: CHROME_CHANNELS.customCodePreview,
-      accepts: argumentsOf(isString, (css) => css === null || isSnippetText(css)),
-      handle: (_call, scope, css) => {
-        if (known().has(scope as string)) {
-          code.preview(scope as string, (css as string | null) ?? undefined);
-        }
-      },
-    },
+    operation(CHROME_CHANNELS.customCodeSave, [isCustomCode], (_call, value) => {
+      code.save(tidy(value, known()));
+      return view();
+    }),
+    operation(CHROME_CHANNELS.customCodePreview, [isString, isPreviewCss], (_call, scope, css) => {
+      if (known().has(scope)) {
+        code.preview(scope, css ?? undefined);
+      }
+    }),
   ];
 }

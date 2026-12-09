@@ -1,7 +1,7 @@
 import { CHROME_CHANNELS, MAX_REPORT_DESCRIPTION } from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
 import { bugReportUrl } from './crash-report.ts';
-import { argumentsOf, noArguments } from '../ipc/arguments.ts';
+import { noArguments, operation } from '../ipc/arguments.ts';
 import type { ChromeHandler } from '../ipc/chrome.ts';
 
 /** The issue title: the description's first line, shortened. */
@@ -47,27 +47,17 @@ export function problemReportHandlers(deps: ProblemReportDependencies): ChromeHa
       accepts: noArguments,
       handle: () => deps.diagnostics(),
     },
-    {
-      channel: CHROME_CHANNELS.reportOpen,
-      accepts: argumentsOf(isDescription),
-      handle: async (_call, description) => {
-        const text = (description as string).trim();
-        const diagnostics = await deps.diagnostics();
-        await deps.writeClipboard(reportText(text, diagnostics));
-        await deps.openExternal(
-          bugReportUrl({ title: titleOf(text), whatHappened: text, diagnostics }),
-        );
-      },
-    },
-    {
-      channel: CHROME_CHANNELS.reportCopy,
-      accepts: argumentsOf(isDescription),
-      handle: async (_call, description) => {
-        await deps.writeClipboard(
-          reportText((description as string).trim(), await deps.diagnostics()),
-        );
-      },
-    },
+    operation(CHROME_CHANNELS.reportOpen, [isDescription], async (_call, description) => {
+      const text = description.trim();
+      const diagnostics = await deps.diagnostics();
+      await deps.writeClipboard(reportText(text, diagnostics));
+      await deps.openExternal(
+        bugReportUrl({ title: titleOf(text), whatHappened: text, diagnostics }),
+      );
+    }),
+    operation(CHROME_CHANNELS.reportCopy, [isDescription], async (_call, description) => {
+      await deps.writeClipboard(reportText(description.trim(), await deps.diagnostics()));
+    }),
     {
       channel: CHROME_CHANNELS.reportTrace,
       accepts: noArguments,

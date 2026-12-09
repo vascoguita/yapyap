@@ -7,7 +7,7 @@ import { AGENT_SCOPES } from '../../shared/api/agents-api.ts';
 import { CHROME_CHANNELS } from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
 import { isChatId } from '../assistant/chats.ts';
-import { argumentsOf, isString, noArguments } from '../ipc/arguments.ts';
+import { isString, noArguments, operation } from '../ipc/arguments.ts';
 import type { ChromeHandler } from '../ipc/chrome.ts';
 import type { AgentServer } from './server.ts';
 import { ACCOUNT_ID_LENGTH, checkSpec } from './token-spec.ts';
@@ -24,11 +24,15 @@ export interface AgentsSettingsDependencies {
 /** The longest text Settings copies: a command with a token in it. */
 const MAX_COPY = 1024;
 
-const isTokenId = (value: unknown): boolean =>
+const isTokenId = (value: unknown): value is string =>
   typeof value === 'string' && /^[0-9a-f]{16}$/.test(value);
 
-const isAccountId = (value: unknown): boolean =>
+const isAccountId = (value: unknown): value is string =>
   isString(value) && value.length <= ACCOUNT_ID_LENGTH;
+
+const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null;
+
+const isCopyText = (value: unknown): value is string => isString(value) && value.length <= MAX_COPY;
 
 /** One step narrower, as Settings asks for it: a scope, an account or a chat less. */
 function isNarrowing(value: unknown): value is AgentNarrowingStep {
@@ -89,35 +93,19 @@ async function openChatName(deps: AgentsSettingsDependencies, account: string) {
 export function agentsHandlers(deps: AgentsSettingsDependencies): ChromeHandler[] {
   return [
     { channel: CHROME_CHANNELS.agentsView, accepts: noArguments, handle: () => viewOf(deps) },
-    {
-      channel: CHROME_CHANNELS.agentsCreate,
-      accepts: argumentsOf((spec) => typeof spec === 'object' && spec !== null),
-      handle: (_call, spec) => create(deps, spec),
-    },
-    {
-      channel: CHROME_CHANNELS.agentsRevoke,
-      accepts: argumentsOf(isTokenId),
-      handle: (_call, id) => {
-        deps.tokens.revoke(id as string);
-      },
-    },
-    {
-      channel: CHROME_CHANNELS.agentsNarrow,
-      accepts: argumentsOf(isTokenId, isNarrowing),
-      handle: (_call, id, step) => deps.tokens.narrow(id as string, step as AgentNarrowingStep),
-    },
+    operation(CHROME_CHANNELS.agentsCreate, [isObject], (_call, spec) => create(deps, spec)),
+    operation(CHROME_CHANNELS.agentsRevoke, [isTokenId], (_call, id) => {
+      deps.tokens.revoke(id);
+    }),
+    operation(CHROME_CHANNELS.agentsNarrow, [isTokenId, isNarrowing], (_call, id, step) =>
+      deps.tokens.narrow(id, step),
+    ),
     { channel: CHROME_CHANNELS.agentsNewPort, accepts: noArguments, handle: deps.server.newPort },
-    {
-      channel: CHROME_CHANNELS.agentsOpenChat,
-      accepts: argumentsOf(isAccountId),
-      handle: (_call, account) => openChatName(deps, account as string),
-    },
-    {
-      channel: CHROME_CHANNELS.agentsCopy,
-      accepts: argumentsOf((text) => isString(text) && text.length <= MAX_COPY),
-      handle: (_call, text) => {
-        deps.writeClipboard(text as string);
-      },
-    },
+    operation(CHROME_CHANNELS.agentsOpenChat, [isAccountId], (_call, account) =>
+      openChatName(deps, account),
+    ),
+    operation(CHROME_CHANNELS.agentsCopy, [isCopyText], (_call, text) => {
+      deps.writeClipboard(text);
+    }),
   ];
 }

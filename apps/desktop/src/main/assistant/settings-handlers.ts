@@ -3,7 +3,7 @@ import {
   type AssistantView,
   type KeyedProvider,
 } from '../../shared/api/chrome-api.ts';
-import { argumentsOf, isString, noArguments } from '../ipc/arguments.ts';
+import { isString, noArguments, operation } from '../ipc/arguments.ts';
 import type { ChromeHandler } from '../ipc/chrome.ts';
 import type { SettingsService } from '../settings/service.ts';
 import { problemWords, setupWords } from './bar-words.ts';
@@ -65,6 +65,8 @@ async function viewOf(deps: AssistantSettingsDependencies): Promise<AssistantVie
   };
 }
 
+const isPastedKey = (key: unknown): key is string => pastedKey(key) !== undefined;
+
 const isProvider = (value: unknown): value is KeyedProvider =>
   (KEYED_PROVIDERS as readonly unknown[]).includes(value);
 
@@ -84,17 +86,12 @@ function setupHandlers(deps: AssistantSettingsDependencies): ChromeHandler[] {
     return result;
   };
   return [
-    {
-      channel: CHROME_CHANNELS.assistantSaveKey,
-      accepts: argumentsOf(isProvider, (key) => pastedKey(key) !== undefined),
-      handle: (_call, provider, key) =>
-        changing(() => deps.keys.save(provider as KeyedProvider, String(pastedKey(key)))),
-    },
-    {
-      channel: CHROME_CHANNELS.assistantForgetKey,
-      accepts: argumentsOf(isProvider),
-      handle: (_call, provider) => changing(() => deps.keys.forget(provider as KeyedProvider)),
-    },
+    operation(CHROME_CHANNELS.assistantSaveKey, [isProvider, isPastedKey], (_call, provider, key) =>
+      changing(() => deps.keys.save(provider, String(pastedKey(key)))),
+    ),
+    operation(CHROME_CHANNELS.assistantForgetKey, [isProvider], (_call, provider) =>
+      changing(() => deps.keys.forget(provider)),
+    ),
   ];
 }
 
@@ -108,23 +105,17 @@ export function assistantHandlers(deps: AssistantSettingsDependencies): ChromeHa
   return [
     { channel: CHROME_CHANNELS.assistantView, accepts: noArguments, handle: () => viewOf(deps) },
     ...setupHandlers(deps),
-    {
-      channel: CHROME_CHANNELS.assistantTestKey,
-      accepts: argumentsOf(isProvider),
-      handle: (_call, provider) => testKey(deps, provider as KeyedProvider),
-    },
+    operation(CHROME_CHANNELS.assistantTestKey, [isProvider], (_call, provider) =>
+      testKey(deps, provider),
+    ),
     {
       channel: CHROME_CHANNELS.assistantFindServers,
       accepts: noArguments,
       handle: () => deps.findServers(),
     },
-    {
-      channel: CHROME_CHANNELS.assistantForgetChat,
-      accepts: argumentsOf(isString, isChatId),
-      handle: (_call, account, id) => {
-        deps.chats.forget(account as string, id as string);
-      },
-    },
+    operation(CHROME_CHANNELS.assistantForgetChat, [isString, isChatId], (_call, account, id) => {
+      deps.chats.forget(account, id);
+    }),
     {
       channel: CHROME_CHANNELS.assistantAllowOpenChat,
       accepts: noArguments,

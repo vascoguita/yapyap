@@ -7,7 +7,7 @@ import type { Settings } from '../settings/schema.ts';
 import type { SettingsService } from '../settings/service.ts';
 import type { DictionaryWatch } from './dictionaries.ts';
 import { spellingLanguagesOf } from './spelling.ts';
-import { argumentsOf, noArguments } from '../ipc/arguments.ts';
+import { noArguments, operation } from '../ipc/arguments.ts';
 import type { ChromeHandler } from '../ipc/chrome.ts';
 
 /** Where Settings' languages come from. */
@@ -41,7 +41,10 @@ async function snapshotOf(
 }
 
 /** Only distinct languages that have a dictionary, and no more than the limit. */
-function acceptsLanguages(languages: unknown, available: readonly string[]): boolean {
+function acceptsLanguages(
+  languages: unknown,
+  available: readonly string[],
+): languages is readonly string[] {
   return (
     Array.isArray(languages) &&
     languages.length <= MAX_SPELLING_LANGUAGES &&
@@ -92,17 +95,17 @@ export function spellingHandlers(
   const snapshot = (): Promise<SpellingLanguages> => snapshotOf(settings.current(), sources);
   return [
     { channel: CHROME_CHANNELS.spellingLanguages, accepts: noArguments, handle: snapshot },
-    {
-      channel: CHROME_CHANNELS.spellingChoose,
-      accepts: argumentsOf((languages) => acceptsLanguages(languages, sources.available())),
-      handle: (_call, languages) => {
+    operation(
+      CHROME_CHANNELS.spellingChoose,
+      [(languages) => acceptsLanguages(languages, sources.available())],
+      (_call, languages) => {
         settings.update((current) => ({
           ...current,
-          spelling: { ...current.spelling, languages: [...(languages as string[])] },
+          spelling: { ...current.spelling, languages: [...languages] },
         }));
         return snapshot();
       },
-    },
+    ),
     ...dictionaryHandlers(settings, sources, snapshot),
   ];
 }

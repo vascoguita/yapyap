@@ -1,5 +1,5 @@
 import { SHARE_CHANNELS } from '../../shared/api/share-api.ts';
-import { argumentsOf } from '../ipc/arguments.ts';
+import { operation } from '../ipc/arguments.ts';
 import {
   registerWhatsAppListeners,
   type WhatsAppIpc,
@@ -57,23 +57,15 @@ function sharesOf(
 export function trackShares(ipc: WhatsAppIpc<ShareSender>, deps: ShareDependencies): ScreenShares {
   const bySender: SharesBySender = new Map();
   registerWhatsAppListeners(ipc, deps, [
-    {
-      channel: SHARE_CHANNELS.started,
-      accepts: argumentsOf(isId),
-      handle: ({ sender, account }, id) => {
-        sharesOf(bySender, sender, deps.onChange).set(id as string, account);
+    operation(SHARE_CHANNELS.started, [isId], ({ sender, account }, id) => {
+      sharesOf(bySender, sender, deps.onChange).set(id, account);
+      deps.onChange();
+    }),
+    operation(SHARE_CHANNELS.ended, [isId], ({ sender }, id) => {
+      if (bySender.get(sender)?.delete(id) === true) {
         deps.onChange();
-      },
-    },
-    {
-      channel: SHARE_CHANNELS.ended,
-      accepts: argumentsOf(isId),
-      handle: ({ sender }, id) => {
-        if (bySender.get(sender)?.delete(id as string) === true) {
-          deps.onChange();
-        }
-      },
-    },
+      }
+    }),
   ]);
   return {
     sharing: () => new Set([...bySender.values()].flatMap((shares) => [...shares.values()])),

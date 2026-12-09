@@ -6,7 +6,7 @@ import {
 import type { SettingsService } from '../settings/service.ts';
 import type { ViewRegistry } from '../security/views.ts';
 import { CHROME_ORIGIN, CHROME_VIEW } from '../chrome/assets.ts';
-import { argumentsOf, isBoolean, noArguments } from '../ipc/arguments.ts';
+import { isBoolean, noArguments, operation } from '../ipc/arguments.ts';
 import type { ChromeHandler } from '../ipc/chrome.ts';
 
 /** Wide enough for a 40-character name to wrap onto two lines at most. */
@@ -81,29 +81,17 @@ export function sidebarHandlers(
       accepts: noArguments,
       handle: () => slot.current?.state ?? null,
     },
-    {
-      channel: CHROME_CHANNELS.sidebarSwitch,
-      accepts: argumentsOf(listed),
-      handle: (_call, id) => {
-        slot.current?.switchTo(id as string);
-      },
-    },
-    {
-      channel: CHROME_CHANNELS.sidebarStopSharing,
-      accepts: argumentsOf(sharing),
-      handle: (_call, id) => {
-        slot.current?.stopSharing(id as string);
-      },
-    },
-    {
-      channel: CHROME_CHANNELS.sidebarSetCompact,
-      accepts: argumentsOf(isBoolean),
-      handle: (_call, compact) => {
-        settings.update((current) => ({
-          ...current,
-          appearance: { ...current.appearance, compactSidebar: compact as boolean },
-        }));
-      },
-    },
+    operation(CHROME_CHANNELS.sidebarSwitch, [listed], (_call, id) => {
+      slot.current?.switchTo(id);
+    }),
+    operation(CHROME_CHANNELS.sidebarStopSharing, [sharing], (_call, id) => {
+      slot.current?.stopSharing(id);
+    }),
+    operation(CHROME_CHANNELS.sidebarSetCompact, [isBoolean], (_call, compactSidebar) => {
+      settings.update((current) => ({
+        ...current,
+        appearance: { ...current.appearance, compactSidebar },
+      }));
+    }),
   ];
 }
