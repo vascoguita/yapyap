@@ -7,6 +7,8 @@ import {
   parseLatestRelease,
   RECENT_RELEASES_API,
   releaseFetcher,
+  showHeldNotice,
+  type NoticeNotification,
   watchForReleases,
 } from './update-notice.ts';
 
@@ -234,5 +236,38 @@ describe('watchForReleases', () => {
     t.tick();
     await flush();
     expect(t.deps.showNotice).toHaveBeenCalledOnce();
+  });
+});
+
+describe('showHeldNotice', () => {
+  function notice() {
+    const listeners = new Map<string, () => void>();
+    return {
+      on: vi.fn((event: 'click' | 'close', listener: () => void) => {
+        listeners.set(event, listener);
+      }),
+      show: vi.fn(),
+      fire: (event: string) => listeners.get(event)?.(),
+    };
+  }
+
+  it('holds the notice until it is clicked, then opens the release (#826)', () => {
+    const held = new Set<NoticeNotification>();
+    const open = vi.fn();
+    const shown = notice();
+    showHeldNotice(shown, 'https://example.org/r', open, held);
+    expect(shown.show).toHaveBeenCalledOnce();
+    expect(held.has(shown)).toBe(true);
+    shown.fire('click');
+    expect(open).toHaveBeenCalledExactlyOnceWith('https://example.org/r');
+    expect(held.size).toBe(0);
+  });
+
+  it('lets go of a notice closed unclicked', () => {
+    const held = new Set<NoticeNotification>();
+    const shown = notice();
+    showHeldNotice(shown, 'https://example.org/r', vi.fn(), held);
+    shown.fire('close');
+    expect(held.size).toBe(0);
   });
 });

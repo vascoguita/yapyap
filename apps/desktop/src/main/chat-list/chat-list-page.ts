@@ -1,6 +1,7 @@
 import { chatListWidthRender, type ListContent } from '../../adapter/chat-list-width.ts';
 import { runInAdapterWorld, type AdapterPage } from '../../adapter/world.ts';
 import { en } from '../../shared/messages/en.ts';
+import { oneAtATime } from '../support/one-at-a-time.ts';
 import type { ChatListWidths } from './widths.ts';
 
 /**
@@ -44,25 +45,29 @@ function contentOf(width: number | undefined): ListContent {
  */
 export function inPageChatList(port: ChatListPort): InPageChatList {
   let active: (() => ActiveAccount) | undefined;
-  const render = (): void => {
+  const render = async (): Promise<void> => {
     if (active !== undefined) {
       const { account, page } = active();
       // A page that went away, or one between loads, is sized at the next render.
-      runInAdapterWorld(page, chatListWidthRender(contentOf(port.widths.get(account)))).catch(
+      await runInAdapterWorld(page, chatListWidthRender(contentOf(port.widths.get(account)))).catch(
         () => undefined,
       );
     }
   };
+  // A page that answers slowly, as while it loads, gets one render at a time (#826).
+  const renderOnce = oneAtATime(render);
   port.every(() => {
     if (port.visible()) {
-      render();
+      renderOnce();
     }
   }, RENDER_EVERY_MS);
   return {
     follow: (source) => {
       active = source;
-      render();
+      void render();
     },
-    refresh: render,
+    refresh: () => {
+      void render();
+    },
   };
 }

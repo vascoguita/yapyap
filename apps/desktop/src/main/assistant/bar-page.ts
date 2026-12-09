@@ -8,6 +8,7 @@ import { runInAdapterWorld, type AdapterPage } from '../../adapter/world.ts';
 import type { AssistantBarState, BarSummary } from '../../shared/api/assistant-bar-api.ts';
 import { en } from '../../shared/messages/en.ts';
 import type { HintId } from '../hints/hints.ts';
+import { oneAtATime } from '../support/one-at-a-time.ts';
 import { POLISH_STYLES } from './rewrites.ts';
 
 /** Where the assistant shows and sends its state, once the main window has accounts. */
@@ -166,17 +167,20 @@ export function inPageAssistantBar(
   let visible = false;
   let timer: ReturnType<typeof setInterval> | undefined;
   let last: AdapterPage | undefined;
-  const render = (): void => {
+  const render = async (): Promise<void> => {
     const page = port.activePage();
-    if (last !== undefined && last !== page) {
-      void renderIn(last, state(), false, null);
-    }
+    const leaving = last !== undefined && last !== page ? last : undefined;
     last = page;
-    void renderIn(page, state(), visible, hintContentOf(port.hint()));
+    await Promise.all([
+      leaving && renderIn(leaving, state(), false, null),
+      renderIn(page, state(), visible, hintContentOf(port.hint())),
+    ]);
   };
+  // A page that answers slowly, as while it loads, gets one render at a time (#826).
+  const renderOnce = oneAtATime(render);
   const tick = (): void => {
     if (port.onScreen()) {
-      render();
+      renderOnce();
     }
   };
   const publish = (): void => {
@@ -185,7 +189,7 @@ export function inPageAssistantBar(
       clearInterval(timer);
       timer = shows ? setInterval(tick, RENDER_EVERY_MS) : undefined;
     }
-    render();
+    void render();
   };
   return {
     show: (shown) => {

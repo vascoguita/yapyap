@@ -56,6 +56,18 @@ describe('inPageChatList', () => {
     expect(work.executeJavaScriptInIsolatedWorld).toHaveBeenCalledExactlyOnceWith(...sized('null'));
   });
 
+  it('waits for a slow page before sizing its list again (#826)', async () => {
+    const t = setup();
+    const list = inPageChatList(t.port);
+    const slow = { executeJavaScriptInIsolatedWorld: vi.fn(() => new Promise(() => undefined)) };
+    list.follow(() => ({ account: 'personal', page: slow }));
+    t.tick();
+    t.tick();
+    await Promise.resolve();
+    t.tick();
+    expect(slow.executeJavaScriptInIsolatedWorld).toHaveBeenCalledTimes(2);
+  });
+
   it('sizes it again on its timer only while the window shows', () => {
     const t = setup();
     const list = inPageChatList(t.port);

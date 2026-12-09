@@ -47,6 +47,8 @@ export function saveAccounts(userData: string, accounts: Accounts, current?: str
 /**
  * A removed account's data is cleared at once, but Chromium keeps its
  * folder open until YapYap quits, so the folder goes at the next start.
+ * A folder another program holds, as Windows can lock one, waits for the
+ * start after: it never stops YapYap from starting (#826).
  */
 function removeOrphans(
   userData: string,
@@ -55,6 +57,10 @@ function removeOrphans(
 ): void {
   const kept = new Set(accounts.accounts.map((account) => account.id));
   for (const id of partitionIds.filter((candidate) => !kept.has(candidate))) {
-    rmSync(join(userData, PARTITIONS_FOLDER, `account-${id}`), { recursive: true, force: true });
+    try {
+      rmSync(join(userData, PARTITIONS_FOLDER, `account-${id}`), { recursive: true, force: true });
+    } catch {
+      // Tried again at the next start.
+    }
   }
 }

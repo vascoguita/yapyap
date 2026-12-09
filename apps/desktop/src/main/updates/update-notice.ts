@@ -129,3 +129,31 @@ export function watchForReleases(deps: UpdateNoticeDependencies): void {
   run();
   deps.every(run, NOTICE_INTERVAL_MS);
 }
+
+/** A system notification, as the update notice uses one. */
+export interface NoticeNotification {
+  on(event: 'click' | 'close', listener: () => void): unknown;
+  show(): void;
+}
+
+/**
+ * Shows `notice`, opening `url` when it is clicked. The notice is held
+ * until it is clicked or closed: one nothing refers to may be collected,
+ * and its click lost with it (#826).
+ */
+export function showHeldNotice(
+  notice: NoticeNotification,
+  url: string,
+  open: (url: string) => unknown,
+  held: Set<NoticeNotification>,
+): void {
+  held.add(notice);
+  notice.on('click', () => {
+    held.delete(notice);
+    open(url);
+  });
+  notice.on('close', () => {
+    held.delete(notice);
+  });
+  notice.show();
+}

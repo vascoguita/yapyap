@@ -7,12 +7,29 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
+import type * as FileSystem from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ACCOUNTS_FILE, loadAccounts } from './accounts-file.ts';
 import { serializeAccounts } from './accounts.ts';
 
+// Windows locks a folder another program holds; elsewhere one cannot make
+// it so, so removing a folder that ends with LOCKED fails as it would there.
+vi.mock('node:fs', async (original) => {
+  const fs = await original<typeof FileSystem>();
+  return {
+    ...fs,
+    rmSync: (path: string, options?: object) => {
+      if (path.endsWith(LOCKED)) {
+        throw new Error('EBUSY: resource busy or locked');
+      }
+      fs.rmSync(path, options);
+    },
+  };
+});
+
+const LOCKED = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 const A = '0b6c3f0e-58a4-4a39-9a43-6f0c1c1f6a01';
 const C = 'f1e2d3c4-b5a6-4978-8a9b-0c1d2e3f4a5b';
 const dirs: string[] = [];
@@ -53,6 +70,16 @@ describe('loadAccounts', () => {
     expect(loadAccounts(dir, () => A)).toEqual(accounts);
     expect(existsSync(join(dir, 'Partitions', `account-${A}`))).toBe(false);
     expect(existsSync(join(dir, 'Partitions', `account-${C}`))).toBe(true);
+  });
+
+  it('starts with a removed account’s folder another program holds, and tries again later', () => {
+    const dir = profile();
+    const accounts = loadAccounts(dir, () => C);
+    mkdirSync(join(dir, 'Partitions', `account-${LOCKED}`), { recursive: true });
+    mkdirSync(join(dir, 'Partitions', `account-${A}`), { recursive: true });
+    expect(loadAccounts(dir, () => A)).toEqual(accounts);
+    expect(existsSync(join(dir, 'Partitions', `account-${LOCKED}`))).toBe(true);
+    expect(existsSync(join(dir, 'Partitions', `account-${A}`))).toBe(false);
   });
 
   it('leaves a valid file untouched', () => {
