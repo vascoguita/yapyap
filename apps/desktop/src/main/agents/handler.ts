@@ -1,5 +1,7 @@
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
-import { MINUTE_MS, type Counter, type FailureLock } from './limits.ts';
+import type { Counter } from '../support/sliding-counter.ts';
+import { MINUTE_MS } from '../support/time.ts';
+import type { FailureLock } from './limits.ts';
 import { bearerOf, refusalOf, type ArrivingRequest } from './request-checks.ts';
 import { claimedId, type AgentToken, type AgentTokens } from './tokens.ts';
 import type { AgentAccounts } from './tool-steps.ts';

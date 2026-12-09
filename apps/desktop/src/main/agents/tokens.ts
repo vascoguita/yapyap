@@ -10,7 +10,7 @@ import { readChecked, type TextFile } from '../support/atomic-write.ts';
 import type { SecretStore } from '../secrets/secret-store.ts';
 import { parseInternationalNumber } from '../../shared/phone-number.ts';
 import { chatId } from '../assistant/chats.ts';
-import { DAY_MS } from './limits.ts';
+import { DAY_MS } from '../support/time.ts';
 import { ACCOUNT_ID_LENGTH, LimitsSchema, ScopeSchema } from './token-spec.ts';
 
 const FORMAT_VERSION = 1;

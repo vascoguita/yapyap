@@ -1,5 +1,6 @@
 import type { Failure } from './failure.ts';
 import { en } from '../../shared/messages/en.ts';
+import { slidingCounter } from '../support/sliding-counter.ts';
 
 /** More reloads than this within the window means reloading is not helping. */
 export const MAX_RELOADS = 3;
@@ -31,21 +32,18 @@ export interface CrashGuardDependencies {
  * and restarts one that stays hung. A crash loop shows the recovery screen.
  */
 export function guardCrashes(contents: CrashableContents, deps: CrashGuardDependencies): void {
-  let reloads: number[] = [];
+  const reloads = slidingCounter(deps.now);
   // Each hang gets a number; recovering makes any pending restart stale.
   let hangs = 0;
   contents.on('render-process-gone', (_event, { reason }) => {
     if (reason === 'clean-exit') {
       return;
     }
-    const now = deps.now();
-    reloads = reloads.filter((time) => now - time < RELOAD_WINDOW_MS);
     deps.warn(`The WhatsApp renderer ended (${reason}).`);
-    if (reloads.length >= MAX_RELOADS) {
+    if (!reloads.take('reload', MAX_RELOADS, RELOAD_WINDOW_MS)) {
       deps.showFailure({ kind: 'crashed' });
       return;
     }
-    reloads.push(now);
     contents.reload();
     deps.notify(en.notices.whatsAppReloaded);
   });

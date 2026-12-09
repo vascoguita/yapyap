@@ -1,4 +1,6 @@
 import { en } from '../../shared/messages/en.ts';
+import { slidingCounter } from '../support/sliding-counter.ts';
+import { MINUTE_MS } from '../support/time.ts';
 
 /** A system notification, as Electron's `Notification` offers it. */
 interface NativeNotification {
@@ -68,7 +70,6 @@ const MAX_ID = 32;
 const MAX_TITLE = 256;
 const MAX_BODY = 1000;
 const LIMIT_PER_MINUTE = 30;
-const MINUTE_MS = 60_000;
 /** WhatsApp's picture addresses are a few hundred characters; longer ones are ignored. */
 const MAX_ICON = 2048;
 /** A slow picture never holds a notification back for long. */
@@ -122,16 +123,8 @@ function check(request: unknown): Checked | undefined {
 
 /** Notifications shown in the last minute, to stop a page from flooding the desktop. */
 function rateLimiter(now: () => number): () => boolean {
-  let recent: number[] = [];
-  return () => {
-    const time = now();
-    recent = recent.filter((shown) => time - shown < MINUTE_MS);
-    if (recent.length >= LIMIT_PER_MINUTE) {
-      return false;
-    }
-    recent.push(time);
-    return true;
-  };
+  const shown = slidingCounter(now);
+  return () => shown.take('shown', LIMIT_PER_MINUTE, MINUTE_MS);
 }
 
 /** Whether the system can show notifications; a missing service is logged once per outage. */
