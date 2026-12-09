@@ -1,9 +1,13 @@
 import type { JSX, TargetedInputEvent } from 'preact';
 import { useState } from 'preact/hooks';
-import type { ChromeApi, ProxyLoginRequest } from '../../shared/api/chrome-api.ts';
+import type {
+  ChromeApi,
+  ProxyLoginAnswer,
+  ProxyLoginRequest,
+} from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
 import { useEscapeToClose } from '../shared/escape.ts';
-import { useLoaded } from '../shared/hooks.ts';
+import { useActionStatus, useLoaded } from '../shared/hooks.ts';
 
 const text = en.proxyLogin;
 
@@ -62,37 +66,57 @@ function Remember(props: {
   );
 }
 
-function Actions(props: { readonly api: ChromeApi; readonly canSignIn: boolean }): JSX.Element {
+/** Cancel and Sign In, and why the last answer did not go through, if it did not. */
+function Actions(props: {
+  readonly status: string;
+  readonly onAnswer: (credentials: null) => void;
+  readonly canSignIn: boolean;
+}) {
   return (
-    <div class="actions">
-      <button
-        type="button"
-        onClick={() => {
-          void props.api.proxyLogin.answer(null);
-        }}
-      >
-        {en.common.cancel}
-      </button>
-      <button type="submit" disabled={!props.canSignIn}>
-        {text.signIn}
-      </button>
-    </div>
+    <>
+      {props.status === '' ? null : <p role="alert">{props.status}</p>}
+      <div class="actions">
+        <button
+          type="button"
+          onClick={() => {
+            props.onAnswer(null);
+          }}
+        >
+          {en.common.cancel}
+        </button>
+        <button type="submit" disabled={!props.canSignIn}>
+          {text.signIn}
+        </button>
+      </div>
+    </>
   );
 }
 
-function Form({
-  api,
-  request,
-}: {
+/**
+ * Answers the request. YapYap closes the window once it has the answer, so
+ * only a failure has anything to say.
+ */
+function useAnswer(api: ChromeApi) {
+  const [status, run] = useActionStatus(en.common.failed);
+  const answer = (credentials: ProxyLoginAnswer | null): void => {
+    run(() => api.proxyLogin.answer(credentials), '');
+  };
+  return [status, answer] as const;
+}
+
+interface FormProps {
   readonly api: ChromeApi;
   readonly request: ProxyLoginRequest;
-}): JSX.Element {
+}
+
+function Form({ api, request }: FormProps): JSX.Element {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
+  const [status, answer] = useAnswer(api);
   const submit = (event: SubmitEvent): void => {
     event.preventDefault();
-    void api.proxyLogin.answer({ username, password, remember: remember && request.canRemember });
+    answer({ username, password, remember: remember && request.canRemember });
   };
   return (
     <form onSubmit={submit}>
@@ -115,7 +139,7 @@ function Form({
         onChange={setPassword}
       />
       <Remember allowed={request.canRemember} checked={remember} onChange={setRemember} />
-      <Actions api={api} canSignIn={username !== ''} />
+      <Actions status={status} onAnswer={answer} canSignIn={username !== ''} />
     </form>
   );
 }
@@ -127,7 +151,13 @@ export function ProxyLogin({ api }: { readonly api: ChromeApi }): JSX.Element {
   return (
     <main class="proxy-login">
       <h1>{text.title}</h1>
-      {request == null ? null : <Form api={api} request={request} />}
+      {request == null ? (
+        <p role={request === null ? 'alert' : undefined}>
+          {request === null ? text.unavailable : en.common.loading}
+        </p>
+      ) : (
+        <Form api={api} request={request} />
+      )}
     </main>
   );
 }

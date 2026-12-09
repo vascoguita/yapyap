@@ -4,6 +4,7 @@ import type { ChromeApi, GlobalShortcutState, ShortcutList } from '../../shared/
 import { en } from '../../shared/messages/en.ts';
 import { acceleratorFromKeys } from '../../shared/shortcut-keys.ts';
 import { keysOf, type ActiveShortcut } from '../../shared/shortcuts.ts';
+import { useAttempt } from '../shared/hooks.ts';
 
 const text = en.shortcuts;
 
@@ -216,19 +217,20 @@ function GlobalTable(props: {
 function useShortcuts(api: ChromeApi) {
   const [list, setList] = useState<ShortcutList>();
   const [problem, setProblem] = useState('');
+  const [failure, attempt] = useAttempt(en.common.failed);
   useEffect(() => {
-    void api.shortcuts.list().then(setList);
-  }, [api]);
+    attempt(api.shortcuts.list(), setList);
+  }, [api, attempt]);
   const apply = useCallback(
     (id: string, accelerator: string | null) => {
-      void api.shortcuts.set(id, accelerator).then((change) => {
+      attempt(api.shortcuts.set(id, accelerator), (change) => {
         setList(change);
         setProblem(change.problem);
       });
     },
-    [api],
+    [api, attempt],
   );
-  return { list, problem, apply };
+  return { list, problem: failure === '' ? problem : failure, apply };
 }
 
 /**

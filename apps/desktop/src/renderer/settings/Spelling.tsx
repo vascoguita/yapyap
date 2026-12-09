@@ -8,6 +8,7 @@ import {
 } from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
 import { edgeTurn } from '../../shared/working-edge.ts';
+import { useAttempt, type Attempt } from '../shared/hooks.ts';
 import { Icon } from '../shared/icons.tsx';
 import { useShownDictionaries, type ShownDictionary } from './dictionary-states.ts';
 import { fieldsOf, Group, type Change } from './Field.tsx';
@@ -242,10 +243,10 @@ function ChosenByMacos({ dimmed }: { readonly dimmed: boolean }): JSX.Element {
  */
 function Dictionaries(props: {
   readonly state: SpellingLanguages;
-  readonly api: ChromeApi;
-  readonly onState: (state: SpellingLanguages) => void;
+  readonly onShowFolder: () => void;
+  readonly onRemoveUnused: () => void;
 }): JSX.Element {
-  const { state, api } = props;
+  const { state } = props;
   return (
     <Group id="spelling-dictionaries" title={text.dictionaries}>
       <div class="row">
@@ -253,7 +254,7 @@ function Dictionaries(props: {
           <p class="hint">{text.dictionariesHint({ folder: state.folder })}</p>
         </div>
         <div class="row-control">
-          <button type="button" onClick={() => void api.spelling.showFolder()}>
+          <button type="button" onClick={props.onShowFolder}>
             {text.showFolder}
           </button>
         </div>
@@ -264,10 +265,7 @@ function Dictionaries(props: {
             <p class="hint">{text.unused({ count: state.unused })}</p>
           </div>
           <div class="row-control">
-            <button
-              type="button"
-              onClick={() => void api.spelling.removeUnused().then(props.onState)}
-            >
+            <button type="button" onClick={props.onRemoveUnused}>
               {text.removeUnused}
             </button>
           </div>
@@ -277,50 +275,73 @@ function Dictionaries(props: {
   );
 }
 
-/** The languages and dictionaries, and what changes them. */
+/** The languages and dictionaries, what changes them, and what the last change failed with. */
 interface Spelling {
   readonly state: SpellingLanguages | undefined;
-  readonly setState: (state: SpellingLanguages) => void;
+  readonly problem: string;
   readonly choose: (languages: readonly string[]) => void;
   readonly retry: () => void;
+  readonly showFolder: () => void;
+  readonly removeUnused: () => void;
 }
 
-/** The languages and dictionaries, shared by Settings and the welcome (#706). */
-export function useSpelling(api: ChromeApi, checking: boolean): Spelling {
+const nothing = (): void => undefined;
+
+/**
+ * The languages and dictionaries, shared by Settings and the welcome (#706).
+ * `chosen` runs once a choice of languages is saved.
+ */
+export function useSpelling(api: ChromeApi, checking: boolean, chosen = nothing): Spelling {
   const [state, setState] = useState<SpellingLanguages>();
+  const [problem, attempt] = useAttempt(en.common.failed);
   // Turning spell checking on starts the downloads, so the page asks again (#741).
   useEffect(() => {
-    void api.spelling.languages().then(setState);
-  }, [api, checking]);
+    attempt(api.spelling.languages(), setState);
+  }, [api, attempt, checking]);
   const choose = useCallback(
     (languages: readonly string[]): void => {
-      void api.spelling.choose(languages).then(setState);
+      attempt(api.spelling.choose(languages), (next) => {
+        setState(next);
+        chosen();
+      });
     },
-    [api],
+    [api, attempt, chosen],
   );
   const retry = useCallback((): void => {
-    void api.spelling.retry().then(setState);
-  }, [api]);
-  useDownloads(api, state, setState);
-  return { state, setState, choose, retry };
+    attempt(api.spelling.retry(), setState);
+  }, [api, attempt]);
+  const showFolder = useCallback((): void => {
+    attempt(api.spelling.showFolder(), nothing);
+  }, [api, attempt]);
+  const removeUnused = useCallback((): void => {
+    attempt(api.spelling.removeUnused(), setState);
+  }, [api, attempt]);
+  useDownloads(api, state, setState, attempt);
+  return { state, problem, choose, retry, showFolder, removeUnused };
 }
 
-/** Asks again how the dictionaries stand every second while one is being downloaded. */
+/**
+ * Asks again how the dictionaries stand every second while one is being
+ * downloaded; a failed ask says so instead of throwing each second.
+ */
 function useDownloads(
   api: ChromeApi,
   state: SpellingLanguages | undefined,
   setState: (state: SpellingLanguages) => void,
+  attempt: Attempt,
 ): void {
   const downloading = Object.values(state?.dictionaries ?? {}).includes('downloading');
   useEffect(() => {
     if (!downloading) {
       return undefined;
     }
-    const timer = setInterval(() => void api.spelling.languages().then(setState), 1000);
+    const timer = setInterval(() => {
+      attempt(api.spelling.languages(), setState);
+    }, 1000);
     return () => {
       clearInterval(timer);
     };
-  }, [api, downloading, setState]);
+  }, [api, attempt, downloading, setState]);
 }
 
 /**
@@ -333,29 +354,48 @@ export function SpellingSection(props: {
   readonly onChange: Change;
 }): JSX.Element {
   const { api, snapshot, onChange } = props;
-  const { state, setState, choose, retry } = useSpelling(
-    api,
-    snapshot.values['spelling.enabled'] === true,
-  );
-  const shown = useShownDictionaries(state?.dictionaries ?? {});
+  const spelling = useSpelling(api, snapshot.values['spelling.enabled'] === true);
+  const { state } = spelling;
   const dimmed = snapshot.values['spelling.enabled'] !== true;
   return (
     <>
       <Group id="spell-checking" title={groups.spellChecking}>
         {fieldsOf(['spelling.enabled'], snapshot, onChange)}
       </Group>
+      <p role="alert">{spelling.problem}</p>
       {state === undefined || state.available.length === 0 ? null : (
-        <Dictionaries state={state} api={api} onState={setState} />
+        <Dictionaries
+          state={state}
+          onShowFolder={spelling.showFolder}
+          onRemoveUnused={spelling.removeUnused}
+        />
       )}
-      {state === undefined ? null : (
-        <Group id="spelling-languages" title={groups.spellingLanguages}>
-          {state.available.length === 0 ? (
-            <ChosenByMacos dimmed={dimmed} />
-          ) : (
-            <Picker state={state} dimmed={dimmed} onChoose={choose} onRetry={retry} shown={shown} />
-          )}
-        </Group>
-      )}
+      {state === undefined ? null : <Languages spelling={spelling} state={state} dimmed={dimmed} />}
     </>
+  );
+}
+
+/** The languages to pick from, or, on macOS, where the system picks them. */
+function Languages(props: {
+  readonly spelling: Spelling;
+  readonly state: SpellingLanguages;
+  readonly dimmed: boolean;
+}): JSX.Element {
+  const { spelling, state, dimmed } = props;
+  const shown = useShownDictionaries(state.dictionaries);
+  return (
+    <Group id="spelling-languages" title={groups.spellingLanguages}>
+      {state.available.length === 0 ? (
+        <ChosenByMacos dimmed={dimmed} />
+      ) : (
+        <Picker
+          state={state}
+          dimmed={dimmed}
+          onChoose={spelling.choose}
+          onRetry={spelling.retry}
+          shown={shown}
+        />
+      )}
+    </Group>
   );
 }

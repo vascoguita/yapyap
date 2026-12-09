@@ -133,6 +133,16 @@ describe('Sidebar', () => {
     expect(t.sidebar.switchTo).toHaveBeenCalledWith('b');
   });
 
+  it('stays as it is when a switch fails, which the pushed state shows', async () => {
+    const t = setup();
+    t.sidebar.switchTo.mockRejectedValueOnce(new Error('gone'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Work' }));
+    await vi.waitFor(() => {
+      expect(t.sidebar.switchTo).toHaveBeenCalledWith('b');
+    });
+    expect(screen.getByRole('button', { name: 'Work' })).toBeTruthy();
+  });
+
   it('shows avatars only when compact, and switches between the layouts', async () => {
     const t = setup();
     fireEvent.click(await screen.findByRole('button', { name: 'Show only avatars' }));

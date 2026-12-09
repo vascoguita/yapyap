@@ -1,8 +1,9 @@
 import type { JSX } from 'preact';
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback } from 'preact/hooks';
 import type { ChromeApi, DownloadAction, DownloadEntry } from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
 import { useEscapeToClose } from '../shared/escape.ts';
+import { useAttempt, useView } from '../shared/hooks.ts';
 
 const text = en.downloads;
 
@@ -87,10 +88,17 @@ function Row(props: {
   );
 }
 
-function List(props: {
-  readonly entries: readonly DownloadEntry[];
+/** The list, or why there is none: it loads, it could not be read, or nothing was downloaded. */
+function Entries(props: {
+  readonly entries: readonly DownloadEntry[] | null | undefined;
   readonly onAct: (id: number, action: DownloadAction) => void;
 }): JSX.Element {
+  if (props.entries === undefined) {
+    return <p class="hint">{en.common.loading}</p>;
+  }
+  if (props.entries === null) {
+    return <p role="alert">{text.unavailable}</p>;
+  }
   if (props.entries.length === 0) {
     return <p class="hint">{text.empty}</p>;
   }
@@ -106,30 +114,22 @@ function List(props: {
 /** This session's downloads, with what can be done to each (#74). */
 export function Downloads({ api }: { readonly api: ChromeApi }): JSX.Element {
   useEscapeToClose();
-  const [entries, setEntries] = useState<readonly DownloadEntry[]>([]);
-  const refresh = useCallback(() => {
-    void api.downloads.list().then(setEntries);
-  }, [api]);
-  useEffect(() => {
-    refresh();
-    const timer = setInterval(refresh, REFRESH_MS);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [refresh]);
+  const [entries, refresh] = useView(api.downloads.list, REFRESH_MS);
+  const [problem, attempt] = useAttempt(en.common.failed);
   const act = useCallback(
     (id: number, action: DownloadAction) => {
-      void api.downloads.act(id, action).then(refresh);
+      attempt(api.downloads.act(id, action), refresh);
     },
-    [api, refresh],
+    [api, attempt, refresh],
   );
   const clear = useCallback(() => {
-    void api.downloads.clear().then(refresh);
-  }, [api, refresh]);
+    attempt(api.downloads.clear(), refresh);
+  }, [api, attempt, refresh]);
   return (
-    <main class="downloads">
+    <main class="downloads" aria-busy={entries === undefined}>
       <h1>{text.title}</h1>
-      <List entries={entries} onAct={act} />
+      <Entries entries={entries} onAct={act} />
+      <p role="alert">{problem}</p>
       <p class="hint">{text.kept}</p>
       <div class="actions">
         <button type="button" onClick={clear}>

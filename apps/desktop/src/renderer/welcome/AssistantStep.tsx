@@ -114,6 +114,30 @@ export function AssistantStep(props: {
 }): JSX.Element | null {
   const { api, onChange } = props;
   const [view, reload] = useAssistantView(api);
+  if (view === undefined) {
+    return null;
+  }
+  return (
+    <section aria-labelledby="welcome-assistant">
+      <h2 id="welcome-assistant">{text.title}</h2>
+      <p class="hint">{text.intro}</p>
+      {view === null ? (
+        <p role="alert">{en.assistant.settings.unavailable}</p>
+      ) : (
+        <Choosing api={api} view={view} onChange={onChange} reload={reload} />
+      )}
+    </section>
+  );
+}
+
+/** The choices, then the key to paste for the one picked, or what comes next. */
+function Choosing(props: {
+  readonly api: ChromeApi;
+  readonly view: AssistantView;
+  readonly onChange: Change;
+  readonly reload: () => void;
+}): JSX.Element {
+  const { api, view, onChange, reload } = props;
   const [picked, setPicked] = useState<Picked>(undefined);
   const choose = useCallback(
     (provider: string, then: Picked = 'done'): void => {
@@ -122,18 +146,13 @@ export function AssistantStep(props: {
     },
     [onChange],
   );
-  if (view === null) {
-    return null;
-  }
   return (
-    <section aria-labelledby="welcome-assistant">
-      <h2 id="welcome-assistant">{text.title}</h2>
-      <p class="hint">{text.intro}</p>
+    <>
       <Options api={api} view={view} onChange={onChange} choose={choose} setPicked={setPicked} />
       {picked === 'anthropic' || picked === 'openai' ? (
         <KeyField api={api} provider={picked} saved={view.keys[picked]} onSaved={reload} />
       ) : null}
       <output aria-live="polite">{picked === 'done' ? text.done : ''}</output>
-    </section>
+    </>
   );
 }

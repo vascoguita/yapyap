@@ -71,11 +71,18 @@ describe('Welcome', () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
-  it('shows nothing while the settings cannot be read', async () => {
-    const t = setup(() => Promise.reject(new Error('gone')));
-    await vi.waitFor(() => {
-      expect(t.settings.get).toHaveBeenCalled();
-    });
-    expect(document.body.textContent).toBe('');
+  it('says so while the settings load, and when they cannot be read, and still closes', async () => {
+    setup(() => new Promise<never>(() => undefined));
+    expect(screen.getByText('Loading…')).toBeTruthy();
+    expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true');
+    cleanup();
+    setup(() => Promise.reject(new Error('gone')));
+    const failed = await screen.findByText(
+      'Your choices could not be loaded. You can make them later in Settings.',
+    );
+    expect(failed.getAttribute('role')).toBe('alert');
+    const close = vi.spyOn(window, 'close').mockImplementation(() => undefined);
+    fireEvent.click(screen.getByRole('button', { name: 'Start Using YapYap' }));
+    expect(close).toHaveBeenCalledOnce();
   });
 });

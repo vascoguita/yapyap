@@ -1,40 +1,48 @@
 import type { JSX } from 'preact';
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useState } from 'preact/hooks';
 import type { AgentsView, AgentTokenView } from '../../shared/api/agents-api.ts';
 import type { ChromeApi, SettingsSnapshot } from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
 import { AgentTokenForm, chatLabel, CreatedToken, type Created } from './AgentTokenForm.tsx';
 import { fieldsOf, Group, type Change } from './Field.tsx';
+import { useActionStatus, useAttempt, useView, type Attempt } from '../shared/hooks.ts';
 
 const text = en.agents;
 
 /** How often the view is read again while the section is open, for new activity. */
 const FOLLOW_MS = 2000;
 
-/** The agents' view, read again on request and every few seconds while the server is on. */
-function useAgentsView(api: ChromeApi, on: boolean): readonly [AgentsView | null, () => void] {
-  const [view, setView] = useState<AgentsView | null>(null);
-  const load = useCallback((): void => {
-    api.agents.view().then(setView, () => undefined);
-  }, [api]);
-  useEffect(load, [load, on]);
-  useEffect(() => {
-    if (!on) {
-      return undefined;
-    }
-    const timer = setInterval(load, FOLLOW_MS);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [on, load]);
-  return [view, load];
+/**
+ * The agents' view, undefined while it loads and null once it failed, read
+ * again on request, when the server is turned on or off, and every few
+ * seconds while it is on.
+ */
+function useAgentsView(
+  api: ChromeApi,
+  on: boolean,
+): readonly [AgentsView | null | undefined, () => void] {
+  return useView(api.agents.view, on ? FOLLOW_MS : 0);
 }
 
 const when = (time: number): string => new Date(time).toLocaleString();
 
 /** Where agents connect, once the server listens; or why it cannot, with a way out. */
 function Address(props: { readonly api: ChromeApi; readonly view: AgentsView }) {
-  const { api, view } = props;
+  const [status, run] = useActionStatus(en.common.failed);
+  return (
+    <>
+      <AddressRow {...props} run={run} />
+      <output class="group-note">{status}</output>
+    </>
+  );
+}
+
+function AddressRow(props: {
+  readonly api: ChromeApi;
+  readonly view: AgentsView;
+  readonly run: (action: () => Promise<void>, done: string) => void;
+}) {
+  const { api, view, run } = props;
   if (view.address !== null) {
     const address = view.address;
     return (
@@ -45,27 +53,47 @@ function Address(props: { readonly api: ChromeApi; readonly view: AgentsView }) 
         </div>
         <div class="row-control">
           <code class="address">{address}</code>
-          <button type="button" onClick={() => void api.agents.copy(address)}>
+          <button
+            type="button"
+            onClick={() => {
+              run(() => api.agents.copy(address), '');
+            }}
+          >
             {text.copy}
           </button>
         </div>
       </div>
     );
   }
-  if (view.problem !== '') {
+  return <NoAddress {...props} />;
+}
+
+/** Why agents cannot connect, with a way out; or, until the server listens, that it loads. */
+function NoAddress(props: {
+  readonly api: ChromeApi;
+  readonly view: AgentsView;
+  readonly run: (action: () => Promise<void>, done: string) => void;
+}) {
+  const { api, view, run } = props;
+  if (view.problem === '') {
     return (
-      <div class="row">
-        <output class="row-text problem">{view.problem}</output>
-        <button type="button" onClick={() => void api.agents.newPort()}>
-          {text.newPort}
-        </button>
-      </div>
+      <p class="row hint" aria-busy="true">
+        {en.common.loading}
+      </p>
     );
   }
   return (
-    <p class="row hint" aria-busy="true">
-      {en.common.loading}
-    </p>
+    <div class="row">
+      <output class="row-text problem">{view.problem}</output>
+      <button
+        type="button"
+        onClick={() => {
+          run(api.agents.newPort, '');
+        }}
+      >
+        {text.newPort}
+      </button>
+    </div>
   );
 }
 
@@ -100,6 +128,11 @@ interface TokenProps {
   readonly reload: () => void;
 }
 
+/** A token's own changes, which reload the list or say they failed. */
+interface TokenActions extends TokenProps {
+  readonly attempt: Attempt;
+}
+
 /** A removable item of a token: taking one away narrows it, and can never widen it. */
 function Removable(props: {
   readonly label: string;
@@ -120,9 +153,9 @@ function Removable(props: {
   );
 }
 
-function TokenScopes({ api, token, accounts, reload }: TokenProps): JSX.Element {
+function TokenScopes({ api, token, accounts, reload, attempt }: TokenActions): JSX.Element {
   const narrow = (step: Parameters<ChromeApi['agents']['narrow']>[1]) => () => {
-    void api.agents.narrow(token.id, step).then(reload);
+    attempt(api.agents.narrow(token.id, step), reload);
   };
   const names = new Map(accounts.map((account) => [account.id, account.name]));
   return (
@@ -159,6 +192,7 @@ function TokenScopes({ api, token, accounts, reload }: TokenProps): JSX.Element 
 
 function Token(props: TokenProps): JSX.Element {
   const { api, token, reload } = props;
+  const [problem, attempt] = useAttempt(en.common.failed);
   const now = Date.now();
   return (
     <li class="row token">
@@ -170,10 +204,16 @@ function Token(props: TokenProps): JSX.Element {
             ? text.tokens.neverUsed
             : text.tokens.lastUsed({ date: when(token.lastUsed) })}
         </p>
-        <TokenScopes {...props} />
+        <TokenScopes {...props} attempt={attempt} />
+        <p role="alert">{problem}</p>
       </div>
       <div class="row-control">
-        <button type="button" onClick={() => void api.agents.revoke(token.id).then(reload)}>
+        <button
+          type="button"
+          onClick={() => {
+            attempt(api.agents.revoke(token.id), reload);
+          }}
+        >
           {text.tokens.revoke}
         </button>
       </div>
@@ -228,6 +268,7 @@ function Tokens(props: {
   readonly api: ChromeApi;
   readonly view: AgentsView;
   readonly reload: () => void;
+  readonly onUnsaved?: ((question: string) => void) | undefined;
 }): JSX.Element {
   const { api, view, reload } = props;
   const { creating, setCreating, created, show, cancel, done } = useNewToken(reload);
@@ -248,7 +289,13 @@ function Tokens(props: {
       </div>
       {created === null ? null : <CreatedToken api={api} created={created} onDone={done} />}
       {creating ? (
-        <AgentTokenForm api={api} accounts={view.accounts} onCreated={show} onCancel={cancel} />
+        <AgentTokenForm
+          api={api}
+          accounts={view.accounts}
+          onCreated={show}
+          onCancel={cancel}
+          onUnsaved={props.onUnsaved}
+        />
       ) : null}
       <TokenList {...props} />
     </div>
@@ -282,37 +329,39 @@ export function AgentsSection(props: {
   readonly api: ChromeApi;
   readonly snapshot: SettingsSnapshot;
   readonly onChange: Change;
+  readonly onUnsaved?: ((question: string) => void) | undefined;
 }): JSX.Element {
   const { api, snapshot, onChange } = props;
   const on = snapshot.values['agents.enabled'] === true;
   const [view, reload] = useAgentsView(api, on);
   return (
-    <div class="agents" aria-busy={on && view === null}>
+    <div class="agents" aria-busy={on && view === undefined}>
       <Group id="agents-access" title={text.access}>
         {fieldsOf(['agents.enabled'], snapshot, onChange)}
-        {on && view !== null ? <Address api={api} view={view} /> : null}
+        {on && view != null ? <Address api={api} view={view} /> : null}
       </Group>
-      <AgentsDetails api={api} view={view} on={on} reload={reload} />
+      <AgentsDetails api={api} view={view} on={on} reload={reload} onUnsaved={props.onUnsaved} />
     </div>
   );
 }
 
 function AgentsDetails(props: {
   readonly api: ChromeApi;
-  readonly view: AgentsView | null;
+  readonly view: AgentsView | null | undefined;
   readonly on: boolean;
   readonly reload: () => void;
+  readonly onUnsaved: ((question: string) => void) | undefined;
 }): JSX.Element {
   const { api, view, on, reload } = props;
   if (!on) {
     return <p class="group-note">{text.off}</p>;
   }
-  if (view === null) {
-    return <p>{en.common.loading}</p>;
+  if (view == null) {
+    return view === undefined ? <p>{en.common.loading}</p> : <p role="alert">{text.unavailable}</p>;
   }
   return (
     <>
-      <Tokens api={api} view={view} reload={reload} />
+      <Tokens api={api} view={view} reload={reload} onUnsaved={props.onUnsaved} />
       <Activity view={view} />
     </>
   );

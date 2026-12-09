@@ -9,6 +9,7 @@ export interface Messages {
     readonly close: string;
     readonly discard: string;
     readonly keepEditing: string;
+    readonly failed: string;
   };
   readonly about: {
     readonly title: string;
@@ -53,7 +54,6 @@ export interface Messages {
       readonly 'load-failed': { readonly title: string; readonly advice: string };
       readonly crashed: { readonly title: string; readonly advice: string };
     };
-    readonly failed: string;
     readonly retry: string;
     readonly retrying: string;
     readonly clearCache: string;
@@ -294,6 +294,7 @@ export interface Messages {
     readonly notifications: string;
     readonly notificationsNote: string;
     readonly start: string;
+    readonly unavailable: string;
   };
   readonly trace: {
     readonly confirm: string;
@@ -325,6 +326,8 @@ export interface Messages {
     readonly slowHint: string;
     readonly trace: string;
     readonly discard: string;
+    readonly diagnosticsFailed: string;
+    readonly traceFailed: string;
   };
   readonly accounts: {
     readonly defaultName: string;
@@ -439,6 +442,7 @@ export interface Messages {
         readonly works: string;
         readonly cannotKeep: string;
         readonly empty: string;
+        readonly saveFailed: string;
       };
       readonly server: {
         readonly title: string;
@@ -459,6 +463,7 @@ export interface Messages {
         readonly current: (params: { readonly server: string | number }) => string;
         readonly keyLabel: string;
         readonly keyHint: string;
+        readonly findFailed: string;
       };
       readonly model: {
         readonly auto: string;
@@ -485,6 +490,8 @@ export interface Messages {
           }) => string;
         };
       };
+      readonly unavailable: string;
+      readonly discard: string;
     };
     readonly bar: {
       readonly label: string;
@@ -658,6 +665,8 @@ export interface Messages {
       readonly sendWarning: string;
       readonly create: string;
       readonly cancel: string;
+      readonly failed: string;
+      readonly discard: string;
     };
     readonly created: {
       readonly title: string;
@@ -687,6 +696,7 @@ export interface Messages {
       readonly note: string;
     };
     readonly trayStop: string;
+    readonly unavailable: string;
   };
   readonly headless: {
     readonly agents: (params: { readonly address: string | number }) => string;
@@ -726,6 +736,7 @@ export interface Messages {
       readonly file: string | number;
     }) => string;
     readonly kept: string;
+    readonly unavailable: string;
   };
   readonly customCode: {
     readonly warning: string;
@@ -750,6 +761,7 @@ export interface Messages {
     readonly saved: string;
     readonly failed: string;
     readonly discard: string;
+    readonly unavailable: string;
   };
   readonly shortcuts: {
     readonly global: string;
@@ -831,6 +843,7 @@ export interface Messages {
     readonly rememberHint: string;
     readonly cannotRemember: string;
     readonly signIn: string;
+    readonly unavailable: string;
   };
   readonly badge: { readonly unread: (params: { readonly count: number }) => string };
   readonly tray: {

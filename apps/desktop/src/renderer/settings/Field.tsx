@@ -15,6 +15,9 @@ const text = en.settings;
 
 export type Change = (id: string, value: SettingValue) => void;
 
+/** A change that settles once it is saved or has failed, and never rejects. */
+export type SavedChange = (id: string, value: SettingValue) => Promise<void>;
+
 interface FieldProps {
   readonly field: SettingField;
   readonly snapshot: SettingsSnapshot;

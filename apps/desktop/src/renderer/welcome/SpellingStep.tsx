@@ -21,21 +21,15 @@ export function SpellingStep(props: {
 }): JSX.Element {
   const { api, snapshot, onChange } = props;
   const enabled = snapshot.values['spelling.enabled'] === true;
-  const { state, setState, retry } = useSpelling(api, enabled);
+  // The languages are saved first: turning spelling on asks for them again, which must find the pick (#706).
+  const turnOn = useCallback((): void => {
+    if (!enabled) {
+      onChange('spelling.enabled', true);
+    }
+  }, [enabled, onChange]);
+  const { state, problem, choose, retry } = useSpelling(api, enabled, turnOn);
   const shown = useShownDictionaries(state?.dictionaries ?? {});
   const listed = state !== undefined && state.available.length > 0;
-  // The languages are saved first: turning spelling on asks for them again, which must find the pick (#706).
-  const pick = useCallback(
-    (languages: readonly string[]): void => {
-      void api.spelling.choose(languages).then((next) => {
-        setState(next);
-        if (!enabled) {
-          onChange('spelling.enabled', true);
-        }
-      });
-    },
-    [api, enabled, onChange, setState],
-  );
   return (
     <section class="welcome-spelling">
       <h2>{text.spelling}</h2>
@@ -43,9 +37,10 @@ export function SpellingStep(props: {
         <p class="hint">{listed ? text.spellingNote : text.spellingNoteMac}</p>
       )}
       <div class="group">{fieldsOf(['spelling.enabled'], snapshot, onChange)}</div>
+      <p role="alert">{problem}</p>
       {listed ? (
         <div class="group">
-          <Picker state={state} dimmed={false} onChoose={pick} onRetry={retry} shown={shown} />
+          <Picker state={state} dimmed={false} onChoose={choose} onRetry={retry} shown={shown} />
         </div>
       ) : null}
     </section>

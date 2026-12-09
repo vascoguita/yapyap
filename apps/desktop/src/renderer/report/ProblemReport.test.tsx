@@ -101,7 +101,7 @@ describe('ProblemReport', () => {
     expect(await screen.findByText(/Could not open GitHub. Copy the report instead/)).toBeTruthy();
   });
 
-  it('shows the form even when the diagnostics cannot be read', async () => {
+  it('shows the form, and says so, when the diagnostics cannot be read', async () => {
     const report = {
       diagnostics: vi.fn(() => Promise.reject(new Error('gone'))),
       open: vi.fn(),
@@ -109,9 +109,22 @@ describe('ProblemReport', () => {
       recordTrace: vi.fn(),
     };
     render(<ProblemReport api={fakeChromeApi({ report })} />);
-    await vi.waitFor(() => {
-      expect(report.diagnostics).toHaveBeenCalled();
-    });
+    expect(screen.getByLabelText('What the report includes').getAttribute('aria-busy')).toBe(
+      'true',
+    );
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Could not gather what the report includes. Close this window and try again.',
+    );
+    expect(screen.getByLabelText('What the report includes').getAttribute('aria-busy')).toBe(
+      'false',
+    );
     expect(screen.getByRole('button', { name: 'Copy and Open GitHub' })).toBeTruthy();
+  });
+
+  it('says when the trace could not be recorded', async () => {
+    const t = setup();
+    t.report.recordTrace.mockRejectedValueOnce(new Error('gone'));
+    fireEvent.click(screen.getByRole('button', { name: 'Record a Performance Trace…' }));
+    expect(await screen.findByText('Could not record the trace. Try again.')).toBeTruthy();
   });
 });

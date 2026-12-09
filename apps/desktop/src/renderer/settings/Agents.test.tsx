@@ -173,15 +173,45 @@ describe('AgentsSection', () => {
     expect(t.agents.view.mock.calls).toHaveLength(before + 1);
   });
 
-  it('keeps showing what it had when the view cannot be read', async () => {
+  it('says so when the view cannot be read, and shows it again once it can', async () => {
     const t = setup();
     await screen.findByText('http://127.0.0.1:50000/mcp');
     t.agents.view.mockRejectedValueOnce(new Error('Gone.'));
     fireEvent.click(nth(screen.getAllByRole('button', { name: 'Revoke' }), 0));
+    expect(
+      await screen.findByText(
+        'The AI agents’ details could not be read. Reopen this window to try again.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText('http://127.0.0.1:50000/mcp')).toBeNull();
+    expect(document.querySelector('.agents')?.getAttribute('aria-busy')).toBe('false');
+    // The next read, a few seconds on, brings it back.
+    expect(
+      await screen.findByText('http://127.0.0.1:50000/mcp', {}, { timeout: 3000 }),
+    ).toBeTruthy();
+  });
+
+  it('says when copying, picking a port, narrowing or revoking fails', async () => {
+    const t = setup();
+    await screen.findByText('http://127.0.0.1:50000/mcp');
+    t.agents.copy.mockRejectedValueOnce(new Error('Gone.'));
+    fireEvent.click(button('Copy'));
+    expect(await screen.findByText('That did not work. Try again.')).toBeTruthy();
+    t.agents.revoke.mockRejectedValueOnce(new Error('Gone.'));
+    fireEvent.click(nth(screen.getAllByRole('button', { name: 'Revoke' }), 0));
     await waitFor(() => {
-      expect(t.agents.revoke).toHaveBeenCalled();
+      expect(screen.getAllByText('That did not work. Try again.')).toHaveLength(2);
     });
-    expect(screen.getByText('http://127.0.0.1:50000/mcp')).toBeTruthy();
+    t.agents.narrow.mockRejectedValueOnce(new Error('Gone.'));
+    fireEvent.click(button('Remove Send messages, without asking you'));
+    await waitFor(() => {
+      expect(screen.getAllByText('That did not work. Try again.')).toHaveLength(3);
+    });
+    cleanup();
+    const moved = setup({ ...VIEW, address: null, problem: 'Port 50000 is taken.' });
+    moved.agents.newPort.mockRejectedValueOnce(new Error('Gone.'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick Another Port' }));
+    expect(await screen.findByText('That did not work. Try again.')).toBeTruthy();
   });
 });
 
@@ -387,6 +417,58 @@ describe('creating a token', () => {
       expect(t.agents.create).toHaveBeenCalledWith(
         expect.objectContaining({ expiresInDays: null }),
       );
+    });
+  });
+});
+
+describe('a token form that fails or holds choices', () => {
+  it('says when creating the token, using the open chat or copying fails', async () => {
+    const t = setup();
+    await screen.findByText('http://127.0.0.1:50000/mcp');
+    fireEvent.click(button('Create Token…'));
+    fireEvent.input(screen.getByRole('textbox', { name: /Name/ }), {
+      target: { value: 'Laptop' },
+    });
+    t.agents.create.mockRejectedValueOnce(new Error('Gone.'));
+    fireEvent.click(button('Create Token'));
+    expect(await screen.findByText('Could not create the token. Try again.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Only these chats' }));
+    t.agents.openChat.mockRejectedValueOnce(new Error('Gone.'));
+    fireEvent.click(button('Use the Open Chat'));
+    expect(await screen.findByText('That did not work. Try again.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'All chats' }));
+    fireEvent.click(button('Create Token'));
+    await screen.findByText('Your new token');
+    expect(screen.queryByText('Could not create the token. Try again.')).toBeNull();
+    t.agents.copy.mockRejectedValueOnce(new Error('Gone.'));
+    fireEvent.click(nth(screen.getAllByRole('button', { name: 'Copy' }), 1));
+    expect(await screen.findByText('That did not work. Try again.')).toBeTruthy();
+  });
+
+  it('tells Settings while the form holds choices, and that none are once it closes', async () => {
+    const onUnsaved = vi.fn();
+    const agents = { view: vi.fn(() => Promise.resolve(VIEW)) };
+    render(
+      <AgentsSection
+        api={fakeChromeApi({ agents })}
+        snapshot={snapshot(true)}
+        onChange={vi.fn()}
+        onUnsaved={onUnsaved}
+      />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Create Token…' }));
+    await waitFor(() => {
+      expect(onUnsaved).toHaveBeenLastCalledWith('');
+    });
+    fireEvent.input(screen.getByRole('textbox', { name: /Name/ }), {
+      target: { value: 'Laptop' },
+    });
+    await waitFor(() => {
+      expect(onUnsaved).toHaveBeenLastCalledWith('Discard the token you started?');
+    });
+    fireEvent.click(button('Cancel'));
+    await waitFor(() => {
+      expect(onUnsaved).toHaveBeenLastCalledWith('');
     });
   });
 });

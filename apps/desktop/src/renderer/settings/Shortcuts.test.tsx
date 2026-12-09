@@ -162,4 +162,21 @@ describe('a shortcut that works from any app', () => {
     fireEvent.keyDown(window, { code: 'F9' });
     expect(await screen.findByText(/Another app already uses those keys/)).toBeTruthy();
   });
+
+  it('says when the shortcuts cannot be read or changed', async () => {
+    const failing = api('linux');
+    failing.shortcuts.list.mockRejectedValueOnce(new Error('gone'));
+    render(<Shortcuts api={failing} />);
+    expect((await screen.findByRole('alert')).textContent).toBe('That did not work. Try again.');
+    cleanup();
+    const yapyap = api('linux');
+    yapyap.shortcuts.set.mockRejectedValueOnce(new Error('gone'));
+    render(<Shortcuts api={yapyap} />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Change: Show or hide YapYap, from any app' }),
+    );
+    fireEvent.keyDown(window, { code: 'KeyY', ctrlKey: true, altKey: true });
+    expect(await screen.findByText('That did not work. Try again.')).toBeTruthy();
+    expect(screen.getByText('None')).toBeTruthy();
+  });
 });

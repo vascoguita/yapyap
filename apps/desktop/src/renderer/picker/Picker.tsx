@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import type { ChromeApi, PickerOffer, PickerSource } from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
 import { useEscapeToClose } from '../shared/escape.ts';
-import { useLoaded } from '../shared/hooks.ts';
+import { useActionStatus, useLoaded } from '../shared/hooks.ts';
 
 const text = en.picker;
 
@@ -82,8 +82,15 @@ function AudioOption(props: {
   );
 }
 
-function Choices(props: { readonly api: ChromeApi; readonly offer: PickerOffer }): JSX.Element {
-  const { api, offer } = props;
+/** Runs an answer to the request; YapYap closes the window once it has one. */
+type Answer = (action: () => Promise<void>, done: string) => void;
+
+function Choices(props: {
+  readonly api: ChromeApi;
+  readonly offer: PickerOffer;
+  readonly answer: Answer;
+}): JSX.Element {
+  const { api, offer, answer } = props;
   const [selected, setSelected] = useState<string | undefined>(undefined);
   const [audio, setAudio] = useState(false);
   return (
@@ -91,7 +98,7 @@ function Choices(props: { readonly api: ChromeApi; readonly offer: PickerOffer }
       onSubmit={(event) => {
         event.preventDefault();
         if (selected !== undefined) {
-          void api.picker.choose(selected, audio);
+          answer(() => api.picker.choose(selected, audio), '');
         }
       }}
     >
@@ -101,7 +108,7 @@ function Choices(props: { readonly api: ChromeApi; readonly offer: PickerOffer }
         <button
           type="button"
           onClick={() => {
-            void api.picker.cancel();
+            answer(api.picker.cancel, '');
           }}
         >
           {en.common.cancel}
@@ -115,8 +122,13 @@ function Choices(props: { readonly api: ChromeApi; readonly offer: PickerOffer }
 }
 
 export function Picker({ api }: { readonly api: ChromeApi }): JSX.Element {
+  const [status, answer] = useActionStatus(en.common.failed);
   // Escape answers the request, as Cancel does, so the page is never left waiting.
-  useEscapeToClose({ close: () => void api.picker.cancel() });
+  useEscapeToClose({
+    close: () => {
+      answer(api.picker.cancel, '');
+    },
+  });
   const offer = useLoaded(api.picker.offer);
   return (
     <main class="picker">
@@ -124,8 +136,9 @@ export function Picker({ api }: { readonly api: ChromeApi }): JSX.Element {
       {offer == null ? (
         <p>{offer === undefined ? en.common.loading : text.nothing}</p>
       ) : (
-        <Choices api={api} offer={offer} />
+        <Choices api={api} offer={offer} answer={answer} />
       )}
+      <p role="alert">{status}</p>
     </main>
   );
 }

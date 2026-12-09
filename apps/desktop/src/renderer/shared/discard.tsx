@@ -36,12 +36,8 @@ export function DiscardPrompt(props: {
   const { onSettle } = props;
   const keep = useKeepEditing(onSettle);
   return (
-    <div
-      class="notice"
-      role="alertdialog"
-      aria-labelledby="discard-message"
-      aria-describedby="discard-message"
-    >
+    // The question names the dialog; describing it by the same words too made screen readers say it twice.
+    <div class="notice" role="alertdialog" aria-labelledby="discard-message">
       <p id="discard-message">{props.message}</p>
       <button
         ref={keep}

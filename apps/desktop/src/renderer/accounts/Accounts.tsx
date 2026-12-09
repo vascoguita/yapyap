@@ -12,6 +12,7 @@ import { Group, Pill } from '../settings/Field.tsx';
 import { Avatar } from '../shared/avatar.tsx';
 import { DiscardPrompt } from '../shared/discard.tsx';
 import { useEscapeToClose } from '../shared/escape.ts';
+import { useAttempt } from '../shared/hooks.ts';
 import { Icon } from '../shared/icons.tsx';
 
 const text = en.accounts;
@@ -62,7 +63,7 @@ function AccountRow(props: {
       <button
         type="button"
         class={account.enabled ? undefined : 'off'}
-        aria-pressed={selected}
+        aria-current={selected ? 'page' : undefined}
         onClick={() => {
           onSelect(account.id);
         }}
@@ -406,6 +407,7 @@ function PermissionRows({ allowed }: { readonly allowed: readonly string[] }): J
 /** What the account may use, and the one answer the user can take back (#77). */
 function Permissions({ api, id }: { readonly api: ChromeApi; readonly id: string }) {
   const [allowed, setAllowed] = useAllowed(api, id);
+  const [problem, attempt] = useAttempt(en.common.failed);
   if (allowed === null) {
     return null;
   }
@@ -419,13 +421,14 @@ function Permissions({ api, id }: { readonly api: ChromeApi; readonly id: string
           type="button"
           disabled={allowed.length === 0}
           onClick={() => {
-            api.accounts.forgetPermissions(id).then(setAllowed, () => undefined);
+            attempt(api.accounts.forgetPermissions(id), setAllowed);
           }}
         >
           {words.forget}
         </button>
       </div>
       <PermissionRows allowed={allowed} />
+      {problem === '' ? null : <p role="alert">{problem}</p>}
     </section>
   );
 }

@@ -122,4 +122,12 @@ describe('Picker', () => {
     expect(close).not.toHaveBeenCalled();
     close.mockRestore();
   });
+
+  it('says when the answer could not be given, so the window is not left stuck', async () => {
+    const t = api();
+    t.picker.cancel.mockRejectedValueOnce(new Error('gone'));
+    render(<Picker api={t} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('That did not work. Try again.');
+  });
 });

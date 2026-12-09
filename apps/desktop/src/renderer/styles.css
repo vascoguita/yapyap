@@ -2255,11 +2255,11 @@ code.address {
   --ring-gap: color-mix(in srgb, var(--muted) 10%, var(--sidebar));
 }
 
-.account-list button[aria-pressed='true'] {
+.account-list button[aria-current='page'] {
   --ring-gap: var(--tint);
 }
 
-.account-list button[aria-pressed='true'] .account-name {
+.account-list button[aria-current='page'] .account-name {
   color: var(--accent);
   font-weight: 600;
 }

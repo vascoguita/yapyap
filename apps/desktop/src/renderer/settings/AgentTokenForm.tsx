@@ -17,6 +17,7 @@ import {
 } from '../../shared/api/agents-api.ts';
 import type { ChromeApi } from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
+import { useActionStatus, useReportUnsaved } from '../shared/hooks.ts';
 
 const text = en.agents;
 
@@ -48,6 +49,8 @@ interface FormProps {
   readonly accounts: AgentsView['accounts'];
   readonly onCreated: (created: Created) => void;
   readonly onCancel: () => void;
+  /** Hears whether the form holds choices that leaving would lose. */
+  readonly onUnsaved?: ((question: string) => void) | undefined;
 }
 
 /** Changes some of the form's choices; the rest stay as they are. */
@@ -188,12 +191,17 @@ function UseOpenChat(props: {
       <button
         type="button"
         onClick={() => {
-          void api.agents.openChat(account).then((open) => {
-            setStatus(open === null ? text.form.noOpenChat : '');
-            if (open !== null) {
-              onName(open);
-            }
-          });
+          api.agents.openChat(account).then(
+            (open) => {
+              setStatus(open === null ? text.form.noOpenChat : '');
+              if (open !== null) {
+                onName(open);
+              }
+            },
+            () => {
+              setStatus(en.common.failed);
+            },
+          );
         }}
       >
         {text.form.addOpenChat}
@@ -438,9 +446,13 @@ function Expiry({ spec, onChange }: SpecProps): JSX.Element {
   );
 }
 
-/** The form's choices, kept consistent: a token that opens or sends lists chats; one that sends expires soon. */
-function useSpec(accounts: AgentsView['accounts']): readonly [AgentTokenSpec, Update] {
-  const [spec, setSpec] = useState<AgentTokenSpec>({
+/**
+ * The form's choices, kept consistent: a token that opens or sends lists
+ * chats; one that sends expires soon. Also whether any differs from the
+ * start, which closing the form would lose.
+ */
+function useSpec(accounts: AgentsView['accounts']): readonly [AgentTokenSpec, Update, boolean] {
+  const [start] = useState<AgentTokenSpec>(() => ({
     name: '',
     scopes: [...PRESETS.read],
     accounts: accounts.slice(0, 1).map((account) => account.id),
@@ -448,7 +460,8 @@ function useSpec(accounts: AgentsView['accounts']): readonly [AgentTokenSpec, Up
     limits: DEFAULT_AGENT_LIMITS,
     expiresInDays: SENDING_TOKEN_DAYS,
     notify: true,
-  });
+  }));
+  const [spec, setSpec] = useState<AgentTokenSpec>(start);
   const update = useCallback<Update>((change) => {
     setSpec((current) => {
       const next = { ...current, ...change };
@@ -460,7 +473,7 @@ function useSpec(accounts: AgentsView['accounts']): readonly [AgentTokenSpec, Up
       };
     });
   }, []);
-  return [spec, update];
+  return [spec, update, JSON.stringify(spec) !== JSON.stringify(start)];
 }
 
 function NameField({ spec, onChange }: SpecProps): JSX.Element {
@@ -501,26 +514,39 @@ function Reach(
   );
 }
 
-/** Creating a token: what it may do, where, for how long, and how fast (ADR 0019). */
-export function AgentTokenForm({ api, accounts, onCreated, onCancel }: FormProps): JSX.Element {
-  const [spec, update] = useSpec(accounts);
+/** Creates the token, or keeps the form with why YapYap refused it or that it failed. */
+function useCreate(api: ChromeApi, onCreated: (created: Created) => void) {
   const [problem, setProblem] = useState('');
-  const create = (): void => {
-    void api.agents.create(spec).then((result) => {
-      if ('problem' in result) {
-        setProblem(result.problem);
-        return;
-      }
-      onCreated(result);
-    });
+  const create = (spec: AgentTokenSpec): void => {
+    api.agents.create(spec).then(
+      (result) => {
+        if ('problem' in result) {
+          setProblem(result.problem);
+          return;
+        }
+        onCreated(result);
+      },
+      () => {
+        setProblem(text.form.failed);
+      },
+    );
   };
+  return [problem, create] as const;
+}
+
+/** Creating a token: what it may do, where, for how long, and how fast (ADR 0019). */
+export function AgentTokenForm(props: FormProps): JSX.Element {
+  const { api, accounts, onCreated, onCancel } = props;
+  const [spec, update, changed] = useSpec(accounts);
+  useReportUnsaved(changed, text.form.discard, props.onUnsaved);
+  const [problem, create] = useCreate(api, onCreated);
   return (
     <form
       class="token-form"
       aria-labelledby="token-form-title"
       onSubmit={(event) => {
         event.preventDefault();
-        create();
+        create(spec);
       }}
     >
       <h3 id="token-form-title">{text.form.title}</h3>
@@ -546,13 +572,19 @@ export function CreatedToken(props: {
   readonly onDone: () => void;
 }): JSX.Element {
   const { api, created, onDone } = props;
+  const [status, run] = useActionStatus(en.common.failed);
   const address = created.address ?? 'http://127.0.0.1:<port>/mcp';
   const header = `Authorization: Bearer ${created.token}`;
   const command = `claude mcp add --transport http yapyap ${address} --header "${header}"`;
   const copyable = (value: string): JSX.Element => (
     <p class="copyable">
       <code>{value}</code>{' '}
-      <button type="button" onClick={() => void api.agents.copy(value)}>
+      <button
+        type="button"
+        onClick={() => {
+          run(() => api.agents.copy(value), '');
+        }}
+      >
         {text.copy}
       </button>
     </p>
@@ -566,6 +598,7 @@ export function CreatedToken(props: {
       {copyable(command)}
       <p>{text.created.other}</p>
       {copyable(header)}
+      <output>{status}</output>
       <button type="button" onClick={onDone}>
         {text.created.done}
       </button>
