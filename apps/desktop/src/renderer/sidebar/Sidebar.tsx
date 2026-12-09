@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import type { ChromeApi, SidebarAccount, SidebarState } from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
 import { Avatar } from '../shared/avatar.tsx';
+import { quietly } from '../shared/hooks.ts';
 import { Icon } from '../shared/icons.tsx';
 
 const text = en.sidebar;
@@ -128,7 +129,7 @@ function Footer({ api, state }: { readonly api: ChromeApi; readonly state: Sideb
           aria-label={text.addAccount}
           title={text.addAccount}
           onClick={() => {
-            void api.accounts.add();
+            quietly(api.accounts.add());
           }}
         >
           <Icon name="plus" />
@@ -139,7 +140,7 @@ function Footer({ api, state }: { readonly api: ChromeApi; readonly state: Sideb
           aria-label={layout}
           title={layout}
           onClick={() => {
-            void api.sidebar.setCompact(!compact);
+            quietly(api.sidebar.setCompact(!compact));
           }}
         >
           <Icon name={compact ? 'expand' : 'collapse'} />
@@ -152,18 +153,20 @@ function Footer({ api, state }: { readonly api: ChromeApi; readonly state: Sideb
 /**
  * The accounts beside WhatsApp: a click switches, without reloading, to the
  * account's own view. Ctrl or Cmd with a digit does the same from anywhere.
+ * What a button does shows in the state YapYap pushes, and the narrow
+ * sidebar has no room for words, so its operations run quietly.
  */
 export function Sidebar({ api }: { readonly api: ChromeApi }): JSX.Element | null {
   const state = useSidebarState(api);
   const switchTo = useCallback(
     (id: string): void => {
-      void api.sidebar.switchTo(id);
+      quietly(api.sidebar.switchTo(id));
     },
     [api],
   );
   const stopSharing = useCallback(
     (id: string): void => {
-      void api.sidebar.stopSharing(id);
+      quietly(api.sidebar.stopSharing(id));
     },
     [api],
   );

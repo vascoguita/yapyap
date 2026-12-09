@@ -10,6 +10,7 @@ import {
 } from '../../shared/custom-code.ts';
 import { en } from '../../shared/messages/en.ts';
 import { Group } from './Field.tsx';
+import { quietly, useReportUnsaved } from '../shared/hooks.ts';
 
 const text = en.customCode;
 const EMPTY: Snippet = { css: '', js: '' };
@@ -134,14 +135,16 @@ function EnabledRow(props: {
  * user picks another page or closes the window.
  */
 function useDraft(api: ChromeApi) {
-  const [view, setView] = useState<CustomCodeView>();
+  // Undefined while it loads, null once it could not be read.
+  const [view, setView] = useState<CustomCodeView | null>();
   const [draft, setDraft] = useState<CustomCode>(NO_CUSTOM_CODE);
   const previewed = useRef(new Set<string>());
   const show = useCallback(
     (next: CustomCode, scope: string): void => {
       previewed.current.add(scope);
       const css = next.enabled ? (next.snippets[scope]?.css ?? '') : '';
-      void api.customCode.preview(scope, css);
+      // Only a preview: saving says whether the code was kept.
+      quietly(api.customCode.preview(scope, css));
     },
     [api],
   );
@@ -151,10 +154,12 @@ function useDraft(api: ChromeApi) {
     setDraft(next.code);
   }, []);
   useEffect(() => {
-    api.customCode.get().then(loaded, () => undefined);
+    api.customCode.get().then(loaded, () => {
+      setView(null);
+    });
     const drop = (): void => {
       for (const scope of previewed.current) {
-        void api.customCode.preview(scope, null);
+        quietly(api.customCode.preview(scope, null));
       }
     };
     globalThis.addEventListener('pagehide', drop);
@@ -352,18 +357,8 @@ function useEditor(api: ChromeApi) {
   const enable = (enabled: boolean): void => {
     change({ ...draft, enabled }, true);
   };
-  const dirty = view !== undefined && isChanged(draft, view.code);
+  const dirty = view != null && isChanged(draft, view.code);
   return { view, draft, dirty, scope, setScope, status, enable, edit, save };
-}
-
-/** Tells Settings whether leaving now would lose an edit, and that it would not once gone. */
-function useReportUnsaved(dirty: boolean, onUnsaved: (unsaved: boolean) => void): void {
-  useEffect(() => {
-    onUnsaved(dirty);
-    return () => {
-      onUnsaved(false);
-    };
-  }, [dirty, onUnsaved]);
 }
 
 /**
@@ -373,10 +368,10 @@ function useReportUnsaved(dirty: boolean, onUnsaved: (unsaved: boolean) => void)
  */
 export function CustomCodeSection(props: {
   readonly api: ChromeApi;
-  readonly onUnsaved: (unsaved: boolean) => void;
+  readonly onUnsaved: (question: string) => void;
 }): JSX.Element {
   const { view, draft, dirty, scope, setScope, status, enable, edit, save } = useEditor(props.api);
-  useReportUnsaved(dirty, props.onUnsaved);
+  useReportUnsaved(dirty, text.discard, props.onUnsaved);
   return (
     <div class="custom-code">
       <p class="notice danger">{text.warning}</p>
@@ -390,8 +385,8 @@ export function CustomCodeSection(props: {
           onEdit={edit}
         />
         <div class="actions">
-          <output aria-live="polite">{status}</output>
-          <button type="submit" disabled={view === undefined}>
+          <output aria-live="polite">{view === null ? text.unavailable : status}</output>
+          <button type="submit" disabled={view == null}>
             {text.save}
           </button>
         </div>

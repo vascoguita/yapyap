@@ -100,4 +100,30 @@ describe('Downloads', () => {
     await vi.advanceTimersByTimeAsync(REFRESH_MS * 2);
     expect(yapyap.downloads.list.mock.calls).toHaveLength(calls);
   });
+
+  it('says so while loading, when the list cannot be read, and when an action fails', async () => {
+    vi.useFakeTimers();
+    const yapyap = api([entry({ id: 1, name: 'photo.jpg' })]);
+    const list = yapyap.downloads.list;
+    list.mockReturnValueOnce(new Promise<never>(() => undefined));
+    render(<Downloads api={yapyap} />);
+    expect(screen.getByText('Loading…')).toBeTruthy();
+    yapyap.downloads.act.mockRejectedValueOnce(new Error('gone'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(REFRESH_MS);
+    });
+    fireEvent.click(button('Show in Folder photo.jpg'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByText('That did not work. Try again.')).toBeTruthy();
+    // Polling a list that fails says so each time, rather than throwing.
+    list.mockRejectedValue(new Error('gone'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(REFRESH_MS * 2);
+    });
+    expect(
+      screen.getByText('The downloads could not be read. Close this window and try again.'),
+    ).toBeTruthy();
+  });
 });

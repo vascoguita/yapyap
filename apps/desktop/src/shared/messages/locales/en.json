@@ -4,7 +4,8 @@
     "cancel": "Cancel",
     "close": "Close",
     "discard": "Discard",
-    "keepEditing": "Keep Editing"
+    "keepEditing": "Keep Editing",
+    "failed": "That did not work. Try again."
   },
   "about": {
     "title": "YapYap",
@@ -58,7 +59,6 @@
         "advice": "Try again. If it keeps happening, clearing the cache usually helps."
       }
     },
-    "failed": "That did not work. Try again.",
     "retry": "Try Again",
     "retrying": "Retrying…",
     "clearCache": "Clear Cache and Try Again",
@@ -383,7 +383,8 @@
     "closing": "Starting and closing",
     "notifications": "Notifications",
     "notificationsNote": "YapYap shows WhatsApp’s notifications as your system’s own. The first time, your system may ask whether YapYap may show them.",
-    "start": "Start Using YapYap"
+    "start": "Start Using YapYap",
+    "unavailable": "Your choices could not be loaded. You can make them later in Settings."
   },
   "trace": {
     "confirm": "Record a performance trace?",
@@ -414,7 +415,9 @@
     "slow": "Is YapYap slow?",
     "slowHint": "A performance trace shows where YapYap’s time goes. It records for 10 seconds while you do what is slow, and saves a file where you choose. Attach it to your report if you like.",
     "trace": "Record a Performance Trace…",
-    "discard": "Discard your description of the problem?"
+    "discard": "Discard your description of the problem?",
+    "diagnosticsFailed": "Could not gather what the report includes. Close this window and try again.",
+    "traceFailed": "Could not record the trace. Try again."
   },
   "accounts": {
     "defaultName": "WhatsApp",
@@ -532,7 +535,8 @@
         "testing": "Testing…",
         "works": "The key works.",
         "cannotKeep": "This system cannot keep the key safely, so it was not saved. Set up your system’s keychain, then try again.",
-        "empty": "Paste a key first."
+        "empty": "Paste a key first.",
+        "saveFailed": "Could not save the key. Try again."
       },
       "server": {
         "title": "Model server",
@@ -549,7 +553,8 @@
         "badAddress": "Type a server address, such as http://localhost:11434 or https://example.com/v1. Plain http:// works only on this computer and your home network.",
         "current": "Using {{server}}.",
         "keyLabel": "API key (optional)",
-        "keyHint": "Only if the server asks for one, as cloud services do."
+        "keyHint": "Only if the server asks for one, as cloud services do.",
+        "findFailed": "Could not look for model servers. Try again."
       },
       "model": {
         "auto": "Auto (recommended)",
@@ -569,7 +574,9 @@
           "here": "Everything stays on this computer.",
           "away": "Sends the last {{messages}} messages of the open chat, plus its instructions, to {{company}}, to suggest replies, sum up unread messages and rewrite what you type. YapYap logs none of it."
         }
-      }
+      },
+      "unavailable": "The AI assistant’s providers could not be read. Reopen this window to try again.",
+      "discard": "Discard the API key you typed?"
     },
     "bar": {
       "label": "AI Assistant",
@@ -749,7 +756,9 @@
       },
       "sendWarning": "An agent that sends can be tricked by a message someone sends you into sending things you did not want, and WhatsApp may ban numbers that send automatically. Only list chats you trust it with. It sends only to chats listed by number, since anyone can name a group like someone you know.",
       "create": "Create Token",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "failed": "Could not create the token. Try again.",
+      "discard": "Discard the token you started?"
     },
     "created": {
       "title": "Your new token",
@@ -772,7 +781,8 @@
       "entry": "{{time}} · {{token}} · {{tool}} in {{account}}: {{result}}",
       "note": "Kept only until YapYap quits, and never with what agents read or wrote."
     },
-    "trayStop": "Stop AI Agents"
+    "trayStop": "Stop AI Agents",
+    "unavailable": "The AI agents’ details could not be read. Reopen this window to try again."
   },
   "headless": {
     "agents": "AI agents connect to {{address}}",
@@ -805,7 +815,8 @@
     "show": "Show in Folder",
     "clear": "Clear Finished",
     "actionLabel": "{{action}} {{file}}",
-    "kept": "YapYap keeps this list only while it runs."
+    "kept": "YapYap keeps this list only while it runs.",
+    "unavailable": "The downloads could not be read. Close this window and try again."
   },
   "customCode": {
     "warning": "Advanced. This code runs in WhatsApp and can read your chats. Only add code you understand, and never paste code someone sent you.",
@@ -836,7 +847,8 @@
     "save": "Save",
     "saved": "Saved.",
     "failed": "Could not save the code. Try again.",
-    "discard": "Discard your unsaved changes to the code?"
+    "discard": "Discard your unsaved changes to the code?",
+    "unavailable": "The code could not be read. Reopen this window to try again."
   },
   "shortcuts": {
     "global": "From any app",
@@ -920,7 +932,8 @@
     "remember": "Remember on this computer",
     "rememberHint": "Kept encrypted by your system’s keychain.",
     "cannotRemember": "This computer has no keychain YapYap can use, so the password is asked for each time.",
-    "signIn": "Sign In"
+    "signIn": "Sign In",
+    "unavailable": "The proxy’s request could not be read. Close this window, then try again."
   },
   "badge": {
     "unread_one": "1 unread chat",

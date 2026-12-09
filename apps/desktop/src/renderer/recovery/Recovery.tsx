@@ -7,7 +7,7 @@ const text = en.recovery;
 
 export function Recovery({ api }: { readonly api: ChromeApi }): JSX.Element {
   const problem = useLoaded(api.recovery.problem);
-  const [status, run] = useActionStatus(text.failed);
+  const [status, run] = useActionStatus(en.common.failed);
   const kind = problem?.kind ?? 'blank';
   return (
     <main class="recovery">
@@ -34,7 +34,7 @@ export function Recovery({ api }: { readonly api: ChromeApi }): JSX.Element {
         <button
           type="button"
           onClick={() => {
-            run(api.recovery.copyDiagnostics, text.diagnosticsCopied);
+            run(api.recovery.copyDiagnostics, text.diagnosticsCopied, text.diagnosticsNotCopied);
           }}
         >
           {text.copyDiagnostics}

@@ -5,6 +5,7 @@ import { fakeChromeApi } from '../../../test/chrome-api.ts';
 import { nth } from '../../../test/nth.ts';
 import type { AssistantView, SettingsSnapshot } from '../../shared/api/chrome-api.ts';
 import { AssistantSection } from './Assistant.tsx';
+import type { SavedChange } from './Field.tsx';
 
 const VIEW: AssistantView = {
   inUse: 'anthropic',
@@ -67,9 +68,9 @@ function setup(view: AssistantView = VIEW, snapshot: SettingsSnapshot = SNAPSHOT
     forgetChat: vi.fn(() => Promise.resolve()),
     allowOpenChat: vi.fn(() => Promise.resolve(true)),
   };
-  const onChange = vi.fn();
+  const onChange = vi.fn<SavedChange>(() => Promise.resolve());
   const api = fakeChromeApi({ assistant });
-  render(<AssistantSection api={api} snapshot={snapshot} onChange={onChange} />);
+  render(<AssistantSection api={api} snapshot={snapshot} onChange={vi.fn()} onSave={onChange} />);
   return {
     assistant,
     onChange,
@@ -221,9 +222,10 @@ describe('AssistantSection', () => {
       expect(t.assistant.saveKey).toHaveBeenCalledWith('anthropic', 'sk-ant');
     });
     const saved = await screen.findByText('A key is saved, encrypted by your system.');
-    expect(saved.closest('output')?.getAttribute('aria-labelledby')).toBe(
-      'assistant-key-anthropic-label',
-    );
+    // The label's `for` names the output, which an aria-labelledby on top would name twice.
+    expect(saved.closest('output')?.id).toBe('assistant-key-anthropic');
+    expect(saved.closest('output')?.hasAttribute('aria-labelledby')).toBe(false);
+    expect(document.querySelector('label[for="assistant-key-anthropic"]')).toBeTruthy();
     expect(screen.queryByDisplayValue('sk-ant')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Test' }));
     expect(await screen.findByText('The key works.')).toBeTruthy();
@@ -352,21 +354,120 @@ describe('AssistantSection', () => {
     expect(screen.queryByRole('button', { name: 'Add Open Chat' })).toBeNull();
   });
 
-  it('keeps loading while the view cannot be read', async () => {
+  it('says so while loading, and when the view cannot be read, keeping the switch', async () => {
     const t = setup();
-    t.assistant.view.mockRejectedValue(new Error('busy'));
+    t.assistant.view.mockReturnValueOnce(new Promise<never>(() => undefined));
     cleanup();
-    render(
-      <AssistantSection
-        api={fakeChromeApi({ assistant: t.assistant })}
-        snapshot={SNAPSHOT}
-        onChange={vi.fn()}
-      />,
+    const again = () =>
+      render(
+        <AssistantSection
+          api={fakeChromeApi({ assistant: t.assistant })}
+          snapshot={SNAPSHOT}
+          onChange={vi.fn()}
+          onSave={t.onChange}
+        />,
+      );
+    again();
+    expect(screen.getByText('Loading…')).toBeTruthy();
+    expect(document.querySelector('.assistant')?.getAttribute('aria-busy')).toBe('true');
+    cleanup();
+    t.assistant.view.mockRejectedValue(new Error('busy'));
+    again();
+    expect(
+      await screen.findByText(
+        'The AI assistant’s providers could not be read. Reopen this window to try again.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Show the AI assistant in chats' })).toBeTruthy();
+  });
+
+  it('reads the view again only once a change is saved', async () => {
+    const t = setup();
+    let saved = (): void => undefined;
+    t.onChange.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        saved = resolve;
+      }),
     );
+    fireEvent.click(await screen.findByRole('radio', { name: /OpenAI/ }));
+    expect(t.onChange).toHaveBeenCalledWith('assistant.provider', 'openai');
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(t.assistant.view).toHaveBeenCalledOnce();
+    saved();
     await waitFor(() => {
       expect(t.assistant.view).toHaveBeenCalledTimes(2);
     });
-    expect(screen.getByText('Loading…')).toBeTruthy();
-    expect(screen.getByRole('switch', { name: 'Show the AI assistant in chats' })).toBeTruthy();
+  });
+
+  it('says when saving, testing or removing a key, or finding servers, fails', async () => {
+    const t = setup();
+    t.assistant.testKey.mockRejectedValueOnce(new Error('gone'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Test' }));
+    expect(await screen.findByText('That did not work. Try again.')).toBeTruthy();
+    t.assistant.forgetKey.mockRejectedValueOnce(new Error('gone'));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    await waitFor(() => {
+      expect(t.assistant.forgetKey).toHaveBeenCalled();
+    });
+    expect(screen.getByText('That did not work. Try again.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
+    fireEvent.input(screen.getByLabelText('API key'), { target: { value: 'sk-ant' } });
+    t.assistant.saveKey.mockRejectedValueOnce(new Error('gone'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Key' }));
+    expect(await screen.findByText('Could not save the key. Try again.')).toBeTruthy();
+    // The typed key stays, to try again.
+    expect(screen.getByLabelText('API key')).toHaveProperty('value', 'sk-ant');
+    cleanup();
+    const server = setup({ ...VIEW, inUse: 'server' }, choosing('server'));
+    server.assistant.findServers.mockRejectedValueOnce(new Error('gone'));
+    const find = await screen.findByRole('button', { name: 'Find on This Computer' });
+    fireEvent.click(find);
+    expect(await screen.findByText('Could not look for model servers. Try again.')).toBeTruthy();
+    expect(find.hasAttribute('disabled')).toBe(false);
+    fireEvent.click(find);
+    expect(await screen.findByText('localhost:11434: tiny')).toBeTruthy();
+    expect(screen.queryByText('Could not look for model servers. Try again.')).toBeNull();
+  });
+
+  it('says when adding or removing a chat fails', async () => {
+    const t = setup();
+    t.assistant.forgetChat.mockRejectedValueOnce(new Error('gone'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Stop reading Ana' }));
+    expect(await screen.findByText('That did not work. Try again.')).toBeTruthy();
+    t.assistant.allowOpenChat.mockResolvedValueOnce(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Add Open Chat' }));
+    expect(await screen.findByText('Open a chat in WhatsApp first.')).toBeTruthy();
+    t.assistant.allowOpenChat.mockRejectedValueOnce(new Error('gone'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Open Chat' }));
+    expect(await screen.findByText('That did not work. Try again.')).toBeTruthy();
+  });
+
+  it('tells Settings while a key is typed but not saved', async () => {
+    const onUnsaved = vi.fn();
+    const assistant = {
+      view: vi.fn(() => Promise.resolve({ ...VIEW, keys: { ...VIEW.keys, anthropic: false } })),
+      saveKey: vi.fn(() => Promise.resolve(true)),
+    };
+    render(
+      <AssistantSection
+        api={fakeChromeApi({ assistant })}
+        snapshot={SNAPSHOT}
+        onChange={vi.fn()}
+        onSave={vi.fn<SavedChange>(() => Promise.resolve())}
+        onUnsaved={onUnsaved}
+      />,
+    );
+    const key = await screen.findByLabelText('API key');
+    await waitFor(() => {
+      expect(onUnsaved).toHaveBeenLastCalledWith('');
+    });
+    fireEvent.input(key, { target: { value: 'sk-ant' } });
+    await waitFor(() => {
+      expect(onUnsaved).toHaveBeenLastCalledWith('Discard the API key you typed?');
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Key' }));
+    await waitFor(() => {
+      expect(onUnsaved).toHaveBeenLastCalledWith('');
+    });
   });
 });

@@ -57,9 +57,9 @@ describe('Accounts', () => {
   it('lists every account, marking the one on screen and those that are off or muted', async () => {
     await shown();
     expect(screen.getByRole('list', { name: 'Your accounts' }).textContent).toContain('Old');
-    expect(button('Work On screen').getAttribute('aria-pressed')).toBe('true');
-    expect(button('Old Off').getAttribute('aria-pressed')).toBe('false');
-    expect(button('Personal Muted').getAttribute('aria-pressed')).toBe('false');
+    expect(button('Work On screen').getAttribute('aria-current')).toBe('page');
+    expect(button('Old Off').hasAttribute('aria-current')).toBe(false);
+    expect(button('Personal Muted').hasAttribute('aria-current')).toBe(false);
     expect(screen.getByRole('radio', { name: 'Teal' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'pink' })).toBeTruthy();
   });
@@ -263,15 +263,13 @@ describe('Accounts', () => {
     });
   });
 
-  it('keeps showing the permissions when forgetting them fails', async () => {
+  it('keeps showing the permissions, and says so, when forgetting them fails', async () => {
     const t = await shown();
     t.accounts.forgetPermissions.mockRejectedValueOnce(new Error('gone'));
     fireEvent.click(
       await screen.findByRole('button', { name: 'Ask Again for Camera and Microphone' }),
     );
-    await waitFor(() => {
-      expect(t.accounts.forgetPermissions).toHaveBeenCalled();
-    });
+    expect(await screen.findByText('That did not work. Try again.')).toBeTruthy();
     expect(screen.getByText('Allowed until YapYap quits')).toBeTruthy();
   });
 

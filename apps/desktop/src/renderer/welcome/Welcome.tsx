@@ -52,11 +52,11 @@ function Group(props: {
  * at once, through the same checked settings operations as the Settings
  * window, so each choice applies and saves as it is made.
  */
-export function Welcome({ api }: { readonly api: ChromeApi }): JSX.Element | null {
+export function Welcome({ api }: { readonly api: ChromeApi }): JSX.Element {
   useEscapeToClose();
-  const [snapshot, error, change] = useSnapshot(api);
+  const { snapshot, error, change } = useSnapshot(api);
   if (snapshot == null) {
-    return null;
+    return <NoChoices loading={snapshot === undefined} />;
   }
   return (
     <main class="welcome">
@@ -77,17 +77,34 @@ export function Welcome({ api }: { readonly api: ChromeApi }): JSX.Element | nul
         <Group key={group.title} group={group} snapshot={snapshot} onChange={change} />
       ))}
       <p role="alert">{error}</p>
-      <div class="actions">
-        <button
-          type="button"
-          class="primary"
-          onClick={() => {
-            window.close();
-          }}
-        >
-          {text.start}
-        </button>
-      </div>
+      <Start />
+    </main>
+  );
+}
+
+function Start(): JSX.Element {
+  return (
+    <div class="actions">
+      <button
+        type="button"
+        class="primary"
+        onClick={() => {
+          window.close();
+        }}
+      >
+        {text.start}
+      </button>
+    </div>
+  );
+}
+
+/** The welcome while the settings load, or once they could not be read: it still closes. */
+function NoChoices({ loading }: { readonly loading: boolean }): JSX.Element {
+  return (
+    <main class="welcome" aria-busy={loading}>
+      <h1>{text.title}</h1>
+      <p role={loading ? undefined : 'alert'}>{loading ? en.common.loading : text.unavailable}</p>
+      <Start />
     </main>
   );
 }

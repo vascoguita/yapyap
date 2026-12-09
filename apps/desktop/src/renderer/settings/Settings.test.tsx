@@ -385,6 +385,23 @@ describe('Settings', () => {
       expect(yapyap.settings.get).toHaveBeenCalledTimes(2);
     });
   });
+
+  it('says when choosing the folder or restarting fails', async () => {
+    const withFolder = snapshot({ values: { 'downloads.folder': '' }, restartPending: true });
+    const yapyap = api(
+      {
+        chooseFolder: vi.fn(() => Promise.reject(new Error('gone'))),
+        restart: vi.fn(() => Promise.reject(new Error('gone'))),
+      },
+      withFolder,
+    );
+    render(<Settings api={yapyap} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Change… Save files to' }));
+    expect(await screen.findByText('Could not save that setting. Try again.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Restart Now' }));
+    expect(await screen.findByText('That did not work. Try again.')).toBeTruthy();
+    expect(screen.queryByText('Restart YapYap to apply your changes.')).toBeNull();
+  });
 });
 
 describe('Settings › Backup', () => {
@@ -551,5 +568,31 @@ describe('Settings › Custom code', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
     expect(close).toHaveBeenCalledOnce();
     close.mockRestore();
+  });
+
+  it('asks in its own words before leaving an API key typed but not saved', async () => {
+    window.history.replaceState(null, '', '#assistant');
+    const values = { 'assistant.enabled': true, 'assistant.provider': 'anthropic' };
+    const chrome = api({}, snapshot({ values }));
+    Object.assign(chrome.assistant, {
+      view: vi.fn(() =>
+        Promise.resolve({
+          inUse: null,
+          status: '',
+          keys: { anthropic: false, openai: false, server: false },
+          models: [],
+          auto: null,
+          chats: [],
+        }),
+      ),
+    });
+    render(<Settings api={chrome} />);
+    fireEvent.input(await screen.findByLabelText('API key'), { target: { value: 'sk-ant' } });
+    await vi.waitFor(() => {
+      fireEvent.click(within(nav()).getByRole('button', { name: 'Backup' }));
+      expect(prompt()?.textContent).toContain('Discard the API key you typed?');
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(title()).toBe('Backup');
   });
 });

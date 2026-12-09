@@ -264,6 +264,29 @@ describe('SpellingSection’s dictionaries (#704)', () => {
     });
   });
 
+  it('says when the languages cannot be read, polled or changed, and clears it once one works', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const yapyap = api({ dictionaries: { 'en-GB': 'downloading' }, unused: 1 });
+    const languages = vi.mocked(yapyap.spelling.languages);
+    show(yapyap);
+    await screen.findByText('Downloading…');
+    // Polling once IPC fails says so each second, rather than throwing an unhandled rejection.
+    languages.mockRejectedValueOnce(new Error('gone')).mockRejectedValueOnce(new Error('gone'));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect((await screen.findByRole('alert')).textContent).toBe('That did not work. Try again.');
+    yapyap.set({ dictionaries: {} });
+    await vi.advanceTimersByTimeAsync(1000);
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe('');
+    });
+    vi.mocked(yapyap.spelling.showFolder).mockRejectedValueOnce(new Error('gone'));
+    fireEvent.click(screen.getByRole('button', { name: 'Show Folder' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('That did not work. Try again.');
+    vi.mocked(yapyap.spelling.choose).mockRejectedValueOnce(new Error('gone'));
+    fireEvent.click(box('Portuguese'));
+    expect((await screen.findByRole('alert')).textContent).toBe('That did not work. Try again.');
+  });
+
   it('shows no dictionaries on macOS, which keeps its own', async () => {
     const yapyap = api({ available: [], inUse: [] });
     show(yapyap);

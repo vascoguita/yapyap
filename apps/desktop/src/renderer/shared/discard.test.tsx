@@ -14,9 +14,8 @@ describe('DiscardPrompt', () => {
     document.addEventListener('keydown', page);
     render(<DiscardPrompt message="Discard your changes?" onSettle={onSettle} />);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Keep Editing' }));
-    expect(screen.getByRole('alertdialog').getAttribute('aria-describedby')).toBe(
-      'discard-message',
-    );
+    const prompt = screen.getByRole('alertdialog', { name: 'Discard your changes?' });
+    expect(prompt.hasAttribute('aria-describedby')).toBe(false);
     fireEvent.keyDown(document.body, { key: 'Enter' });
     expect(onSettle).not.toHaveBeenCalled();
     expect(page).toHaveBeenCalledOnce();

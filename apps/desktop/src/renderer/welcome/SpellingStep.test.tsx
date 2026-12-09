@@ -74,6 +74,14 @@ describe('SpellingStep', () => {
     expect(t.onChange).not.toHaveBeenCalled();
   });
 
+  it('leaves spell checking off, and says so, when the pick cannot be saved', async () => {
+    const t = show(['en-GB', 'pt-PT'], false);
+    vi.mocked(t.yapyap.spelling.choose).mockRejectedValueOnce(new Error('gone'));
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Portuguese/ }));
+    expect((await screen.findByRole('alert')).textContent).toBe('That did not work. Try again.');
+    expect(t.onChange).not.toHaveBeenCalled();
+  });
+
   it('lists no languages on macOS, which checks spelling itself', async () => {
     show([], true, 'darwin');
     expect(await screen.findByText(/in the languages macOS checks/)).toBeTruthy();

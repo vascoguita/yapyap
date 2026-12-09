@@ -66,6 +66,16 @@ describe('Recovery', () => {
     expect(await screen.findByText('That did not work. Try again.')).toBeTruthy();
   });
 
+  it('says when the diagnostics could not be copied', async () => {
+    render(
+      <Recovery
+        api={api(problem('blank'), { copyDiagnostics: () => Promise.reject(new Error('no')) })}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Diagnostics' }));
+    expect(await screen.findByText('The diagnostics could not be copied. Try again.')).toBeTruthy();
+  });
+
   it('reassures that clearing the cache keeps the login', () => {
     render(<Recovery api={api(problem('blank'))} />);
     expect(screen.getByText('Clearing the cache keeps you logged in.')).toBeTruthy();

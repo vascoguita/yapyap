@@ -1,9 +1,10 @@
 import type { JSX } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import type { ChromeApi } from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
 import { DiscardPrompt } from '../shared/discard.tsx';
 import { useEscapeToClose } from '../shared/escape.ts';
+import { useActionStatus, useLoaded } from '../shared/hooks.ts';
 
 const text = en.report;
 
@@ -91,6 +92,7 @@ function Send(props: SendProps): JSX.Element {
 
 /** For slow-downs a log cannot explain: a trace the user records and attaches themselves (#113). */
 function Slow({ api }: { readonly api: ChromeApi }): JSX.Element {
+  const [status, run] = useActionStatus(text.traceFailed);
   return (
     <section aria-labelledby="slow-title">
       <h2 id="slow-title">{text.slow}</h2>
@@ -99,13 +101,36 @@ function Slow({ api }: { readonly api: ChromeApi }): JSX.Element {
         <button
           type="button"
           onClick={() => {
-            void api.report.recordTrace();
+            run(api.report.recordTrace, '');
           }}
         >
           {text.trace}
         </button>
       </div>
+      <output>{status}</output>
     </section>
+  );
+}
+
+/** Every line the report carries, for review; or, when it could not be gathered, that it was not. */
+function Diagnostics({ diagnostics }: { readonly diagnostics: string | null | undefined }) {
+  return (
+    <div class="field">
+      <label htmlFor="diagnostics">{text.diagnostics}</label>
+      <p class="hint" id="diagnostics-hint">
+        {text.diagnosticsHint}
+      </p>
+      <textarea
+        id="diagnostics"
+        class="diagnostics"
+        rows={10}
+        readOnly
+        aria-busy={diagnostics === undefined}
+        aria-describedby="diagnostics-hint"
+        value={diagnostics ?? ''}
+      />
+      {diagnostics === null ? <p role="alert">{text.diagnosticsFailed}</p> : null}
+    </div>
   );
 }
 
@@ -117,10 +142,7 @@ function Slow({ api }: { readonly api: ChromeApi }): JSX.Element {
 export function ProblemReport({ api }: { readonly api: ChromeApi }): JSX.Element {
   const [description, setDescription] = useState('');
   const [opened, setOpened] = useState('');
-  const [diagnostics, setDiagnostics] = useState('');
-  useEffect(() => {
-    api.report.diagnostics().then(setDiagnostics, () => undefined);
-  }, [api]);
+  const diagnostics = useLoaded(api.report.diagnostics);
   const leaving = useEscapeToClose({ dirty: description.trim() !== '' && description !== opened });
   return (
     <main class="report">
@@ -128,20 +150,7 @@ export function ProblemReport({ api }: { readonly api: ChromeApi }): JSX.Element
       <p class="hint">{text.intro}</p>
       {leaving.asking ? <DiscardPrompt message={text.discard} onSettle={leaving.settle} /> : null}
       <Description value={description} onChange={setDescription} />
-      <div class="field">
-        <label htmlFor="diagnostics">{text.diagnostics}</label>
-        <p class="hint" id="diagnostics-hint">
-          {text.diagnosticsHint}
-        </p>
-        <textarea
-          id="diagnostics"
-          class="diagnostics"
-          rows={10}
-          readOnly
-          aria-describedby="diagnostics-hint"
-          value={diagnostics}
-        />
-      </div>
+      <Diagnostics diagnostics={diagnostics} />
       <Slow api={api} />
       <Send api={api} description={description} onCopied={setOpened} />
     </main>

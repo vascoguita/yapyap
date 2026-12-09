@@ -74,4 +74,17 @@ describe('AssistantStep', () => {
     expect(screen.queryByLabelText('API key')).toBeNull();
     expect(t.onChange).toHaveBeenCalledTimes(2);
   });
+
+  it('says so when the assistant cannot be read', async () => {
+    const assistant = {
+      view: vi.fn(() => Promise.reject(new Error('gone'))),
+      findServers: vi.fn(() => Promise.resolve(SERVERS)),
+    };
+    render(<AssistantStep api={fakeChromeApi({ assistant })} onChange={vi.fn()} />);
+    expect(await screen.findByRole('alert')).toHaveProperty(
+      'textContent',
+      'The AI assistant’s providers could not be read. Reopen this window to try again.',
+    );
+    expect(screen.queryByRole('button', { name: 'Later' })).toBeNull();
+  });
 });

@@ -7,10 +7,11 @@ import { DiscardPrompt } from '../shared/discard.tsx';
 import { AgentsSection } from './Agents.tsx';
 import { AssistantSection } from './Assistant.tsx';
 import { CustomCodeSection } from './CustomCode.tsx';
-import { Field, Group, type Change } from './Field.tsx';
+import { Field, Group, type Change, type SavedChange } from './Field.tsx';
 import { ShortcutsSection } from './Shortcuts.tsx';
 import { useLeaving } from './leaving.ts';
 import { SpellingSection } from './Spelling.tsx';
+import { useAttempt } from '../shared/hooks.ts';
 import { Icon } from '../shared/icons.tsx';
 import {
   BACKUP_PAGE,
@@ -27,14 +28,17 @@ interface PageProps {
   readonly api: ChromeApi;
   readonly snapshot: SettingsSnapshot;
   readonly onChange: Change;
+  /** The same change, for a page that waits for it to be saved. */
+  readonly onSave: SavedChange;
   readonly reload: () => void;
-  /** Whether the page holds edits that leaving it would lose. */
-  readonly onUnsaved: (unsaved: boolean) => void;
+  readonly onChooseFolder: (id: string) => void;
+  /** What to ask before leaving the page, while it holds edits that leaving would lose. */
+  readonly onUnsaved: (question: string) => void;
 }
 
 /** A group's settings that show on this platform and in this state; none hides the group. */
 function GroupOf(props: PageProps & { readonly group: SettingsGroup }): JSX.Element | null {
-  const { api, group, snapshot, onChange, reload } = props;
+  const { group, snapshot, onChange, onChooseFolder } = props;
   const { values } = snapshot;
   const fields = SETTING_FIELDS.filter((field) => group.ids.includes(field.id))
     .filter((field) => isShown(field.id, values))
@@ -42,9 +46,6 @@ function GroupOf(props: PageProps & { readonly group: SettingsGroup }): JSX.Elem
   if (fields.length === 0) {
     return null;
   }
-  const chooseFolder = (id: string): void => {
-    void api.settings.chooseFolder(id).then(reload);
-  };
   return (
     <Group id={group.id} title={group.title}>
       {fields.map((field) => (
@@ -53,7 +54,7 @@ function GroupOf(props: PageProps & { readonly group: SettingsGroup }): JSX.Elem
           field={field}
           snapshot={snapshot}
           onChange={onChange}
-          onChooseFolder={chooseFolder}
+          onChooseFolder={onChooseFolder}
           dimmed={isDimmed(field.id, values)}
         />
       ))}
@@ -165,15 +166,16 @@ function SectionSelect(props: {
 }
 
 function RestartBar({ api }: { readonly api: ChromeApi }): JSX.Element {
+  const [problem, attempt] = useAttempt(en.common.failed);
   return (
     <div class="restart-bar">
       <Icon name="restart" />
-      <output>{text.restartNeeded}</output>
+      <output>{problem === '' ? text.restartNeeded : problem}</output>
       <button
         type="button"
         class="primary"
         onClick={() => {
-          void api.settings.restart();
+          attempt(api.settings.restart(), () => undefined);
         }}
       >
         {text.restartNow}
@@ -261,18 +263,26 @@ function Backup(props: { readonly api: ChromeApi; readonly onImported: () => voi
   );
 }
 
-export function useSnapshot(
-  api: ChromeApi,
-): readonly [SettingsSnapshot | null | undefined, string, Change, () => void] {
+/** The settings, what saves one, and the line that says when saving failed. */
+interface Snapshot {
+  readonly snapshot: SettingsSnapshot | null | undefined;
+  readonly error: string;
+  readonly change: Change;
+  readonly save: SavedChange;
+  readonly reload: () => void;
+  readonly chooseFolder: (id: string) => void;
+}
+
+export function useSnapshot(api: ChromeApi): Snapshot {
   const [snapshot, setSnapshot] = useState<SettingsSnapshot | null | undefined>(undefined);
   const [error, setError] = useState('');
-  const load = (): void => {
+  const reload = (): void => {
     api.settings.get().then(setSnapshot, () => {
       setSnapshot(null);
     });
   };
-  useEffect(load, [api]);
-  const change: Change = (id, value) => {
+  useEffect(reload, [api]);
+  const save: SavedChange = (id, value) =>
     api.settings.set(id, value).then(
       (next) => {
         setError('');
@@ -282,8 +292,15 @@ export function useSnapshot(
         setError(text.saveFailed);
       },
     );
+  const change: Change = (id, value) => {
+    void save(id, value);
   };
-  return [snapshot, error, change, load];
+  const chooseFolder = (id: string): void => {
+    api.settings.chooseFolder(id).then(reload, () => {
+      setError(text.saveFailed);
+    });
+  };
+  return { snapshot, error, change, save, reload, chooseFolder };
 }
 
 /** Settings while they load, or once they could not be read. */
@@ -304,9 +321,10 @@ function NoSettings({ loading }: { readonly loading: boolean }): JSX.Element {
  * the bottom. A page with unsaved edits asks before the user leaves it.
  */
 export function Settings({ api }: { readonly api: ChromeApi }): JSX.Element {
-  const [snapshot, error, change, reload] = useSnapshot(api);
-  const [unsaved, setUnsaved] = useState(false);
-  const leaving = useLeaving(unsaved);
+  const { snapshot, error, change, save, reload, chooseFolder } = useSnapshot(api);
+  // The question to ask before leaving, empty while nothing would be lost.
+  const [unsaved, setUnsaved] = useState('');
+  const leaving = useLeaving(unsaved !== '');
   if (snapshot == null) {
     return <NoSettings loading={snapshot === undefined} />;
   }
@@ -321,15 +339,15 @@ export function Settings({ api }: { readonly api: ChromeApi }): JSX.Element {
         <div class={`settings-content page-${page.id}`}>
           <h1 id="page-title">{page.title}</h1>
           {page.intro === undefined ? null : <p class="intro">{page.intro}</p>}
-          {leaving.asking ? (
-            <DiscardPrompt message={en.customCode.discard} onSettle={leaving.settle} />
-          ) : null}
+          {leaving.asking ? <DiscardPrompt message={unsaved} onSettle={leaving.settle} /> : null}
           <PageBody
             key={page.id}
             api={api}
             snapshot={snapshot}
             onChange={change}
+            onSave={save}
             reload={reload}
+            onChooseFolder={chooseFolder}
             onUnsaved={setUnsaved}
             page={page}
           />

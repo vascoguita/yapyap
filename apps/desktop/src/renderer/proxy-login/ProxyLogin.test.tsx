@@ -62,6 +62,27 @@ describe('ProxyLogin', () => {
     expect(yapyap.proxyLogin.answer).toHaveBeenCalledExactlyOnceWith(null);
   });
 
+  it('says so while the request loads, and when it cannot be read', async () => {
+    const yapyap = api();
+    yapyap.proxyLogin.request.mockReturnValueOnce(new Promise<never>(() => undefined));
+    render(<ProxyLogin api={yapyap} />);
+    expect(screen.getByText('Loading…')).toBeTruthy();
+    cleanup();
+    yapyap.proxyLogin.request.mockRejectedValueOnce(new Error('gone'));
+    render(<ProxyLogin api={yapyap} />);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The proxy’s request could not be read. Close this window, then try again.',
+    );
+  });
+
+  it('says when the answer could not be given', async () => {
+    const yapyap = api();
+    yapyap.proxyLogin.answer.mockRejectedValue(new Error('gone'));
+    render(<ProxyLogin api={yapyap} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('That did not work. Try again.');
+  });
+
   it('cannot remember where the computer has no keychain', async () => {
     const yapyap = api({ canRemember: false });
     render(<ProxyLogin api={yapyap} />);

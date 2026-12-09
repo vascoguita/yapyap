@@ -29,6 +29,8 @@ function api(get: () => Promise<CustomCodeView> = () => Promise.resolve(VIEW)) {
   });
 }
 
+const DISCARD = 'Discard your unsaved changes to the code?';
+
 const saveButton = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Save' });
 const css = () => screen.getByLabelText<HTMLTextAreaElement>(/^CSS for/);
 const js = () => screen.getByLabelText<HTMLTextAreaElement>(/^JavaScript for/);
@@ -192,26 +194,26 @@ describe('CustomCodeSection', () => {
   it('tells Settings while a change is unsaved, and that none is once it goes', async () => {
     const onUnsaved = vi.fn();
     await opened(api(), onUnsaved);
-    expect(onUnsaved).toHaveBeenLastCalledWith(false);
+    expect(onUnsaved).toHaveBeenLastCalledWith('');
     fireEvent.input(css(), { target: { value: 'p {}' } });
-    expect(onUnsaved).toHaveBeenLastCalledWith(true);
+    expect(onUnsaved).toHaveBeenLastCalledWith(DISCARD);
     fireEvent.input(css(), { target: { value: '' } });
-    expect(onUnsaved).toHaveBeenLastCalledWith(false);
+    expect(onUnsaved).toHaveBeenLastCalledWith('');
     fireEvent.click(enabled());
-    expect(onUnsaved).toHaveBeenLastCalledWith(true);
+    expect(onUnsaved).toHaveBeenLastCalledWith(DISCARD);
     fireEvent.click(saveButton());
     await waitFor(() => {
-      expect(onUnsaved).toHaveBeenLastCalledWith(false);
+      expect(onUnsaved).toHaveBeenLastCalledWith('');
     });
     fireEvent.input(js(), { target: { value: 'alert(1)' } });
-    expect(onUnsaved).toHaveBeenLastCalledWith(true);
+    expect(onUnsaved).toHaveBeenLastCalledWith(DISCARD);
     cleanup();
     await waitFor(() => {
-      expect(onUnsaved).toHaveBeenLastCalledWith(false);
+      expect(onUnsaved).toHaveBeenLastCalledWith('');
     });
   });
 
-  it('cannot save before the code has loaded', () => {
+  it('cannot save before the code has loaded, and says when it cannot be read', async () => {
     render(
       <CustomCodeSection
         api={api(() => Promise.reject(new Error('gone')))}
@@ -219,5 +221,20 @@ describe('CustomCodeSection', () => {
       />,
     );
     expect(saveButton().disabled).toBe(true);
+    expect(
+      await screen.findByText('The code could not be read. Reopen this window to try again.'),
+    ).toBeTruthy();
+    expect(saveButton().disabled).toBe(true);
+  });
+
+  it('keeps editing when a preview fails, which only saving would report', async () => {
+    const chrome = api();
+    chrome.customCode.preview.mockRejectedValue(new Error('gone'));
+    await opened(chrome);
+    fireEvent.input(css(), { target: { value: 'p {}' } });
+    await waitFor(() => {
+      expect(chrome.customCode.preview).toHaveBeenCalled();
+    });
+    expect(css().value).toBe('p {}');
   });
 });

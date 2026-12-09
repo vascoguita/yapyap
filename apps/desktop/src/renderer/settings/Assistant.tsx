@@ -1,5 +1,5 @@
 import type { ComponentChildren, JSX } from 'preact';
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useState } from 'preact/hooks';
 import type {
   AssistantView,
   ChromeApi,
@@ -10,7 +10,8 @@ import type {
 import { isModelServer, isOnThisComputer, modelServerOf } from '../../shared/model-server.ts';
 import { en } from '../../shared/messages/en.ts';
 import { modelsBesideAuto } from '../../shared/model-choices.ts';
-import { fieldsOf, Group, Pill, type Change, type Tone } from './Field.tsx';
+import { fieldsOf, Group, Pill, type Change, type SavedChange, type Tone } from './Field.tsx';
+import { useAttempt, useReportUnsaved, useView, type Attempt } from '../shared/hooks.ts';
 import { Icon, type IconName } from '../shared/icons.tsx';
 
 const text = en.assistant.settings;
@@ -24,14 +25,11 @@ const KEY_PAGES: Readonly<Partial<Record<KeyedProvider, { url: string; label: st
   openai: { url: 'https://platform.openai.com/api-keys', label: text.openai.getKey },
 };
 
-/** The assistant's view, read again on request. */
-export function useAssistantView(api: ChromeApi): readonly [AssistantView | null, () => void] {
-  const [view, setView] = useState<AssistantView | null>(null);
-  const load = (): void => {
-    api.assistant.view().then(setView, () => undefined);
-  };
-  useEffect(load, [api]);
-  return [view, load];
+/** The assistant's view, undefined while it loads and null once it failed, read again on request. */
+export function useAssistantView(
+  api: ChromeApi,
+): readonly [AssistantView | null | undefined, () => void] {
+  return useView(api.assistant.view);
 }
 
 interface KeyProps {
@@ -39,6 +37,20 @@ interface KeyProps {
   readonly provider: KeyedProvider;
   readonly saved: boolean;
   readonly onSaved: () => void;
+  /** Hears whether a key is typed but not saved, which leaving would lose. */
+  readonly onUnsaved?: ((question: string) => void) | undefined;
+}
+
+/** Runs one of the key's operations; a failure says so, and the typed key stays. */
+function settle<T>(
+  operation: Promise<T>,
+  setStatus: (status: string) => void,
+  failed: string,
+  done: (value: T) => void,
+): void {
+  operation.then(done, () => {
+    setStatus(failed);
+  });
 }
 
 /** What the key's buttons do, and what they say came of it. */
@@ -50,7 +62,7 @@ function useKey({ api, provider, onSaved }: KeyProps, onKept: () => void) {
       setStatus(text.key.empty);
       return;
     }
-    void api.assistant.saveKey(provider, key).then((kept) => {
+    settle(api.assistant.saveKey(provider, key), setStatus, text.key.saveFailed, (kept) => {
       setKey('');
       setStatus(kept ? '' : text.key.cannotKeep);
       onKept();
@@ -59,13 +71,13 @@ function useKey({ api, provider, onSaved }: KeyProps, onKept: () => void) {
   };
   const test = (): void => {
     setStatus(text.key.testing);
-    void api.assistant.testKey(provider).then((problem) => {
+    settle(api.assistant.testKey(provider), setStatus, en.common.failed, (problem) => {
       setStatus(problem === '' ? text.key.works : problem);
     });
   };
   const forget = (): void => {
     setStatus('');
-    void api.assistant.forgetKey(provider).then(onSaved);
+    settle(api.assistant.forgetKey(provider), setStatus, en.common.failed, onSaved);
   };
   return { key, setKey, status, save, test, forget };
 }
@@ -73,7 +85,7 @@ function useKey({ api, provider, onSaved }: KeyProps, onKept: () => void) {
 /** A saved key, which never comes back to the page: dots, and what they stand for. */
 function SavedKey({ id }: { readonly id: string }): JSX.Element {
   return (
-    <output id={id} class="masked" aria-labelledby={`${id}-label`}>
+    <output id={id} class="masked">
       <span aria-hidden="true">••••••••••••••••</span>
       <span class="visually-hidden">{text.key.saved}</span>
     </output>
@@ -111,14 +123,13 @@ export function KeyField(props: KeyProps): JSX.Element {
     setReplacing(false);
   }, []);
   const { key, setKey, status, save, test, forget } = useKey(props, stopReplacing);
+  useReportUnsaved(key !== '', text.discard, props.onUnsaved);
   const id = `assistant-key-${provider}`;
   const editing = !saved || replacing;
   const page = KEY_PAGES[provider];
   return (
     <div class="key">
-      <label id={`${id}-label`} for={id}>
-        {page === undefined ? text.server.keyLabel : text.key.label}
-      </label>
+      <label for={id}>{page === undefined ? text.server.keyLabel : text.key.label}</label>
       <div class="line">
         {editing ? <KeyInput id={id} value={key} onInput={setKey} /> : <SavedKey id={id} />}
         <KeyActions
@@ -202,6 +213,7 @@ interface PlaceProps {
   readonly view: AssistantView;
   readonly onChange: Change;
   readonly reload: () => void;
+  readonly onUnsaved?: ((question: string) => void) | undefined;
   /** The model list, shown under the chosen provider once it answers. */
   readonly model: JSX.Element | null;
 }
@@ -289,7 +301,13 @@ function KeyedPlace(
           : { tone: 'warning', label: pills.needsKey }
       }
     >
-      <KeyField api={api} provider={provider} saved={saved} onSaved={reload} />
+      <KeyField
+        api={api}
+        provider={provider}
+        saved={saved}
+        onSaved={reload}
+        onUnsaved={props.onUnsaved}
+      />
       {props.model}
     </Place>
   );
@@ -376,23 +394,29 @@ function FindServers(props: PlaceProps): JSX.Element {
   const { api, onChange } = props;
   const [servers, setServers] = useState<readonly FoundServer[] | null>(null);
   const [finding, setFinding] = useState(false);
+  const [problem, setProblem] = useState('');
+  const find = (): void => {
+    setFinding(true);
+    api.assistant.findServers().then(
+      (found) => {
+        setServers(found);
+        setProblem('');
+        setFinding(false);
+      },
+      () => {
+        setProblem(text.server.findFailed);
+        setFinding(false);
+      },
+    );
+  };
   return (
     <>
       <div class="actions">
-        <button
-          type="button"
-          disabled={finding}
-          onClick={() => {
-            setFinding(true);
-            void api.assistant.findServers().then((found) => {
-              setServers(found);
-              setFinding(false);
-            });
-          }}
-        >
+        <button type="button" disabled={finding} onClick={find}>
           {finding ? text.server.finding : text.server.find}
         </button>
       </div>
+      <p role="alert">{problem}</p>
       <ServerList servers={servers} onChange={onChange} />
     </>
   );
@@ -416,7 +440,13 @@ function ServerPlace(props: PlaceProps): JSX.Element {
       {current === '' ? null : <p>{text.server.current({ server: current })}</p>}
       <FindServers {...props} />
       <ServerAddress onChange={props.onChange} />
-      <KeyField api={api} provider="server" saved={view.keys.server} onSaved={reload} />
+      <KeyField
+        api={api}
+        provider="server"
+        saved={view.keys.server}
+        onSaved={reload}
+        onUnsaved={props.onUnsaved}
+      />
       {props.model}
     </Place>
   );
@@ -505,8 +535,9 @@ function Chats(props: {
   readonly api: ChromeApi;
   readonly view: AssistantView;
   readonly reload: () => void;
+  readonly attempt: Attempt;
 }): JSX.Element[] {
-  const { api, view, reload } = props;
+  const { api, view, reload, attempt } = props;
   return view.chats.flatMap(({ account, accountName, chats }) =>
     chats.map(({ id, name }) => (
       <div class="row" key={`${account}/${id}`}>
@@ -517,7 +548,7 @@ function Chats(props: {
           type="button"
           aria-label={text.privacy.removeLabel({ chat: name ?? text.privacy.unnamed })}
           onClick={() => {
-            void api.assistant.forgetChat(account, id).then(reload);
+            attempt(api.assistant.forgetChat(account, id), reload);
           }}
         >
           {text.privacy.remove}
@@ -532,21 +563,24 @@ function AddOpenChat(props: {
   readonly api: ChromeApi;
   readonly view: AssistantView;
   readonly reload: () => void;
+  readonly attempt: Attempt;
+  /** What the last change to the list failed with, if it did. */
+  readonly problem: string;
 }) {
-  const { api, view, reload } = props;
+  const { api, view, reload, attempt } = props;
   const [status, setStatus] = useState('');
   return (
     <div class="row">
       <div class="row-text">
         <p class="hint">{view.chats.length === 0 ? text.privacy.noChats : text.privacy.listed}</p>
         <output aria-live="polite" class="hint">
-          {status}
+          {props.problem === '' ? status : props.problem}
         </output>
       </div>
       <button
         type="button"
         onClick={() => {
-          void api.assistant.allowOpenChat().then((added) => {
+          attempt(api.assistant.allowOpenChat(), (added) => {
             setStatus(added ? '' : text.privacy.noOpenChat);
             reload();
           });
@@ -560,13 +594,14 @@ function AddOpenChat(props: {
 
 function ChatsGroup(props: PlaceProps) {
   const { snapshot, onChange } = props;
+  const [problem, attempt] = useAttempt(en.common.failed);
   return (
     <Group id="assistant-chats" title={text.groups.chats}>
       {fieldsOf(['assistant.chats'], snapshot, onChange)}
       {snapshot.values['assistant.chats'] === 'all' ? null : (
         <>
-          <Chats {...props} />
-          <AddOpenChat {...props} />
+          <Chats {...props} attempt={attempt} />
+          <AddOpenChat {...props} attempt={attempt} problem={problem} />
         </>
       )}
     </Group>
@@ -634,33 +669,39 @@ export function AssistantSection(props: {
   readonly api: ChromeApi;
   readonly snapshot: SettingsSnapshot;
   readonly onChange: Change;
+  /** The same change, which settles once it is saved. */
+  readonly onSave: SavedChange;
+  readonly onUnsaved?: ((question: string) => void) | undefined;
 }): JSX.Element {
-  const { api, snapshot, onChange } = props;
+  const { api, snapshot, onChange, onSave } = props;
   const [view, reload] = useAssistantView(api);
+  // The view follows the saved settings, so it is read again only once the change is saved.
   const change = useCallback<Change>(
     (id, value) => {
-      onChange(id, value);
-      setTimeout(reload, 0);
+      void onSave(id, value).then(reload);
     },
-    [onChange, reload],
+    [onSave, reload],
   );
   return (
-    <div class="assistant" aria-busy={view === null}>
-      {view === null ? null : <StatusLine view={view} />}
-      {view === null ? (
+    <div class="assistant" aria-busy={view === undefined}>
+      {view == null ? (
         <>
-          <p>{en.common.loading}</p>
+          <p>{view === undefined ? en.common.loading : text.unavailable}</p>
           {/* So the assistant can be turned off even while its providers cannot be read. */}
           <InChatsGroup snapshot={snapshot} onChange={onChange} />
         </>
       ) : (
-        <AssistantDetails
-          api={api}
-          snapshot={snapshot}
-          view={view}
-          onChange={change}
-          reload={reload}
-        />
+        <>
+          <StatusLine view={view} />
+          <AssistantDetails
+            api={api}
+            snapshot={snapshot}
+            view={view}
+            onChange={change}
+            reload={reload}
+            onUnsaved={props.onUnsaved}
+          />
+        </>
       )}
     </div>
   );
