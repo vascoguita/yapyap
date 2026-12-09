@@ -599,6 +599,7 @@ export interface Messages {
       readonly unknownAccount: string;
       readonly invalidPhone: string;
       readonly chatsNeeded: string;
+      readonly sendingNumber: string;
       readonly sendingExpiry: string;
       readonly tooMany: string;
     };

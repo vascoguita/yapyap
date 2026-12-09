@@ -38,6 +38,7 @@ function setup() {
     replaceDraft: vi.fn(),
     pressEnter: vi.fn(),
     openChat: vi.fn(),
+    clearDraft: vi.fn(),
     openPhone: vi.fn(),
   };
   const deps = {

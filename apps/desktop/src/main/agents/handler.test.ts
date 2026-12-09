@@ -5,7 +5,7 @@ import { chatId } from '../assistant/chats.ts';
 import { answerAgent, type AgentHandlerDependencies } from './handler.ts';
 import { failureLock, slidingCounter } from './limits.ts';
 import type { AgentToken, ListedChats } from './tokens.ts';
-import { accountQueue, type AgentPage } from './tool-steps.ts';
+import { accountQueue, type AgentPage, type ChatOpening } from './tool-steps.ts';
 
 const PORT = 51_234;
 const ACCOUNT = '11111111-2222-4333-8444-555555555555';
@@ -67,12 +67,20 @@ function fakePage(open: string | null = 'Ana') {
       state.draft = '';
       return Promise.resolve(true);
     }),
-    openChat: vi.fn((name: string) => {
+    // Two chats are named Mom: the user's, and a group someone named like her.
+    openChat: vi.fn((name: string): Promise<ChatOpening> => {
+      if (name === 'Mom') {
+        return Promise.resolve('ambiguous');
+      }
       const found = ['Ana', 'Rui'].includes(name);
       if (found) {
         state.open = name;
       }
-      return Promise.resolve(found);
+      return Promise.resolve(found ? 'opened' : 'missing');
+    }),
+    clearDraft: vi.fn(() => {
+      state.draft = '';
+      return Promise.resolve(state.open !== null);
     }),
     // The number's link opens the contact the number is saved as.
     openPhone: vi.fn((digits: string) => {
@@ -333,6 +341,18 @@ describe('the tools', () => {
     expect(state.open).toBe('Rui');
   });
 
+  it('opens no chat whose name another chat has too, such as a look-alike group', async () => {
+    const { page, state } = fakePage();
+    const deps = setup(
+      token({ scopes: ['chat:read-active', 'chat:open'], chats: named('Mom') }),
+      page,
+    );
+    expect(await call(deps, 'read_chat', { account: ACCOUNT, chat: 'Mom' })).toEqual({
+      failure: 'ambiguous_chat',
+    });
+    expect(state.open).toBe('Ana');
+  });
+
   it('says a listed chat is not found when WhatsApp cannot open it, or opens another', async () => {
     const { page } = fakePage();
     const deps = setup(
@@ -342,7 +362,7 @@ describe('the tools', () => {
     expect(await call(deps, 'read_chat', { account: ACCOUNT, chat: 'Eva' })).toEqual({
       failure: 'chat_not_found',
     });
-    page.openChat.mockResolvedValueOnce(true);
+    page.openChat.mockResolvedValueOnce('opened');
     page.readOpenChat.mockResolvedValueOnce(null);
     expect(await call(deps, 'read_chat', { account: ACCOUNT, chat: 'Rui' })).toEqual({
       failure: 'chat_not_found',
@@ -447,84 +467,93 @@ describe('the tools', () => {
 });
 
 describe('send_message', () => {
+  const VASCO = '+447700900123';
   const sender = (overrides: Partial<AgentToken> = {}) =>
-    token({ scopes: ['messages:send'], chats: named('Ana', 'Rui'), ...overrides });
+    token({ scopes: ['messages:send'], chats: numbered('447700900123'), ...overrides });
+  const sendHi = (deps: AgentHandlerDependencies) =>
+    call(deps, 'send_message', { account: ACCOUNT, phone: VASCO, text: 'Hi' });
 
-  it('sends to a listed chat, opening it first, and tells the user', async () => {
+  it('sends to a listed number, opening its chat first, and tells the user', async () => {
     const { page, state } = fakePage();
     const deps = setup(sender(), page);
-    expect(await call(deps, 'send_message', { account: ACCOUNT, chat: 'Rui', text: 'Hi' })).toEqual(
-      { value: { sent: true } },
-    );
-    expect(state).toMatchObject({ open: 'Rui', draft: '', sent: ['Hi'] });
+    expect(await sendHi(deps)).toEqual({ value: { sent: true } });
+    expect(state).toMatchObject({ open: 'Vasco Guita', draft: '', sent: ['Hi'] });
     expect(deps.notifySent).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Claude Code' }),
-      'Rui',
+      'Vasco Guita',
     );
     expect(deps.record).toHaveBeenLastCalledWith(expect.anything(), 'send_message', ACCOUNT, 'ok');
   });
 
-  it('sends to a listed number, naming the chat it opened', async () => {
+  it('sends only by number, since a group can take any name', async () => {
     const { page, state } = fakePage();
-    const deps = setup(sender({ chats: numbered('447700900123') }), page);
-    expect(
-      await call(deps, 'send_message', { account: ACCOUNT, phone: '+447700900123', text: 'Hi' }),
-    ).toEqual({ value: { sent: true } });
-    expect(state).toMatchObject({ open: 'Vasco Guita', sent: ['Hi'] });
-    expect(deps.notifySent).toHaveBeenCalledWith(expect.anything(), 'Vasco Guita');
+    const deps = setup(sender({ chats: [...named('Rui'), ...numbered('447700900123')] }), page);
+    expect(await call(deps, 'send_message', { account: ACCOUNT, chat: 'Rui', text: 'Hi' })).toEqual(
+      { failure: 'phone_required' },
+    );
+    expect(page.openChat).not.toHaveBeenCalled();
+    expect(state.sent).toEqual([]);
   });
 
-  it('wants to know where to send', async () => {
+  it('wants to know where to send, by one number alone', async () => {
     const deps = setup(sender());
     expect(await call(deps, 'send_message', { account: ACCOUNT, text: 'Hi' })).toEqual({
       failure: 'chat_missing',
     });
+    expect(
+      await call(deps, 'send_message', { account: ACCOUNT, phone: VASCO, chat: 'Ana', text: 'Hi' }),
+    ).toEqual({ failure: 'ambiguous_chat' });
   });
 
   it('stays quiet when the token asks not to notify', async () => {
     const deps = setup(sender({ notify: false }));
-    await call(deps, 'send_message', { account: ACCOUNT, chat: 'Ana', text: 'Hi' });
+    await sendHi(deps);
     expect(deps.notifySent).not.toHaveBeenCalled();
   });
 
-  it('never sends to a chat the token does not list', async () => {
+  it('never sends to a number the token does not list', async () => {
     const { page, state } = fakePage();
-    const deps = setup(sender({ chats: named('Rui') }), page);
-    expect(await call(deps, 'send_message', { account: ACCOUNT, chat: 'Ana', text: 'Hi' })).toEqual(
-      { failure: 'chat_not_allowed' },
-    );
+    const deps = setup(sender({ chats: numbered('447700900456') }), page);
+    expect(await sendHi(deps)).toEqual({ failure: 'chat_not_allowed' });
     expect(state.sent).toEqual([]);
-    expect(page.openChat).not.toHaveBeenCalled();
+    expect(page.openPhone).not.toHaveBeenCalled();
   });
 
   it('never touches what the user is typing', async () => {
     const { page, state } = fakePage();
     state.draft = 'Half a thought';
     const deps = setup(sender(), page);
-    expect(await call(deps, 'send_message', { account: ACCOUNT, chat: 'Ana', text: 'Hi' })).toEqual(
-      { failure: 'composer_busy' },
-    );
+    expect(await sendHi(deps)).toEqual({ failure: 'composer_busy' });
     expect(state).toMatchObject({ draft: 'Half a thought', sent: [] });
     state.draft = '  ';
-    expect(await call(deps, 'send_message', { account: ACCOUNT, chat: 'Ana', text: 'Hi' })).toEqual(
-      { value: { sent: true } },
-    );
+    expect(await sendHi(deps)).toEqual({ value: { sent: true } });
+  });
+
+  it('takes the message back out, unsent, when the user opens another chat meanwhile', async () => {
+    const { page, state } = fakePage();
+    const deps = setup(sender(), page);
+    page.replaceDraft.mockImplementationOnce((text: string) => {
+      state.draft = text;
+      state.open = 'Ana';
+      return Promise.resolve(true);
+    });
+    expect(await sendHi(deps)).toEqual({ failure: 'chat_changed' });
+    expect(page.clearDraft).toHaveBeenCalledOnce();
+    expect(state).toMatchObject({ open: 'Ana', draft: '', sent: [] });
   });
 
   it('holds sending to the token’s limits a minute and a day', async () => {
     const minute = setup(sender({ limits: { ...DEFAULT_AGENT_LIMITS, sendsPerMinute: 1 } }));
-    const send = (deps: AgentHandlerDependencies) =>
-      call(deps, 'send_message', { account: ACCOUNT, chat: 'Ana', text: 'Hi' });
-    expect(await send(minute)).toEqual({ value: { sent: true } });
-    expect(await send(minute)).toEqual({ failure: 'rate_limited' });
+    expect(await sendHi(minute)).toEqual({ value: { sent: true } });
+    expect(await sendHi(minute)).toEqual({ failure: 'rate_limited' });
     const day = setup(sender({ limits: { ...DEFAULT_AGENT_LIMITS, sendsPerDay: 1 } }));
-    expect(await send(day)).toEqual({ value: { sent: true } });
-    expect(await send(day)).toEqual({ failure: 'rate_limited' });
+    expect(await sendHi(day)).toEqual({ value: { sent: true } });
+    expect(await sendHi(day)).toEqual({ failure: 'rate_limited' });
     const unlimited = setup(
       sender({ limits: { callsPerMinute: null, sendsPerMinute: null, sendsPerDay: null } }),
     );
     for (let message = 0; message < 20; message += 1) {
-      expect(await send(unlimited)).toEqual({ value: { sent: true } });
+      expect(await sendHi(unlimited)).toEqual({ value: { sent: true } });
     }
   });
 
@@ -532,22 +561,14 @@ describe('send_message', () => {
     const { page, state } = fakePage();
     const deps = setup(sender(), page);
     page.pressEnter.mockResolvedValueOnce(false);
-    expect(await call(deps, 'send_message', { account: ACCOUNT, chat: 'Ana', text: 'Hi' })).toEqual(
-      { failure: 'no_chat_open' },
-    );
+    expect(await sendHi(deps)).toEqual({ failure: 'no_chat_open' });
     // What failed to send stays in the box, so the next send waits for the user.
-    expect(await call(deps, 'send_message', { account: ACCOUNT, chat: 'Ana', text: 'Hi' })).toEqual(
-      { failure: 'composer_busy' },
-    );
+    expect(await sendHi(deps)).toEqual({ failure: 'composer_busy' });
     state.draft = '';
     page.replaceDraft.mockResolvedValueOnce(false);
-    expect(await call(deps, 'send_message', { account: ACCOUNT, chat: 'Ana', text: 'Hi' })).toEqual(
-      { failure: 'no_chat_open' },
-    );
+    expect(await sendHi(deps)).toEqual({ failure: 'no_chat_open' });
     page.readDraft.mockResolvedValueOnce(null);
-    expect(await call(deps, 'send_message', { account: ACCOUNT, chat: 'Ana', text: 'Hi' })).toEqual(
-      { value: { sent: true } },
-    );
+    expect(await sendHi(deps)).toEqual({ value: { sent: true } });
   });
 });
 

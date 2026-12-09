@@ -64,6 +64,10 @@ reloads WhatsApp, so it takes a few seconds. With a name too, the agent can
 find the chat when you ask about that person, such as "send Vasco a
 message".
 
+Anyone can add you to a group and name it like someone you know. So an
+agent never opens a chat by a name that more than one chat has, and it
+sends only to chats listed by their number.
+
 ## Let an agent send messages
 
 A token with **Send messages, without asking you** sends without a click.
@@ -75,7 +79,8 @@ not want, and WhatsApp may ban numbers that send automatically. List only
 the chats you trust it with: the list is what limits the harm.
 :::
 
-A token that sends must list its chats and expires within 30 days. By
+A token that sends must list its chats, at least one by its number, and
+expires within 30 days. It sends only to the chats listed by number. By
 default, YapYap notifies you each time it sends.
 
 ## Take access away
@@ -115,7 +120,7 @@ limit can be **Unlimited**. You can keep up to 20 tokens.
 | `read_chat`     | Reads the open chat's latest messages, opening a listed chat first, by name or number |
 | `read_draft`    | Reads what is typed in the message box                                                |
 | `write_draft`   | Writes a draft in the message box, without sending it                                 |
-| `send_message`  | Sends a message to a chat the token lists, by name or number                          |
+| `send_message`  | Sends a message to a chat the token lists by its number                               |
 
 An agent never sees a tool its token does not allow, and YapYap checks
 every call against the token, whatever the agent asks for.

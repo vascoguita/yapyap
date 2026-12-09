@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ADAPTER_WORLD_ID } from '../../adapter/world.ts';
-import { CHAT_LIST_TO_TOP, chatOpenerStep } from '../../adapter/open-chat.ts';
+import { CHAT_LIST_TO_TOP, chatOpenerStep, chatSurveyStep } from '../../adapter/open-chat.ts';
 import { agentPageOf } from './agent-page.ts';
 
 /** A WhatsApp page whose adapter world answers `answer`, whatever runs there. */
@@ -19,57 +19,124 @@ function contents(answer: unknown) {
 const ORIGIN = 'https://web.whatsapp.com';
 
 describe('agentPageOf', () => {
-  /** A page whose list answers each step in turn, scrolling the list to the top on its own code. */
-  function listOf(...steps: unknown[]) {
+  /**
+   * A page whose list answers each survey step, then each opening step, in
+   * turn, scrolling the list to the top on its own code.
+   */
+  function listOf(surveys: unknown[], steps: unknown[] = []) {
     const page = contents(undefined);
     const codes: string[] = [];
     page.executeJavaScriptInIsolatedWorld.mockImplementation(
       (_world: number, [script]: { readonly code: string }[]) => {
-        codes.push(script?.code ?? '');
-        return Promise.resolve(script?.code === CHAT_LIST_TO_TOP ? true : steps.shift());
+        const code = script?.code ?? '';
+        codes.push(code);
+        if (code === CHAT_LIST_TO_TOP) {
+          return Promise.resolve(true);
+        }
+        return Promise.resolve(code.includes('surveyChatStep') ? surveys.shift() : steps.shift());
       },
     );
     return { page, codes };
   }
 
-  it('opens a chat from the top of the list, in the adapter’s world, then lets WhatsApp show it', async () => {
-    const { page, codes } = listOf('opened');
+  const once = { at: [72], step: 'end' };
+
+  it('opens a chat only one chat is named, from the top of the list, in the adapter’s world', async () => {
+    const { page, codes } = listOf([once], ['opened']);
     const wait = vi.fn(() => Promise.resolve());
-    expect(await agentPageOf(page, ORIGIN, wait).openChat('Ana')).toBe(true);
+    expect(await agentPageOf(page, ORIGIN, wait).openChat('Ana')).toBe('opened');
     expect(page.executeJavaScriptInIsolatedWorld.mock.calls[0]?.[0]).toBe(ADAPTER_WORLD_ID);
-    expect(codes).toEqual([CHAT_LIST_TO_TOP, chatOpenerStep('Ana'), CHAT_LIST_TO_TOP]);
-    expect(wait.mock.calls).toEqual([[150], [300]]);
+    expect(codes).toEqual([
+      CHAT_LIST_TO_TOP,
+      chatSurveyStep('Ana'),
+      CHAT_LIST_TO_TOP,
+      chatOpenerStep('Ana'),
+      CHAT_LIST_TO_TOP,
+    ]);
+    expect(wait.mock.calls).toEqual([[150], [150], [300]]);
+  });
+
+  it('counts a chat seen on two screens once, by its place in the list', async () => {
+    const { page } = listOf(
+      [
+        { at: [0, 500], step: 'scrolled' },
+        { at: [500], step: 'end' },
+      ],
+      ['opened'],
+    );
+    const wait = vi.fn(() => Promise.resolve());
+    expect(await agentPageOf(page, ORIGIN, wait).openChat('Mom')).toBe('ambiguous');
+    const single = listOf(
+      [
+        { at: [500], step: 'scrolled' },
+        { at: [500], step: 'end' },
+      ],
+      ['opened'],
+    );
+    expect(await agentPageOf(single.page, ORIGIN, wait).openChat('Rui')).toBe('opened');
+  });
+
+  it('opens none of the chats that share a name, and leaves the list at its top', async () => {
+    const { page, codes } = listOf([{ at: [72, 144], step: 'end' }]);
+    const wait = vi.fn(() => Promise.resolve());
+    expect(await agentPageOf(page, ORIGIN, wait).openChat('Mom')).toBe('ambiguous');
+    expect(codes.some((code) => code === chatOpenerStep('Mom'))).toBe(false);
+    expect(codes.at(-1)).toBe(CHAT_LIST_TO_TOP);
   });
 
   it('loads more of the list until the chat is there', async () => {
-    const { page, codes } = listOf('scrolled', 'scrolled', 'opened');
+    const { page, codes } = listOf([once], ['scrolled', 'scrolled', 'opened']);
     const wait = vi.fn(() => Promise.resolve());
-    expect(await agentPageOf(page, ORIGIN, wait).openChat('Rui')).toBe(true);
+    expect(await agentPageOf(page, ORIGIN, wait).openChat('Rui')).toBe('opened');
     expect(codes.filter((code) => code === chatOpenerStep('Rui'))).toHaveLength(3);
     expect(codes.at(-1)).toBe(CHAT_LIST_TO_TOP);
-    expect(wait.mock.calls).toEqual([[150], [150], [150], [300]]);
   });
 
   it('reports a chat the whole list does not have, and leaves the list at its top', async () => {
-    const { page, codes } = listOf('scrolled', 'end');
+    const { page, codes } = listOf([
+      { at: [], step: 'scrolled' },
+      { at: [], step: 'end' },
+    ]);
     const wait = vi.fn(() => Promise.resolve());
-    expect(await agentPageOf(page, ORIGIN, wait).openChat('Eva')).toBe(false);
+    expect(await agentPageOf(page, ORIGIN, wait).openChat('Eva')).toBe('missing');
     expect(codes.at(-1)).toBe(CHAT_LIST_TO_TOP);
     expect(wait).not.toHaveBeenCalledWith(300);
   });
 
-  it('gives up after looking through a long list a screen at a time', async () => {
-    const { page, codes } = listOf(...Array.from({ length: 100 }, () => 'scrolled'));
+  it('reports a chat it saw once but could not open again', async () => {
+    const { page } = listOf([once], ['end']);
     const wait = vi.fn(() => Promise.resolve());
-    expect(await agentPageOf(page, ORIGIN, wait).openChat('Eva')).toBe(false);
+    expect(await agentPageOf(page, ORIGIN, wait).openChat('Eva')).toBe('missing');
+  });
+
+  it('reads a page that answers nothing sensible as the list’s end', async () => {
+    const { page } = listOf([undefined]);
+    const wait = vi.fn(() => Promise.resolve());
+    expect(await agentPageOf(page, ORIGIN, wait).openChat('Eva')).toBe('missing');
+  });
+
+  it('takes a name as shared when the list is longer than it looks through', async () => {
+    const surveys = Array.from({ length: 100 }, () => ({ at: [] as number[], step: 'scrolled' }));
+    surveys[0] = { at: [72], step: 'scrolled' };
+    const { page, codes } = listOf(surveys, ['opened']);
+    const wait = vi.fn(() => Promise.resolve());
+    expect(await agentPageOf(page, ORIGIN, wait).openChat('Eva')).toBe('ambiguous');
+    expect(codes.filter((code) => code === chatSurveyStep('Eva'))).toHaveLength(60);
+  });
+
+  it('gives up opening after looking through a long list a screen at a time', async () => {
+    const steps = Array.from({ length: 100 }, () => 'scrolled');
+    const { page, codes } = listOf([once], steps);
+    const wait = vi.fn(() => Promise.resolve());
+    expect(await agentPageOf(page, ORIGIN, wait).openChat('Eva')).toBe('missing');
     expect(codes.filter((code) => code === chatOpenerStep('Eva'))).toHaveLength(60);
   });
 
   it('waits a moment of real time by default', async () => {
     vi.useFakeTimers();
-    const opening = agentPageOf(listOf('opened').page, ORIGIN).openChat('Ana');
-    await vi.advanceTimersByTimeAsync(450);
-    expect(await opening).toBe(true);
+    const opening = agentPageOf(listOf([once], ['opened']).page, ORIGIN).openChat('Ana');
+    await vi.advanceTimersByTimeAsync(600);
+    expect(await opening).toBe('opened');
     vi.useRealTimers();
   });
 
@@ -115,5 +182,7 @@ describe('agentPageOf', () => {
     expect(page.insertText).toHaveBeenCalledWith('Hi');
     expect(await agent.pressEnter()).toBe(true);
     expect(page.sendInputEvent).toHaveBeenCalledWith({ type: 'keyDown', keyCode: 'Enter' });
+    expect(await agent.clearDraft()).toBe(true);
+    expect(page.sendInputEvent).toHaveBeenCalledWith({ type: 'keyDown', keyCode: 'Backspace' });
   });
 });

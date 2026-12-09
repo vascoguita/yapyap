@@ -1,15 +1,22 @@
-import { CHAT_LIST_TO_TOP, chatOpenerStep, parseOpenStep } from '../../adapter/open-chat.ts';
+import {
+  CHAT_LIST_TO_TOP,
+  chatOpenerStep,
+  chatSurveyStep,
+  parseOpenStep,
+  parseSurveyStep,
+} from '../../adapter/open-chat.ts';
 import { runInAdapterWorld } from '../../adapter/world.ts';
 import { pause } from '../support/pause.ts';
 import { readOpenChat, readUnreadChats } from '../assistant/chat-reading.ts';
 import {
+  clearDraft,
   pressEnter,
   readDraft,
   replaceDraft,
   type KeyContents,
   type ReplyContents,
 } from '../notifications/reply.ts';
-import type { AgentPage } from './tool-steps.ts';
+import type { AgentPage, ChatOpening } from './tool-steps.ts';
 
 /** How long WhatsApp takes to show a chat after its row is pressed. */
 const OPEN_MS = 300;
@@ -45,18 +52,57 @@ async function lookFor(
 }
 
 /**
+ * How many chats in the whole list have the title `name`, counted a screen
+ * at a time by their places in the list; Infinity when the list is longer
+ * than YapYap looks through, as it cannot tell then.
+ */
+async function countNamed(
+  contents: ReplyContents,
+  name: string,
+  wait: Wait,
+  seen = new Set<number>(),
+  screen = 1,
+): Promise<number> {
+  const survey = parseSurveyStep(await runInAdapterWorld(contents, chatSurveyStep(name))) ?? {
+    at: [],
+    step: 'end',
+  };
+  survey.at.forEach((place) => seen.add(place));
+  if (survey.step === 'end') {
+    return seen.size;
+  }
+  if (screen >= MAX_SCREENS) {
+    return Infinity;
+  }
+  await wait(LOAD_MS);
+  return countNamed(contents, name, wait, seen, screen + 1);
+}
+
+/**
  * Opens the chat from the top of the chat list, loading more of it as
  * needed, and leaves the list at its top again, where people expect it.
+ * Anyone can name a group like a chat the user knows, so a name that more
+ * than one chat has opens none (#820).
  */
-async function openFromList(contents: ReplyContents, name: string, wait: Wait): Promise<boolean> {
+async function openFromList(
+  contents: ReplyContents,
+  name: string,
+  wait: Wait,
+): Promise<ChatOpening> {
   await runInAdapterWorld(contents, CHAT_LIST_TO_TOP);
+  await wait(LOAD_MS);
+  const named = await countNamed(contents, name, wait);
+  await runInAdapterWorld(contents, CHAT_LIST_TO_TOP);
+  if (named !== 1) {
+    return named === 0 ? 'missing' : 'ambiguous';
+  }
   await wait(LOAD_MS);
   const opened = await lookFor(contents, name, wait);
   await runInAdapterWorld(contents, CHAT_LIST_TO_TOP);
   if (opened) {
     await wait(OPEN_MS);
   }
-  return opened;
+  return opened ? 'opened' : 'missing';
 }
 
 /** The page as opening a number needs it: WhatsApp's own `/send?phone=` link. */
@@ -108,6 +154,7 @@ export function agentPageOf(
     readDraft: () => readDraft(contents),
     replaceDraft: (text) => replaceDraft(contents, text),
     pressEnter: () => pressEnter(contents),
+    clearDraft: () => clearDraft(contents),
     openChat: (name) => openFromList(contents, name, wait),
     openPhone: (digits) => openByLink(contents, origin, digits, wait),
   };

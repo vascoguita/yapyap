@@ -229,8 +229,9 @@ describe('agentServer', () => {
       readDraft: () => Promise.resolve(''),
       replaceDraft: () => Promise.resolve(true),
       pressEnter: () => Promise.resolve(true),
-      openChat: () => Promise.resolve(true),
-      openPhone: () => Promise.resolve(null),
+      clearDraft: () => Promise.resolve(true),
+      openChat: () => Promise.resolve('opened' as const),
+      openPhone: () => Promise.resolve('Ana'),
     };
     t.deps.accounts.mockReturnValue({ list: () => [], page: () => page });
     await t.answers[0]?.(
@@ -238,7 +239,10 @@ describe('agentServer', () => {
         jsonrpc: '2.0',
         id: 1,
         method: 'tools/call',
-        params: { name: 'send_message', arguments: { account: ACCOUNT, chat: 'Ana', text: 'Hi' } },
+        params: {
+          name: 'send_message',
+          arguments: { account: ACCOUNT, phone: '+447700900123', text: 'Hi' },
+        },
       }),
     );
     expect(t.deps.notify).toHaveBeenCalledWith('Claude Code sent a message to Ana.');

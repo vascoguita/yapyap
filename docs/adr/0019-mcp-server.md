@@ -181,7 +181,7 @@ The tools:
 | `read_chat`     | `account`, `chat?` or `phone?`, `messages?` | `chat:read-active`, and `chat:open` to open a chat      |
 | `read_draft`    | `account`                                   | `composer:read-draft`                                   |
 | `write_draft`   | `account`, `chat?` or `phone?`, `text`      | `composer:insert-draft`, and `chat:open` to open a chat |
-| `send_message`  | `account`, `chat` or `phone`, `text`        | `messages:send`                                         |
+| `send_message`  | `account`, `phone`, `text`                  | `messages:send`                                         |
 
 `list_chats` gives the token's chats, each with its name and number as
 far as they were kept; with `query`, only those whose name has every word
@@ -191,17 +191,25 @@ which one it means.
 
 A chat is opened by `chat`, its exact name, which YapYap looks for in the
 chat list, or by `phone`, an international number on the token's list,
-which YapYap opens with WhatsApp's own `/send?phone=` link. The link
+which YapYap opens with WhatsApp's own `/send?phone=` link. Anyone can
+add the user to a group and name it like a chat on the list, so YapYap
+first looks through the whole chat list and opens a chat by name only
+when no other chat has that name; otherwise it refuses with
+`ambiguous_chat` (#820). The link
 reloads WhatsApp, so it takes a few seconds, but it opens the chat
 wherever it is, archived included. The chat it opens may then be read,
 drafted in or sent to for the rest of that call, under the name
 WhatsApp shows for it.
 
-`send_message` checks the token and the allowlist; opens the chat, by
-name (checking its header names that chat) or by number; **refuses with `composer_busy` if the
+`send_message` takes only `phone` (a name is refused with
+`phone_required`, since only a number says for sure who gets the
+message, #820), and a sending token lists at least one chat by number. It
+checks the token and the allowlist; opens the chat by its number;
+**refuses with `composer_busy` if the
 message box holds anything** (it never overwrites or sends what the user
-is typing); counts the send against the limits; puts the text in; and
-presses Enter. A send that fails leaves its text in the box, so the next
+is typing); counts the send against the limits; puts the text in; reads
+the open chat again and, if the user opened another meanwhile, takes the
+text back out and refuses with `chat_changed`; and presses Enter. A send that fails leaves its text in the box, so the next
 one waits for the user. Text only, at most 4096 characters, to chats
 that already exist in the chat list: no new numbers, no attachments, no
 broadcasts.
@@ -311,3 +319,11 @@ groups and calls, and MCP over stdio.
 - 2026-11-16 (#641): sending is said to reuse `pressEnter` from
   `notifications/reply.ts`, as the assistant bar's Send is gone (ADR
   0013), and updates come through Renovate, not Dependabot (ADR 0020).
+- 2026-12-09 (#820): a chat is opened by name only when no other chat in
+  the list has that name (`ambiguous_chat`), `send_message` takes only a
+  number (`phone_required`), a sending token lists at least one chat by
+  number, and a send whose chat changed before Enter is taken back
+  (`chat_changed`). Anyone can add the user to a group named like a
+  listed chat. Checking whether a chat is a group was considered and
+  dropped: WhatsApp shows it only by the senders' names in an open chat,
+  so a group where only the user wrote looks like a contact.

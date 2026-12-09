@@ -17,8 +17,12 @@ async function turnOnAgents(
   return { settings, address: await shown.innerText() };
 }
 
-/** Creates a token that may send to `chat` alone, as a user would in Settings. */
-async function sendingToken(settings: Page, chat: string, phone = ''): Promise<string> {
+/** Creates a token that may send to `chat`, listed with its number, as a user would in Settings. */
+async function sendingToken(
+  settings: Page,
+  chat: string,
+  phone = '+44 7700 900123',
+): Promise<string> {
   const agents = settings.getByRole('main');
   await agents.getByRole('button', { name: 'Create Token…' }).click();
   await agents.getByRole('textbox', { name: /^Name/ }).fill('E2E agent');
@@ -71,7 +75,7 @@ async function callTool(
   };
 }
 
-test('lets an agent with a token send to the one chat it lists, and nothing else', async ({
+test('lets an agent with a token send to the one chat it lists, by number, and nothing else', async ({
   app,
   window,
 }) => {
@@ -84,17 +88,17 @@ test('lets an agent with a token send to the one chat it lists, and nothing else
   expect(account?.id).toMatch(/^[0-9a-f-]{36}$/);
   const id = account?.id ?? '';
 
-  // The token lists one chat; another is refused without being opened.
-  const refused = await callTool(address, token, 'send_message', {
+  // A group can take any name, so a send goes only by number (#820).
+  const byName = await callTool(address, token, 'send_message', {
     account: id,
-    chat: 'Test Chat One',
+    chat: 'Test Chat Two',
     text: 'Should not arrive',
   });
-  expect(refused).toMatchObject({ isError: true, text: 'chat_not_allowed' });
+  expect(byName).toMatchObject({ isError: true, text: 'phone_required' });
 
   const sent = await callTool(address, token, 'send_message', {
     account: id,
-    chat: 'Test Chat Two',
+    phone: '+447700900123',
     text: 'Sent by an agent',
   });
   expect(sent).toMatchObject({ isError: false, text: '{"sent":true}' });

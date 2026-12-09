@@ -690,6 +690,7 @@
       "unknownAccount": "One of the accounts no longer exists.",
       "invalidPhone": "One of the numbers is not an international number. Start it with + and the country code, such as +44 7700 900123.",
       "chatsNeeded": "A token that opens chats or sends messages must list the chats it may reach, by name or by number.",
+      "sendingNumber": "A token that sends messages must list at least one chat by its number: it sends only to chats listed with one.",
       "sendingExpiry": "A token that sends messages must expire within 30 days.",
       "tooMany": "YapYap keeps at most 20 tokens. Revoke one first."
     },
@@ -746,7 +747,7 @@
         "90": "In 90 days",
         "never": "Never"
       },
-      "sendWarning": "An agent that sends can be tricked by a message someone sends you into sending things you did not want, and WhatsApp may ban numbers that send automatically. Only list chats you trust it with.",
+      "sendWarning": "An agent that sends can be tricked by a message someone sends you into sending things you did not want, and WhatsApp may ban numbers that send automatically. Only list chats you trust it with. It sends only to chats listed by number, since anyone can name a group like someone you know.",
       "create": "Create Token",
       "cancel": "Cancel"
     },
