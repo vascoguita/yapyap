@@ -7,7 +7,8 @@ import { DiscardPrompt } from '../shared/discard.tsx';
 import { AgentsSection } from './Agents.tsx';
 import { AssistantSection } from './Assistant.tsx';
 import { CustomCodeSection } from './CustomCode.tsx';
-import { Field, Group, type Change, type SavedChange } from './Field.tsx';
+import { Field, type Change, type SavedChange } from './Field.tsx';
+import { Group, Row } from '../shared/parts.tsx';
 import { ShortcutsSection } from './Shortcuts.tsx';
 import { useLeaving } from './leaving.ts';
 import { SpellingSection } from './Spelling.tsx';
@@ -21,6 +22,7 @@ import {
   type SettingsGroup,
   type SettingsPage,
 } from './pages.ts';
+import { NotLoaded } from '../shared/parts.tsx';
 
 const text = en.settings;
 
@@ -214,21 +216,16 @@ function ActionRow(props: {
   readonly onClick: () => void;
 }): JSX.Element {
   return (
-    <div class="row">
-      <div class="row-text">
-        <span id={`${props.id}-label`} class="row-label">
-          {props.label}
-        </span>
-        <p id={`${props.id}-hint`} class="hint">
-          {props.hint}
-        </p>
-      </div>
-      <div class="row-control">
-        <button type="button" aria-describedby={`${props.id}-hint`} onClick={props.onClick}>
-          {props.button}
-        </button>
-      </div>
-    </div>
+    <Row
+      label={props.label}
+      labelId={`${props.id}-label`}
+      hint={props.hint}
+      hintId={`${props.id}-hint`}
+    >
+      <button type="button" aria-describedby={`${props.id}-hint`} onClick={props.onClick}>
+        {props.button}
+      </button>
+    </Row>
   );
 }
 
@@ -305,14 +302,7 @@ export function useSnapshot(api: ChromeApi): Snapshot {
 
 /** Settings while they load, or once they could not be read. */
 function NoSettings({ loading }: { readonly loading: boolean }): JSX.Element {
-  return (
-    <main class="settings-pane" aria-busy={loading}>
-      <div class="settings-content">
-        <h1>{text.title}</h1>
-        <p>{loading ? en.common.loading : text.unavailable}</p>
-      </div>
-    </main>
-  );
+  return <NotLoaded loading={loading} title={text.title} unavailable={text.unavailable} />;
 }
 
 /**

@@ -2,6 +2,7 @@ import type { ComponentChildren, JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import type { SettingsSnapshot } from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
+import { Pill } from '../shared/parts.tsx';
 import {
   descriptionOn,
   labelOn,
@@ -439,39 +440,4 @@ export function fieldsOf(
       dimmed={dimmed.includes(field.id)}
     />
   ));
-}
-
-export type Tone = 'success' | 'warning' | 'neutral' | 'accent';
-
-const TONE_ICONS = {
-  success: 'check',
-  warning: 'alert',
-  neutral: 'circle',
-  accent: 'downloads',
-} as const;
-
-/** A short status, with an icon so it never rests on color alone. */
-export function Pill(props: { readonly tone: Tone; readonly label: string }): JSX.Element {
-  return (
-    <span class={`pill ${props.tone}`}>
-      <Icon name={TONE_ICONS[props.tone]} />
-      {props.label}
-    </span>
-  );
-}
-
-/** Rows that belong together, in one card under a short title. */
-export function Group(props: {
-  readonly id: string;
-  readonly title: string;
-  readonly children: ComponentChildren;
-}): JSX.Element {
-  return (
-    <fieldset class="group-section" aria-labelledby={`${props.id}-group`}>
-      <h2 id={`${props.id}-group`} class="group-title">
-        {props.title}
-      </h2>
-      <div class="group">{props.children}</div>
-    </fieldset>
-  );
 }

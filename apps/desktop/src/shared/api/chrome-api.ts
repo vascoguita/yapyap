@@ -286,6 +286,12 @@ export interface ShortcutChange extends ShortcutList {
   readonly problem: string;
 }
 
+/** The longest account name, which still fits the menu and the sidebar. */
+export const MAX_ACCOUNT_NAME = 40;
+
+/** The longest problem description: long enough for a careful one; the GitHub form takes the rest. */
+export const MAX_REPORT_DESCRIPTION = 4000;
+
 /** How many spelling languages can be on at once; each one is a dictionary to load. */
 export const MAX_SPELLING_LANGUAGES = 10;
 

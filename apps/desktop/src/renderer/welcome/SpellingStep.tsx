@@ -4,7 +4,7 @@ import type { ChromeApi, SettingsSnapshot } from '../../shared/api/chrome-api.ts
 import { en } from '../../shared/messages/en.ts';
 import { useShownDictionaries } from '../settings/dictionary-states.ts';
 import { fieldsOf, type Change } from '../settings/Field.tsx';
-import { Picker, useSpelling } from '../settings/Spelling.tsx';
+import { LanguagePicker, useSpelling } from '../settings/Spelling.tsx';
 
 const text = en.welcome;
 
@@ -40,7 +40,13 @@ export function SpellingStep(props: {
       <p role="alert">{problem}</p>
       {listed ? (
         <div class="group">
-          <Picker state={state} dimmed={false} onChoose={choose} onRetry={retry} shown={shown} />
+          <LanguagePicker
+            state={state}
+            dimmed={false}
+            onChoose={choose}
+            onRetry={retry}
+            shown={shown}
+          />
         </div>
       ) : null}
     </section>

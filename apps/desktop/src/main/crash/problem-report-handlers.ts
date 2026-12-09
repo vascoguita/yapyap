@@ -1,11 +1,9 @@
-import { CHROME_CHANNELS } from '../../shared/api/chrome-api.ts';
+import { CHROME_CHANNELS, MAX_REPORT_DESCRIPTION } from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
 import { bugReportUrl } from './crash-report.ts';
 import { argumentsOf, noArguments } from '../ipc/arguments.ts';
 import type { ChromeHandler } from '../ipc/chrome.ts';
 
-/** Long enough for a careful description; the GitHub form takes the rest. */
-const MAX_DESCRIPTION = 4000;
 /** The issue title: the description's first line, shortened. */
 const MAX_TITLE = 80;
 
@@ -30,7 +28,7 @@ function titleOf(description: string): string {
 }
 
 const isDescription = (value: unknown): value is string =>
-  typeof value === 'string' && value.length <= MAX_DESCRIPTION;
+  typeof value === 'string' && value.length <= MAX_REPORT_DESCRIPTION;
 
 /** The description and the diagnostics, as the clipboard carries them. */
 const reportText = (description: string, diagnostics: string): string =>

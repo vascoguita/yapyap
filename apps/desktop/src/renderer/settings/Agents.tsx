@@ -4,7 +4,8 @@ import type { AgentsView, AgentTokenView } from '../../shared/api/agents-api.ts'
 import type { ChromeApi, SettingsSnapshot } from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
 import { AgentTokenForm, chatLabel, CreatedToken, type Created } from './AgentTokenForm.tsx';
-import { fieldsOf, Group, type Change } from './Field.tsx';
+import { fieldsOf, type Change } from './Field.tsx';
+import { Group, Row } from '../shared/parts.tsx';
 import { useActionStatus, useAttempt, useView, type Attempt } from '../shared/hooks.ts';
 
 const text = en.agents;
@@ -46,23 +47,17 @@ function AddressRow(props: {
   if (view.address !== null) {
     const address = view.address;
     return (
-      <div class="row">
-        <div class="row-text">
-          <span class="row-label">{text.address}</span>
-          <p class="hint">{text.addressHint}</p>
-        </div>
-        <div class="row-control">
-          <code class="address">{address}</code>
-          <button
-            type="button"
-            onClick={() => {
-              run(() => api.agents.copy(address), '');
-            }}
-          >
-            {text.copy}
-          </button>
-        </div>
-      </div>
+      <Row label={text.address} hint={text.addressHint}>
+        <code class="address">{address}</code>
+        <button
+          type="button"
+          onClick={() => {
+            run(() => api.agents.copy(address), '');
+          }}
+        >
+          {text.copy}
+        </button>
+      </Row>
     );
   }
   return <NoAddress {...props} />;
