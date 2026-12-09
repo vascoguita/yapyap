@@ -70,15 +70,6 @@ export async function pressEnter(contents: ReplyContents & KeyContents): Promise
 }
 
 /**
- * Puts the assistant's draft into the open chat's message box, as if typed,
- * for the user to edit and send. False when no chat is open to take it. The
- * text is message content, so it is never logged.
- */
-export function insertDraft(contents: ReplyContents, text: string): Promise<boolean> {
-  return typeInComposer(contents, text);
-}
-
-/**
  * Replaces what the user typed in the open chat's message box with `text`,
  * as if they typed it over a selection of all of it, for them to edit and
  * send. False when no chat is open. The text is never logged.

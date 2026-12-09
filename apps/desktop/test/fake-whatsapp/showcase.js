@@ -358,17 +358,26 @@ let sent = 0;
 
 const TICKS = '<svg class="ticks" viewBox="0 0 16 11"><path d="M1,6l3,3,6,-7M6,8l1,1,6,-7"/></svg>';
 
-/** Adds a message bubble as WhatsApp draws one, keyed so the adapter reads its sender. */
+/**
+ * Adds a message bubble as WhatsApp draws one: the account's own messages
+ * carry a tail, and others' carry their sender's name, as in a group.
+ */
 function addMessage(message) {
   const bubble = document.createElement('div');
   bubble.className = `bubble${message.mine ? ' mine' : ''}`;
-  bubble.dataset.id = `${message.mine ? 'true' : 'false'}_showcase-${String(sent)}@g.us`;
+  bubble.dataset.id = `showcase-${String(sent)}`;
   sent += 1;
+  if (message.mine) {
+    const tail = document.createElement('span');
+    tail.dataset.testid = 'tail-out';
+    bubble.append(tail);
+  }
   const body = document.createElement('span');
   body.dataset.prePlainText = `[${message.time}] ${message.mine ? 'You' : message.who}: `;
   if (!message.mine) {
     const who = document.createElement('span');
     who.className = 'who';
+    who.dataset.testid = 'author';
     who.style.color = SENDERS[message.who] ?? '#21c063';
     who.textContent = message.who;
     bubble.append(who);

@@ -19,7 +19,6 @@ const NO_PAGE = { executeJavaScriptInIsolatedWorld: vi.fn(() => Promise.resolve(
 const accountMenuOf = () => ({
   entries: [],
   activeContents: () => NO_PAGE,
-  insertDraft: vi.fn(() => Promise.resolve(true)),
   readActiveChat: vi.fn(() => Promise.resolve(null)),
   replaceDraft: vi.fn(() => Promise.resolve(true)),
   readDraft: vi.fn(() => Promise.resolve(null)),
@@ -603,7 +602,6 @@ describe('createChromeFeature', () => {
         },
       ],
       activeContents: () => contents,
-      insertDraft: vi.fn(() => Promise.resolve(true)),
       readActiveChat: vi.fn(() => Promise.resolve(null)),
       replaceDraft: vi.fn(() => Promise.resolve(true)),
       readDraft: vi.fn(() => Promise.resolve(null)),
@@ -669,7 +667,6 @@ describe('createChromeFeature', () => {
         },
       ],
       activeContents: () => NO_PAGE,
-      insertDraft: vi.fn(() => Promise.resolve(true)),
       readActiveChat: vi.fn(() => Promise.resolve(null)),
       replaceDraft: vi.fn(() => Promise.resolve(true)),
       readDraft: vi.fn(() => Promise.resolve(null)),
@@ -834,7 +831,6 @@ describe('createChromeFeature', () => {
     runtime.setAccountMenu({
       entries,
       activeContents: () => NO_PAGE,
-      insertDraft: vi.fn(() => Promise.resolve(true)),
       readActiveChat: vi.fn(() => Promise.resolve(null)),
       replaceDraft: vi.fn(() => Promise.resolve(true)),
       readDraft: vi.fn(() => Promise.resolve(null)),
@@ -877,7 +873,6 @@ describe('createChromeFeature', () => {
         },
       ],
       activeContents: () => NO_PAGE,
-      insertDraft: vi.fn(() => Promise.resolve(true)),
       readActiveChat: vi.fn(() => Promise.resolve(null)),
       replaceDraft: vi.fn(() => Promise.resolve(true)),
       readDraft: vi.fn(() => Promise.resolve(null)),
@@ -905,7 +900,6 @@ describe('createChromeFeature', () => {
     const menu = {
       entries: [{ ...work, color: 'pink', id: 'a', active: false }],
       activeContents: () => NO_PAGE,
-      insertDraft: vi.fn(() => Promise.resolve(true)),
       readActiveChat: vi.fn(() => Promise.resolve(null)),
       replaceDraft: vi.fn(() => Promise.resolve(true)),
       readDraft: vi.fn(() => Promise.resolve(null)),
@@ -968,7 +962,7 @@ describe('createChromeFeature', () => {
     t.feature.afterReady(t.views, vi.fn(), 'hardware accelerated');
     openReport(t);
     await expect(t.call('report:diagnostics')).resolves.toMatch(
-      /^YapYap 0\.1\.0 \(deb\)\n[\s\S]*\nGPU gpu_compositing=enabled, rasterization=unknown, video_decode=unknown, webgl=enabled_on\nUpdates system \(deb\)\nWhatsApp page unavailable \(landmarks v13\)\n\nRecent log:\n2026-10-21T12:00:00\.000Z warn Something happened$/,
+      /^YapYap 0\.1\.0 \(deb\)\n[\s\S]*\nGPU gpu_compositing=enabled, rasterization=unknown, video_decode=unknown, webgl=enabled_on\nUpdates system \(deb\)\nWhatsApp page unavailable \(landmarks v14\)\n\nRecent log:\n2026-10-21T12:00:00\.000Z warn Something happened$/,
     );
   });
 
@@ -991,7 +985,7 @@ describe('createChromeFeature', () => {
     runtime.setAccountMenu({ ...accountMenuOf(), activeContents: () => contents });
     openReport(t);
     await expect(t.call('report:diagnostics')).resolves.toContain(
-      '\nWhatsApp view=chats, chat_open=true (landmarks v13)\n\nRecent log:',
+      '\nWhatsApp view=chats, chat_open=true (landmarks v14)\n\nRecent log:',
     );
   });
 

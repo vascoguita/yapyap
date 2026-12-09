@@ -216,12 +216,10 @@ export function readActiveChat(
     const found = element as ReadElement | null;
     return (found?.innerText ?? found?.textContent ?? '').trim();
   };
-  const idOf = (row: ReadElement): string => row.dataset?.id ?? '';
   const all = (from: ReadElement | ReadDocument, selector: string): ReadElement[] =>
     Array.from(from.querySelectorAll?.(selector) ?? []) as ReadElement[];
   const unquoted = (found: ReadElement): boolean => found.closest(places.quoted) === null;
-  const outgoing = (row: ReadElement): boolean =>
-    idOf(row).startsWith('true_') || row.querySelector(places.outgoing) !== null;
+  const outgoing = (row: ReadElement): boolean => row.querySelector(places.outgoing) !== null;
   const own = (row: ReadElement, selector: string): ReadElement | null =>
     all(row, selector).find(unquoted) ?? (row.querySelector(selector) as ReadElement | null);
   const messageOf = (row: ReadElement) => {
@@ -235,11 +233,8 @@ export function readActiveChat(
   const rows = all(doc, places.message).filter((row) => row.dataset?.virtualized !== 'true');
   return {
     name: textOf(doc.querySelector(places.chatName)).slice(0, limits.name),
-    // IDs named a group's chat until WhatsApp made them bare; now only groups
-    // show a sender's name outside a quoted message (#410).
-    group:
-      rows.some((row) => idOf(row).includes('@g.us')) ||
-      all(doc, `${places.message} ${places.author}`).some(unquoted),
+    // Only groups show a sender's name outside a quoted message (#410).
+    group: all(doc, `${places.message} ${places.author}`).some(unquoted),
     messages: rows.flatMap(messageOf).slice(-limits.messages),
     ...replying(doc, places, limits),
   };

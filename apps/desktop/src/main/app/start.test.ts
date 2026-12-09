@@ -936,14 +936,6 @@ describe('startApp', () => {
     await expect(page?.readDraft()).resolves.toBe('Draft');
   });
 
-  it('puts the assistant’s draft in the active account’s open chat, and only there', async () => {
-    const f = fakes();
-    await startApp(f);
-    f.web.contents.executeJavaScriptInIsolatedWorld.mockResolvedValueOnce(true);
-    await expect(accountMenu(f).insertDraft('Draft')).resolves.toBe(true);
-    expect(f.web.contents.insertText).toHaveBeenCalledExactlyOnceWith('Draft');
-  });
-
   it('shows the unread count from the page title as the app badge', async () => {
     const f = fakes();
     await startApp(f);
