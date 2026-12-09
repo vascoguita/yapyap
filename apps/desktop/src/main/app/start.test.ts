@@ -364,6 +364,7 @@ function fakes(env: Record<string, string | undefined> = {}, argv: readonly stri
       set: vi.fn(),
       forget: vi.fn(),
     },
+    forgetAccountElsewhere: vi.fn(),
     hintsFile: {
       read: vi.fn((): string => {
         throw new Error('ENOENT');
@@ -1531,6 +1532,7 @@ describe('startApp', () => {
       expect(f.hosts[0]?.close).toHaveBeenCalledOnce();
       expect(f.accountSession.clearStorageData).toHaveBeenCalledOnce();
       expect(f.accountSession.clearCache).toHaveBeenCalledOnce();
+      expect(f.forgetAccountElsewhere).toHaveBeenCalledExactlyOnceWith(ACCOUNT);
       f.accountSession.clearStorageData.mockRejectedValueOnce(new Error('busy'));
       accountMenu(f).add();
       void accountMenu(f).remove(SECOND);

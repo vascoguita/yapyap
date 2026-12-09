@@ -217,6 +217,13 @@ const secrets = openSecretStore(
 const OWNER_ONLY = 0o600;
 
 const assistantChats = allowedChats(textFileAt(ASSISTANT_CHATS, OWNER_ONLY), secrets, warn);
+const agentTokenStore = agentTokens({
+  file: textFileAt(AGENT_TOKENS, OWNER_ONLY),
+  names: secrets,
+  randomHex: (bytes) => randomBytes(bytes).toString('hex'),
+  now: Date.now,
+  warn,
+});
 const keys = assistantKeys(secrets);
 void removeLeftovers(USER_DATA, rm, warn);
 
@@ -316,13 +323,7 @@ const chrome = createChromeFeature({
   downloads: downloadList,
   isGlobalShortcutRegistered: (accelerator) => globalShortcut.isRegistered(accelerator),
   agents: {
-    tokens: agentTokens({
-      file: textFileAt(AGENT_TOKENS, OWNER_ONLY),
-      names: secrets,
-      randomHex: (bytes) => randomBytes(bytes).toString('hex'),
-      now: Date.now,
-      warn,
-    }),
+    tokens: agentTokenStore,
     serve: (port, answer) => listenForAgents(port, answer, warn),
     now: Date.now,
     version: app.getVersion(),
@@ -366,6 +367,10 @@ void startAppReporting(
     },
     ipc: ipcMain,
     chatListWidths: chatListWidths(textFileAt(CHAT_LIST_STATE), warn),
+    forgetAccountElsewhere: (account) => {
+      assistantChats.forgetAccount(account);
+      agentTokenStore.forgetAccount(account);
+    },
     hintsFile: textFileAt(HINTS_STATE),
     welcomeDue: textFileAt(WELCOME_STATE),
     saveAccounts: (accounts) => {

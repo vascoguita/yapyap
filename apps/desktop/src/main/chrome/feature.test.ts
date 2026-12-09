@@ -133,6 +133,7 @@ function setup() {
         list: vi.fn(() => Promise.resolve([])),
         count: vi.fn(() => 0),
         revoke: vi.fn(),
+        forgetAccount: vi.fn(),
         narrow: vi.fn(() => false),
         listed: vi.fn(() => Promise.resolve('all' as const)),
       },

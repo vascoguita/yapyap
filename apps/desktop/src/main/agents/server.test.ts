@@ -35,6 +35,7 @@ function setup(initial: Partial<Settings['agents']> = {}, alwaysOn = false) {
       list: vi.fn(),
       count: vi.fn(),
       revoke: vi.fn(),
+      forgetAccount: vi.fn(),
       narrow: vi.fn(),
       listed: vi.fn(),
     },
