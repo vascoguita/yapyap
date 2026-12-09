@@ -14,9 +14,12 @@ interface ShimOptions {
  * Replaces the page's `Notification` with a stand-in that hands each
  * notification to YapYap (ADR 0011). It runs in WhatsApp's main world, sent
  * there as source text, so it must not use anything from outside its body.
+ * The bridge comes in as an argument, never as a global, so page scripts
+ * cannot call it themselves (#828).
  */
-export function installNotificationShim(bridgeName: string): void {
-  const bridge = Reflect.get(globalThis, bridgeName) as NotificationBridge;
+export function installNotificationShim(bridge: NotificationBridge): void {
+  // Notifications the system dismissed never say so; the oldest are forgotten.
+  const kept = 50;
   const open = new Map<string, PageNotification>();
   let count = 0;
   class PageNotification extends EventTarget {
@@ -32,6 +35,9 @@ export function installNotificationShim(bridgeName: string): void {
       count += 1;
       this.id = String(count);
       open.set(this.id, this);
+      for (const id of [...open.keys()].slice(0, Math.max(0, open.size - kept))) {
+        open.delete(id);
+      }
       const { body, tag, silent, icon } = options;
       // YapYap checks every field; the page's own objects never cross over.
       bridge.show({ id: this.id, title, body, tag, silent, icon });
@@ -48,6 +54,7 @@ export function installNotificationShim(bridgeName: string): void {
       }
     }
   }
+  // A clicked notification stays known: WhatsApp closes it once the chat is read.
   bridge.onClick((id) => {
     open.get(id)?.fire('click');
   });

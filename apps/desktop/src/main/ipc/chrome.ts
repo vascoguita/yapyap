@@ -2,6 +2,7 @@ import type { PayloadCheck } from './arguments.ts';
 import { isSameOrigin } from '../navigation/link-policy.ts';
 import type { ViewRegistry } from '../security/views.ts';
 import { CHROME_ORIGIN } from '../chrome/assets.ts';
+import { chromePageApis, namespaceOfChannel } from '../../shared/api/chrome-api.ts';
 
 export interface IpcInvokeEvent {
   readonly sender: object;
@@ -24,14 +25,26 @@ export interface ChromeHandler {
   readonly handle: (call: ChromeCall, ...args: unknown[]) => unknown;
 }
 
-function fromChrome(event: IpcInvokeEvent, views: ViewRegistry): boolean {
+/** A call from an app chrome frame on `app://chrome`, whose page may use the channel's part of the API. */
+function fromChrome(event: IpcInvokeEvent, views: ViewRegistry, channel: string): boolean {
   const frameUrl = event.senderFrame?.url ?? '';
-  return views.get(event.sender)?.zone === 'chrome' && isSameOrigin(frameUrl, CHROME_ORIGIN);
+  return (
+    views.get(event.sender)?.zone === 'chrome' &&
+    isSameOrigin(frameUrl, CHROME_ORIGIN) &&
+    pageMayCall(frameUrl, channel)
+  );
+}
+
+function pageMayCall(frameUrl: string, channel: string): boolean {
+  const part = namespaceOfChannel(channel);
+  const owned: readonly string[] = chromePageApis(new URL(frameUrl).pathname);
+  return owned.includes(part);
 }
 
 /**
  * Registers chrome operations so that each call must come from an app chrome
- * frame on `app://chrome` and carry a payload the operation accepts.
+ * frame on `app://chrome`, from a page that owns the operation's part of the
+ * API (`CHROME_PAGE_APIS`), and carry a payload the operation accepts.
  * Rejections are logged without the payload.
  */
 export function registerChromeHandlers(
@@ -42,7 +55,7 @@ export function registerChromeHandlers(
 ): void {
   for (const { channel, accepts, handle } of handlers) {
     ipc.handle(channel, (event, ...args) => {
-      if (!fromChrome(event, views) || !accepts(args)) {
+      if (!fromChrome(event, views, channel) || !accepts(args)) {
         warn(`Rejected an IPC call on ${channel}.`);
         throw new Error(`Rejected an IPC call on ${channel}.`);
       }

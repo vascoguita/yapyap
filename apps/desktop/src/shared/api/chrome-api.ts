@@ -189,8 +189,11 @@ export interface ChromeApi {
     readonly switchTo: (id: string) => Promise<void>;
     readonly setCompact: (compact: boolean) => Promise<void>;
     readonly stopSharing: (id: string) => Promise<void>;
-    /** YapYap sends the new state whenever it changes; the page never asks what to listen to. */
-    readonly onState: (listener: (state: SidebarState) => void) => void;
+    /**
+     * YapYap sends the new state whenever it changes; the page never asks
+     * what to listen to. Returns a function that stops listening.
+     */
+    readonly onState: (listener: (state: SidebarState) => void) => () => void;
   };
   readonly report: {
     /** The sanitized diagnostics the report would carry, for the user to review. */
@@ -420,6 +423,43 @@ export const CHROME_CHANNELS = {
   agentsOpenChat: 'agents:open-chat',
   agentsCopy: 'agents:copy',
 } as const;
+
+/** One part of {@link ChromeApi}, such as `settings`. */
+export type ChromeNamespace = keyof ChromeApi;
+
+/**
+ * The parts of {@link ChromeApi} each chrome page may use, by its file. The
+ * preload gives a page only these, and the main process refuses a call on
+ * any other part's channel from it (#828), so a bug in the About window
+ * cannot create agent tokens or change settings.
+ */
+export const CHROME_PAGE_APIS: Readonly<Record<string, readonly ChromeNamespace[]>> = {
+  'about.html': ['about'],
+  'accounts.html': ['accounts'],
+  'downloads.html': ['downloads'],
+  'picker.html': ['picker'],
+  'proxy-login.html': ['proxyLogin'],
+  'recovery.html': ['recovery'],
+  'report.html': ['report'],
+  'settings.html': ['settings', 'assistant', 'agents', 'shortcuts', 'spelling', 'customCode'],
+  'sidebar.html': ['sidebar', 'accounts'],
+  'welcome.html': ['settings', 'assistant', 'spelling'],
+};
+
+/** A map, so a page named like an object property, such as `constructor`, gets nothing. */
+const PAGES = new Map(Object.entries(CHROME_PAGE_APIS));
+
+/** The parts of the API the chrome page at `pathname` may use; none for an unknown page. */
+export function chromePageApis(pathname: string): readonly ChromeNamespace[] {
+  const page = pathname.slice(pathname.lastIndexOf('/') + 1);
+  return PAGES.get(page) ?? [];
+}
+
+/** The part of the API a channel belongs to: `custom-code:save` is `customCode`'s. */
+export function namespaceOfChannel(channel: string): string {
+  const prefix = channel.slice(0, channel.indexOf(':'));
+  return prefix.replaceAll(/-([a-z])/g, (_dash, letter: string) => letter.toUpperCase());
+}
 
 /** Tells the sidebar how the accounts stand. */
 export const SIDEBAR_STATE_EVENT = 'sidebar:state-changed';

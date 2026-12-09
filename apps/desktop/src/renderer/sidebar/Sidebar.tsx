@@ -94,13 +94,14 @@ function AccountButton(props: {
 function useSidebarState(api: ChromeApi): SidebarState | null {
   const [state, setState] = useState<SidebarState | null>(null);
   useEffect(() => {
-    api.sidebar.onState(setState);
+    const stop = api.sidebar.onState(setState);
     api.sidebar
       .state()
       .then((first) => {
         setState((current) => current ?? first);
       })
       .catch(() => undefined);
+    return stop;
   }, [api]);
   return state;
 }

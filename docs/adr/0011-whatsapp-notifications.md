@@ -20,11 +20,13 @@ notifications in the main process.
   with a stand-in before any page script runs. The stand-in behaves like the
   Web API (permission `granted`, `requestPermission`, `close`, `onclick`,
   `click` and `close` events) and forwards each notification as plain data.
-- The bridge it uses, exposed with `contextBridge.exposeInMainWorld`, has
-  three operations and nothing else: show a notification (an ID, title, body,
-  tag, picture address and silent flag, all strings or booleans), close one, and listen for
-  clicks on them. The page can call them, which gives it no more than the
-  Web API already did.
+- The bridge it uses goes to the stand-in as an argument of
+  `contextBridge.executeInMainWorld`, never as a global, so page scripts
+  cannot call it themselves (#828). It has three operations and nothing
+  else: show a notification (an ID, title, body, tag, picture address and
+  silent flag, all strings or booleans), close one, and listen for clicks
+  on them. The stand-in forgets a notification once it is closed, and keeps
+  at most the 50 newest, since the system never says which it dismissed.
 - The main process accepts these messages only from a registered WhatsApp
   view's main frame on WhatsApp's origin, checks every field's type and
   length, and drops anything else. At most 30 notifications a minute are

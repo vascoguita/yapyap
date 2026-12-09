@@ -23,8 +23,7 @@ function install() {
       clicked = listener;
     }),
   };
-  Reflect.set(globalThis, 'testBridge', bridge);
-  installNotificationShim('testBridge');
+  installNotificationShim(bridge);
   const Notification = Reflect.get(globalThis, 'Notification') as ShimClass;
   return { bridge, Notification, click: (id: string) => clicked?.(id) };
 }
@@ -33,7 +32,6 @@ const original = Reflect.get(globalThis, 'Notification') as unknown;
 
 afterEach(() => {
   Reflect.set(globalThis, 'Notification', original);
-  Reflect.deleteProperty(globalThis, 'testBridge');
 });
 
 describe('installNotificationShim', () => {
@@ -91,8 +89,8 @@ describe('installNotificationShim', () => {
     expect(listener).toHaveBeenCalledOnce();
   });
 
-  it('passes a click on the native notification to the page', () => {
-    const { Notification, click } = install();
+  it('passes a click on the native notification to the page, which may close it after', () => {
+    const { Notification, click, bridge } = install();
     const notification = new Notification('Alice');
     const listener = vi.fn();
     notification.addEventListener('click', listener);
@@ -102,6 +100,20 @@ describe('installNotificationShim', () => {
     click('unknown');
     expect(listener).toHaveBeenCalledTimes(2);
     expect(notification.onclick).toHaveBeenCalledOnce();
+    notification.close();
+    expect(bridge.close).toHaveBeenCalledExactlyOnceWith(notification.id);
+  });
+
+  it('forgets the oldest notifications, which the system may have dismissed unsaid', () => {
+    const { Notification, click } = install();
+    const all = Array.from({ length: 51 }, (_, index) => new Notification(String(index)));
+    const [oldest, second] = all;
+    const heard = vi.fn();
+    oldest?.addEventListener('click', heard);
+    second?.addEventListener('click', heard);
+    click(oldest?.id ?? '');
+    click(second?.id ?? '');
+    expect(heard).toHaveBeenCalledOnce();
   });
 
   it('ignores clicks on notifications the page already closed', () => {

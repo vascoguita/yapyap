@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createChromeBridge } from './bridge.ts';
+import { CHROME_CHANNELS, namespaceOfChannel } from '../../shared/api/chrome-api.ts';
+import { createChromeBridge, pageBridge } from './bridge.ts';
 
 describe('createChromeBridge', () => {
   it('maps each operation to its own fixed channel', async () => {
@@ -92,7 +93,9 @@ describe('createChromeBridge', () => {
     await api.proxyLogin.answer(answer);
     await api.proxyLogin.answer(null);
     const listener = vi.fn();
-    api.sidebar.onState(listener);
+    const stop = vi.fn();
+    listen.mockReturnValueOnce(stop);
+    expect(api.sidebar.onState(listener)).toBe(stop);
     expect(listen).toHaveBeenLastCalledWith('sidebar:state-changed', listener);
     expect(invoke.mock.calls).toEqual([
       ['about:info'],
@@ -233,5 +236,31 @@ describe('createChromeBridge', () => {
       'clearCache',
       'copyDiagnostics',
     ]);
+  });
+});
+
+describe('pageBridge', () => {
+  it('gives each chrome page only the parts of the API it uses (#828)', () => {
+    const api = createChromeBridge(vi.fn(), vi.fn());
+    expect(Object.keys(pageBridge(api, '/about.html'))).toEqual(['about']);
+    expect(pageBridge(api, '/sidebar.html')).toEqual({
+      sidebar: api.sidebar,
+      accounts: api.accounts,
+    });
+    expect(Object.keys(pageBridge(api, '/welcome.html'))).toEqual([
+      'settings',
+      'assistant',
+      'spelling',
+    ]);
+    expect(pageBridge(api, '/other.html')).toEqual({});
+    expect(pageBridge(api, '/constructor')).toEqual({});
+  });
+
+  it('names, for every channel, the part of the API it belongs to', () => {
+    const parts = Object.keys(createChromeBridge(vi.fn(), vi.fn()));
+    for (const channel of Object.values(CHROME_CHANNELS)) {
+      expect(parts).toContain(namespaceOfChannel(channel));
+    }
+    expect(namespaceOfChannel('custom-code:save')).toBe('customCode');
   });
 });
