@@ -11,7 +11,8 @@ import { edgeTurn } from '../../shared/working-edge.ts';
 import { useAttempt, type Attempt } from '../shared/hooks.ts';
 import { Icon } from '../shared/icons.tsx';
 import { useShownDictionaries, type ShownDictionary } from './dictionary-states.ts';
-import { fieldsOf, Group, type Change } from './Field.tsx';
+import { fieldsOf, type Change } from './Field.tsx';
+import { Group } from '../shared/parts.tsx';
 
 const text = en.spellingLanguages;
 const groups = en.settings.groups;
@@ -56,7 +57,7 @@ function listed(state: SpellingLanguages, query: string): Language[] {
     );
 }
 
-interface PickerProps {
+interface LanguagePickerProps {
   readonly state: SpellingLanguages;
   /** Faded while spell checking is off; the choice still applies once it is on. */
   readonly dimmed: boolean;
@@ -136,7 +137,7 @@ function summaryOf({ chosen, inUse }: SpellingLanguages): { label: string; hint:
   return { label: text.system({ names }), hint: text.systemHint({ max }) };
 }
 
-function Summary(props: PickerProps): JSX.Element {
+function Summary(props: LanguagePickerProps): JSX.Element {
   const { label, hint } = summaryOf(props.state);
   // Several downloads at once are told here too, as their rows may be scrolled away (#741).
   const downloading = Object.values(props.shown).filter((shown) => shown === 'downloading').length;
@@ -165,7 +166,7 @@ function Summary(props: PickerProps): JSX.Element {
   );
 }
 
-function LanguageList(props: PickerProps & { readonly query: string }): JSX.Element {
+function LanguageList(props: LanguagePickerProps & { readonly query: string }): JSX.Element {
   const { chosen } = props.state;
   const languages = listed(props.state, props.query);
   if (languages.length === 0) {
@@ -204,7 +205,7 @@ function LanguageList(props: PickerProps & { readonly query: string }): JSX.Elem
   );
 }
 
-export function Picker(props: PickerProps): JSX.Element {
+export function LanguagePicker(props: LanguagePickerProps): JSX.Element {
   const [query, setQuery] = useState('');
   return (
     <>
@@ -388,7 +389,7 @@ function Languages(props: {
       {state.available.length === 0 ? (
         <ChosenByMacos dimmed={dimmed} />
       ) : (
-        <Picker
+        <LanguagePicker
           state={state}
           dimmed={dimmed}
           onChoose={spelling.choose}

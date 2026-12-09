@@ -1,15 +1,12 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
-import type { ChromeApi } from '../../shared/api/chrome-api.ts';
+import { MAX_REPORT_DESCRIPTION, type ChromeApi } from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
 import { DiscardPrompt } from '../shared/discard.tsx';
 import { useEscapeToClose } from '../shared/escape.ts';
 import { useActionStatus, useLoaded } from '../shared/hooks.ts';
 
 const text = en.report;
-
-/** The most the main process accepts; the GitHub form takes the rest. */
-const MAX_DESCRIPTION = 4000;
 
 function Description(props: {
   readonly value: string;
@@ -21,7 +18,7 @@ function Description(props: {
       <textarea
         id="description"
         rows={6}
-        maxLength={MAX_DESCRIPTION}
+        maxLength={MAX_REPORT_DESCRIPTION}
         placeholder={text.placeholder}
         value={props.value}
         onInput={(event) => {

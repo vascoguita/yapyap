@@ -1,13 +1,15 @@
 import type { JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import type { ChromeApi, SettingsSnapshot, TransferResult } from '../../shared/api/chrome-api.ts';
+import type { ChromeApi, SettingsSnapshot } from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
 import { SETTING_FIELDS } from '../../shared/settings-fields.ts';
 import { DiscardPrompt } from '../shared/discard.tsx';
 import { AgentsSection } from './Agents.tsx';
+import { Backup } from './Backup.tsx';
 import { AssistantSection } from './Assistant.tsx';
 import { CustomCodeSection } from './CustomCode.tsx';
-import { Field, Group, type Change, type SavedChange } from './Field.tsx';
+import { Field, type Change, type SavedChange } from './Field.tsx';
+import { Group, NotLoaded } from '../shared/parts.tsx';
 import { ShortcutsSection } from './Shortcuts.tsx';
 import { useLeaving } from './leaving.ts';
 import { SpellingSection } from './Spelling.tsx';
@@ -184,85 +186,6 @@ function RestartBar({ api }: { readonly api: ChromeApi }): JSX.Element {
   );
 }
 
-type Transfer = (operation: () => Promise<TransferResult>, onDone: () => void) => void;
-
-/** Runs an export or import and keeps what to tell the user about it. */
-function useTransfer(): readonly [string, Transfer] {
-  const [status, setStatus] = useState('');
-  const run: Transfer = (operation, onDone) => {
-    operation().then(
-      (result) => {
-        setStatus(result.message);
-        if (result.outcome === 'done') {
-          onDone();
-        }
-      },
-      () => {
-        setStatus(text.backup.failed);
-      },
-    );
-  };
-  return [status, run];
-}
-
-/** A row that does one thing, with its button on the right. */
-function ActionRow(props: {
-  readonly id: string;
-  readonly label: string;
-  readonly hint: string;
-  readonly button: string;
-  readonly onClick: () => void;
-}): JSX.Element {
-  return (
-    <div class="row">
-      <div class="row-text">
-        <span id={`${props.id}-label`} class="row-label">
-          {props.label}
-        </span>
-        <p id={`${props.id}-hint`} class="hint">
-          {props.hint}
-        </p>
-      </div>
-      <div class="row-control">
-        <button type="button" aria-describedby={`${props.id}-hint`} onClick={props.onClick}>
-          {props.button}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function Backup(props: { readonly api: ChromeApi; readonly onImported: () => void }): JSX.Element {
-  const { api, onImported } = props;
-  const [status, run] = useTransfer();
-  const words = text.backup;
-  return (
-    <>
-      <Group id="settings-file" title={text.groups.settingsFile}>
-        <ActionRow
-          id="backup-export"
-          label={words.exportLabel}
-          hint={words.exportHint}
-          button={words.export}
-          onClick={() => {
-            run(api.settings.export, () => undefined);
-          }}
-        />
-        <ActionRow
-          id="backup-import"
-          label={words.importLabel}
-          hint={words.importHint}
-          button={words.import}
-          onClick={() => {
-            run(api.settings.import, onImported);
-          }}
-        />
-      </Group>
-      <output class="group-note">{status}</output>
-    </>
-  );
-}
-
 /** The settings, what saves one, and the line that says when saving failed. */
 interface Snapshot {
   readonly snapshot: SettingsSnapshot | null | undefined;
@@ -305,14 +228,7 @@ export function useSnapshot(api: ChromeApi): Snapshot {
 
 /** Settings while they load, or once they could not be read. */
 function NoSettings({ loading }: { readonly loading: boolean }): JSX.Element {
-  return (
-    <main class="settings-pane" aria-busy={loading}>
-      <div class="settings-content">
-        <h1>{text.title}</h1>
-        <p>{loading ? en.common.loading : text.unavailable}</p>
-      </div>
-    </main>
-  );
+  return <NotLoaded loading={loading} title={text.title} unavailable={text.unavailable} />;
 }
 
 /**

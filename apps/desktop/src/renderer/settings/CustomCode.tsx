@@ -9,7 +9,7 @@ import {
   type Snippet,
 } from '../../shared/custom-code.ts';
 import { en } from '../../shared/messages/en.ts';
-import { Group } from './Field.tsx';
+import { Group, Row } from '../shared/parts.tsx';
 import { quietly, useReportUnsaved } from '../shared/hooks.ts';
 
 const text = en.customCode;
@@ -69,28 +69,21 @@ function ScopeRow(props: {
   readonly onChange: (scope: string) => void;
 }): JSX.Element {
   return (
-    <div class="row">
-      <div class="row-text">
-        <label class="row-label" htmlFor="custom-code-scope">
-          {text.scope}
-        </label>
-      </div>
-      <div class="row-control">
-        <select
-          id="custom-code-scope"
-          value={props.value}
-          onChange={(event) => {
-            props.onChange(event.currentTarget.value);
-          }}
-        >
-          {props.scopes.map((scope) => (
-            <option key={scope.id} value={scope.id}>
-              {scope.label}
-            </option>
-          ))}
-        </select>
-      </div>
-    </div>
+    <Row label={text.scope} for="custom-code-scope">
+      <select
+        id="custom-code-scope"
+        value={props.value}
+        onChange={(event) => {
+          props.onChange(event.currentTarget.value);
+        }}
+      >
+        {props.scopes.map((scope) => (
+          <option key={scope.id} value={scope.id}>
+            {scope.label}
+          </option>
+        ))}
+      </select>
+    </Row>
   );
 }
 
@@ -103,29 +96,24 @@ function EnabledRow(props: {
   readonly onChange: (enabled: boolean) => void;
 }): JSX.Element {
   return (
-    <div class="row">
-      <div class="row-text">
-        <label class="row-label" htmlFor="custom-code-enabled">
-          {text.enabled}
-        </label>
-        <p id="custom-code-enabled-hint" class="hint">
-          {text.enabledHint}
-        </p>
-      </div>
-      <div class="row-control">
-        <input
-          id="custom-code-enabled"
-          type="checkbox"
-          role="switch"
-          class="switch"
-          checked={props.checked}
-          aria-describedby="custom-code-enabled-hint"
-          onChange={(event) => {
-            props.onChange(event.currentTarget.checked);
-          }}
-        />
-      </div>
-    </div>
+    <Row
+      label={text.enabled}
+      for="custom-code-enabled"
+      hint={text.enabledHint}
+      hintId="custom-code-enabled-hint"
+    >
+      <input
+        id="custom-code-enabled"
+        type="checkbox"
+        role="switch"
+        class="switch"
+        checked={props.checked}
+        aria-describedby="custom-code-enabled-hint"
+        onChange={(event) => {
+          props.onChange(event.currentTarget.checked);
+        }}
+      />
+    </Row>
   );
 }
 
@@ -231,24 +219,18 @@ function SharedRows(props: {
   }
   return (
     <>
-      <div class="row">
-        <div class="row-text">
-          <span class="row-label">{text.shared}</span>
-          <p class="hint">{hint}</p>
-        </div>
-        <div class="row-control">
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls="custom-code-shared"
-            onClick={() => {
-              setOpen(!open);
-            }}
-          >
-            {open ? text.hide : text.show}
-          </button>
-        </div>
-      </div>
+      <Row label={text.shared} hint={hint}>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="custom-code-shared"
+          onClick={() => {
+            setOpen(!open);
+          }}
+        >
+          {open ? text.hide : text.show}
+        </button>
+      </Row>
       {open ? <SharedCode shared={props.shared} parts={parts} onEdit={props.onEdit} /> : null}
     </>
   );

@@ -2,12 +2,11 @@ import { Type, type Static } from 'typebox';
 import { Value } from 'typebox/value';
 import { en } from '../../shared/messages/en.ts';
 import { MAX_PROXY_ADDRESS, PROXY_ADDRESS } from '../../shared/proxy-address.ts';
+import { MAX_ACCOUNT_NAME } from '../../shared/api/chrome-api.ts';
 
 /** Colors an account can take; the chrome maps each to a shade that suits the theme. */
 export const ACCOUNT_COLORS = ['green', 'blue', 'purple', 'orange', 'red', 'teal'] as const;
 
-/** The longest account name, which still fits the menu and the sidebar. */
-export const MAX_ACCOUNT_NAME = 40;
 /** The most accounts `accounts.json` holds. */
 export const MAX_ACCOUNTS = 32;
 

@@ -3,7 +3,8 @@ import {
   type AccountList,
   type AccountSummary,
 } from '../../shared/api/chrome-api.ts';
-import { ACCOUNT_COLORS, isAccountColor, MAX_ACCOUNT_NAME } from './accounts.ts';
+import { MAX_ACCOUNT_NAME } from '../../shared/api/chrome-api.ts';
+import { ACCOUNT_COLORS, isAccountColor } from './accounts.ts';
 import type { AccountChange } from './running.ts';
 import { isProxyAddress } from '../../shared/proxy-address.ts';
 import { argumentsOf, isString, noArguments } from '../ipc/arguments.ts';

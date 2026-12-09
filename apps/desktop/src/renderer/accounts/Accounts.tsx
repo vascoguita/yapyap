@@ -1,14 +1,15 @@
-import type { ComponentChildren, JSX } from 'preact';
+import type { JSX } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import type {
-  AccountChange,
-  AccountList,
-  AccountSummary,
-  ChromeApi,
+import {
+  MAX_ACCOUNT_NAME,
+  type AccountChange,
+  type AccountList,
+  type AccountSummary,
+  type ChromeApi,
 } from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
 import { isProxyAddress } from '../../shared/proxy-address.ts';
-import { Group, Pill } from '../settings/Field.tsx';
+import { Group, NotLoaded, Pill, Row } from '../shared/parts.tsx';
 import { Avatar } from '../shared/avatar.tsx';
 import { DiscardPrompt } from '../shared/discard.tsx';
 import { useEscapeToClose } from '../shared/escape.ts';
@@ -112,34 +113,27 @@ function ColorChoice(props: {
   readonly onChange: (color: string) => void;
 }): JSX.Element {
   return (
-    <div class="row">
-      <div class="row-text">
-        <span id="color-label" class="row-label">
-          {text.color}
-        </span>
+    <Row label={text.color} labelId="color-label">
+      <div role="radiogroup" class="swatches" aria-labelledby="color-label">
+        {props.colors.map((color) => (
+          <label key={color} class="swatch-option" title={colorName(color)}>
+            <input
+              type="radio"
+              name="color"
+              value={color}
+              checked={props.value === color}
+              onChange={() => {
+                props.onChange(color);
+              }}
+            />
+            <span class={`swatch swatch-${color}`} aria-hidden="true">
+              <Icon name="check" />
+            </span>
+            <span class="visually-hidden">{colorName(color)}</span>
+          </label>
+        ))}
       </div>
-      <div class="row-control">
-        <div role="radiogroup" class="swatches" aria-labelledby="color-label">
-          {props.colors.map((color) => (
-            <label key={color} class="swatch-option" title={colorName(color)}>
-              <input
-                type="radio"
-                name="color"
-                value={color}
-                checked={props.value === color}
-                onChange={() => {
-                  props.onChange(color);
-                }}
-              />
-              <span class={`swatch swatch-${color}`} aria-hidden="true">
-                <Icon name="check" />
-              </span>
-              <span class="visually-hidden">{colorName(color)}</span>
-            </label>
-          ))}
-        </div>
-      </div>
-    </div>
+    </Row>
   );
 }
 
@@ -157,7 +151,7 @@ function NameField({ draft, onChange }: DraftProps): JSX.Element {
       <input
         id="name"
         type="text"
-        maxLength={40}
+        maxLength={MAX_ACCOUNT_NAME}
         value={draft.name}
         onInput={(event) => {
           onChange({ ...draft, name: event.currentTarget.value });
@@ -204,29 +198,19 @@ function SwitchField(
 ): JSX.Element {
   const { draft, onChange, field } = props;
   return (
-    <div class="row">
-      <div class="row-text">
-        <label class="row-label" for={field}>
-          {props.label}
-        </label>
-        <p id={`${field}-hint`} class="hint">
-          {props.hint}
-        </p>
-      </div>
-      <div class="row-control">
-        <input
-          id={field}
-          type="checkbox"
-          role="switch"
-          class="switch"
-          checked={draft[field]}
-          aria-describedby={`${field}-hint`}
-          onChange={(event) => {
-            onChange({ ...draft, [field]: event.currentTarget.checked });
-          }}
-        />
-      </div>
-    </div>
+    <Row label={props.label} for={field} hint={props.hint} hintId={`${field}-hint`}>
+      <input
+        id={field}
+        type="checkbox"
+        role="switch"
+        class="switch"
+        checked={draft[field]}
+        aria-describedby={`${field}-hint`}
+        onChange={(event) => {
+          onChange({ ...draft, [field]: event.currentTarget.checked });
+        }}
+      />
+    </Row>
   );
 }
 
@@ -307,26 +291,22 @@ function RemoveGroup(props: {
 }): JSX.Element {
   return (
     <Group id="remove" title={text.groups.remove}>
-      <div class="row">
-        <div class="row-text">
-          <span class="row-label">{text.removeLabel}</span>
-          <p id="remove-hint" class="hint">
-            {props.removable ? en.dialogs.removeAccount.detail : text.removeRefused}
-          </p>
-        </div>
-        <div class="row-control">
-          <button
-            type="button"
-            class="danger"
-            disabled={!props.removable}
-            aria-describedby="remove-hint"
-            onClick={props.onRemove}
-          >
-            <Icon name="remove" />
-            {text.remove}
-          </button>
-        </div>
-      </div>
+      <Row
+        label={text.removeLabel}
+        hint={props.removable ? en.dialogs.removeAccount.detail : text.removeRefused}
+        hintId="remove-hint"
+      >
+        <button
+          type="button"
+          class="danger"
+          disabled={!props.removable}
+          aria-describedby="remove-hint"
+          onClick={props.onRemove}
+        >
+          <Icon name="remove" />
+          {text.remove}
+        </button>
+      </Row>
     </Group>
   );
 }
@@ -356,20 +336,6 @@ function SaveBar(props: {
   );
 }
 
-function PermissionRow(props: {
-  readonly label: string;
-  readonly children: ComponentChildren;
-}): JSX.Element {
-  return (
-    <div class="row">
-      <div class="row-text">
-        <span class="row-label">{props.label}</span>
-      </div>
-      <div class="row-control">{props.children}</div>
-    </div>
-  );
-}
-
 /** `audio` and `video` the account was allowed until YapYap quits; null while unknown or off. */
 function useAllowed(api: ChromeApi, id: string) {
   const [allowed, setAllowed] = useState<readonly string[] | null>(null);
@@ -392,14 +358,14 @@ function PermissionRows({ allowed }: { readonly allowed: readonly string[] }): J
     );
   return (
     <div class="group">
-      <PermissionRow label={words.camera}>{device('video')}</PermissionRow>
-      <PermissionRow label={words.microphone}>{device('audio')}</PermissionRow>
-      <PermissionRow label={words.notifications}>
+      <Row label={words.camera}>{device('video')}</Row>
+      <Row label={words.microphone}>{device('audio')}</Row>
+      <Row label={words.notifications}>
         <span class="state">{words.notificationsState}</span>
-      </PermissionRow>
-      <PermissionRow label={words.screen}>
+      </Row>
+      <Row label={words.screen}>
         <span class="state">{words.screenState}</span>
-      </PermissionRow>
+      </Row>
     </div>
   );
 }
@@ -571,14 +537,7 @@ function useActions(api: ChromeApi, show: WindowState['show']): Actions {
 }
 
 function NoAccounts({ loading }: { readonly loading: boolean }): JSX.Element {
-  return (
-    <main class="settings-pane" aria-busy={loading}>
-      <div class="settings-content">
-        <h1>{text.title}</h1>
-        <p>{loading ? en.common.loading : text.unavailable}</p>
-      </div>
-    </main>
-  );
+  return <NotLoaded loading={loading} title={text.title} unavailable={text.unavailable} />;
 }
 
 function Heading(props: {

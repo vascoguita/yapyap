@@ -10,21 +10,30 @@ const text = en.downloads;
 /** How often the list catches up with downloads in progress. */
 export const REFRESH_MS = 500;
 
-const sizeFormat = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
+/** How often it looks for a new download while none is in progress. */
+export const IDLE_REFRESH_MS = 5000;
+
 /** Every unit but the largest, which takes whatever is left. */
-const SMALLER_UNITS = ['B', 'KB', 'MB'];
+const SMALLER_UNITS = [text.bytes, text.kilobytes, text.megabytes];
 const STEP = 1024;
 
-/** A byte count as people read it: 512 B, 3.2 MB. */
+/** A byte count as people read it, in the window's language: 512 B, 3.2 MB. */
 export function sizeOf(bytes: number): string {
   let value = bytes;
   for (const unit of SMALLER_UNITS) {
     if (value < STEP) {
-      return `${sizeFormat.format(value)} ${unit}`;
+      return unit({ size: Math.round(value * 10) / 10 });
     }
     value /= STEP;
   }
-  return `${sizeFormat.format(value)} GB`;
+  return text.gigabytes({ size: Math.round(value * 10) / 10 });
+}
+
+/** Fast only while a download moves: a window left open must not keep asking twice a second. */
+function pace(entries: readonly DownloadEntry[] | null): number {
+  return entries?.some((entry) => entry.state === 'progressing') === true
+    ? REFRESH_MS
+    : IDLE_REFRESH_MS;
 }
 
 function status(entry: DownloadEntry): string {
@@ -114,7 +123,7 @@ function Entries(props: {
 /** This session's downloads, with what can be done to each (#74). */
 export function Downloads({ api }: { readonly api: ChromeApi }): JSX.Element {
   useEscapeToClose();
-  const [entries, refresh] = useView(api.downloads.list, REFRESH_MS);
+  const [entries, refresh] = useView(api.downloads.list, pace);
   const [problem, attempt] = useAttempt(en.common.failed);
   const act = useCallback(
     (id: number, action: DownloadAction) => {

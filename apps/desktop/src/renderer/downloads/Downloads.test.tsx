@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeChromeApi } from '../../../test/chrome-api.ts';
 import type { DownloadEntry } from '../../shared/api/chrome-api.ts';
-import { Downloads, REFRESH_MS, sizeOf } from './Downloads.tsx';
+import { Downloads, IDLE_REFRESH_MS, REFRESH_MS, sizeOf } from './Downloads.tsx';
 
 const entry = (overrides: Partial<DownloadEntry>): DownloadEntry => ({
   id: 1,
@@ -89,28 +89,55 @@ describe('Downloads', () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(screen.getByText('Nothing downloaded yet in this session.')).toBeTruthy();
+    // With nothing in progress, it looks for new downloads only now and then.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(IDLE_REFRESH_MS / 2);
+    });
+    expect(yapyap.downloads.list).toHaveBeenCalledOnce();
+    yapyap.downloads.list.mockResolvedValue([entry({ name: 'new.pdf', state: 'progressing' })]);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(IDLE_REFRESH_MS / 2);
+    });
+    expect(screen.getByText('new.pdf')).toBeTruthy();
+    // Once one moves, it keeps up with it.
+    const moving = yapyap.downloads.list.mock.calls.length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(REFRESH_MS);
+    });
+    expect(yapyap.downloads.list.mock.calls).toHaveLength(moving + 1);
     yapyap.downloads.list.mockResolvedValue([entry({ name: 'new.pdf', state: 'interrupted' })]);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(REFRESH_MS);
     });
-    expect(screen.getByText('new.pdf')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Resume' })).toBeNull();
+    const ended = yapyap.downloads.list.mock.calls.length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(IDLE_REFRESH_MS / 2);
+    });
+    expect(yapyap.downloads.list.mock.calls).toHaveLength(ended);
     cleanup();
-    const calls = yapyap.downloads.list.mock.calls.length;
-    await vi.advanceTimersByTimeAsync(REFRESH_MS * 2);
-    expect(yapyap.downloads.list.mock.calls).toHaveLength(calls);
+    await vi.advanceTimersByTimeAsync(IDLE_REFRESH_MS * 2);
+    expect(yapyap.downloads.list.mock.calls).toHaveLength(ended);
   });
 
   it('says so while loading, when the list cannot be read, and when an action fails', async () => {
     vi.useFakeTimers();
     const yapyap = api([entry({ id: 1, name: 'photo.jpg' })]);
     const list = yapyap.downloads.list;
-    list.mockReturnValueOnce(new Promise<never>(() => undefined));
+    let answer = (): void => undefined;
+    list.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = () => {
+          resolve([entry({ id: 1, name: 'photo.jpg' })]);
+        };
+      }),
+    );
     render(<Downloads api={yapyap} />);
     expect(screen.getByText('Loading…')).toBeTruthy();
+    answer();
     yapyap.downloads.act.mockRejectedValueOnce(new Error('gone'));
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(REFRESH_MS);
+      await vi.advanceTimersByTimeAsync(0);
     });
     fireEvent.click(button('Show in Folder photo.jpg'));
     await act(async () => {
@@ -120,7 +147,7 @@ describe('Downloads', () => {
     // Polling a list that fails says so each time, rather than throwing.
     list.mockRejectedValue(new Error('gone'));
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(REFRESH_MS * 2);
+      await vi.advanceTimersByTimeAsync(IDLE_REFRESH_MS);
     });
     expect(
       screen.getByText('The downloads could not be read. Close this window and try again.'),

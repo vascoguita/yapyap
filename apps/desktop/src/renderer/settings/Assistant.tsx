@@ -10,7 +10,8 @@ import type {
 import { isModelServer, isOnThisComputer, modelServerOf } from '../../shared/model-server.ts';
 import { en } from '../../shared/messages/en.ts';
 import { modelsBesideAuto } from '../../shared/model-choices.ts';
-import { fieldsOf, Group, Pill, type Change, type SavedChange, type Tone } from './Field.tsx';
+import { fieldsOf, type Change, type SavedChange } from './Field.tsx';
+import { Group, Pill, type Tone } from '../shared/parts.tsx';
 import { useAttempt, useReportUnsaved, useView, type Attempt } from '../shared/hooks.ts';
 import { Icon, type IconName } from '../shared/icons.tsx';
 
