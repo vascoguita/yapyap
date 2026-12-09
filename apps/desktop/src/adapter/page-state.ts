@@ -2,7 +2,7 @@
  * Bump whenever a landmark below changes, so diagnostics show which table a
  * report came from.
  */
-export const LANDMARKS_VERSION = 13;
+export const LANDMARKS_VERSION = 14;
 
 /**
  * Structural landmarks of WhatsApp Web: element ids and attributes that have
@@ -85,8 +85,6 @@ export const LANDMARKS = {
   chatRow: '#pane-side [data-testid^="list-item-"]',
   /** A chat row's unread badge, whose text is only the count, in digits whatever the language. */
   unreadCount: '[data-testid="icon-unread-count"]',
-  /** A chat row's name. */
-  chatTitle: '[data-testid="cell-frame-title"]',
   /**
    * A chat row's name alone, which reads as the open chat's header does.
    * The row's title holds more before it, which WhatsApp takes away as the
@@ -111,8 +109,25 @@ const PAGE_VIEWS: ReadonlySet<unknown> = new Set<PageView>([
   'chats',
 ]);
 
-/** The most unread chats WhatsApp's title can show without overflowing. */
-const MAX_UNREAD = 999_999;
+/** The most unread chats WhatsApp's title can show without overflowing, and the most a badge counts. */
+export const MAX_UNREAD = 999_999;
+
+/** The longest chat or author name any reader hands over. */
+export const MAX_NAME = 256;
+
+/**
+ * A chat row's unread count, or 0 for a row that is not unread. The badge
+ * holds the count alone, in digits whatever the language. Every reader of
+ * the chat list counts with this one (#833). Runs inside the page as
+ * source text, so it uses only its arguments.
+ */
+export function badgeCount(
+  row: { querySelector(selectors: string): { readonly textContent: string | null } | null },
+  selector: string,
+): number {
+  const digits = (row.querySelector(selector)?.textContent ?? '').trim();
+  return /^\d{1,6}$/.test(digits) ? Number(digits) : 0;
+}
 
 export interface PageState {
   readonly view: PageView;

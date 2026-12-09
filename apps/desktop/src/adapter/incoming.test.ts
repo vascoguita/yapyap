@@ -11,7 +11,7 @@ import {
   replyingTo,
   unreadBadges,
 } from './incoming.ts';
-import { LANDMARKS } from './page-state.ts';
+import { badgeCount, LANDMARKS } from './page-state.ts';
 
 const PLACES = {
   message: LANDMARKS.message,
@@ -195,7 +195,7 @@ describe('newestMessages', () => {
       chatTitle: LANDMARKS.chatListName,
     };
     expect(NEWEST_MESSAGES).toBe(
-      `(${lookAtChats.toString()})(document, ${JSON.stringify(places)}, ${fingerprint.toString()}, { newest: ${newestMessages.toString()}, quoting: ${replyingTo.toString()}, badges: ${unreadBadges.toString()}, limit: 20 })`,
+      `(${lookAtChats.toString()})(document, ${JSON.stringify(places)}, ${fingerprint.toString()}, { newest: ${newestMessages.toString()}, quoting: ${replyingTo.toString()}, badges: ${unreadBadges.toString()}, limit: 100, count: ${badgeCount.toString()} })`,
     );
   });
 
@@ -236,7 +236,7 @@ const list = (...rows: string[]) => `<div id="pane-side">${rows.join('')}</div>`
 describe('unreadBadges', () => {
   it('hands over each unread chat’s count by the fingerprint of its name alone, never the name (#705)', () => {
     document.body.innerHTML = list(row('Ana', '12'), row('Ben'), row('Cy', ' 3 '));
-    const badges = unreadBadges(document, BADGES, fingerprint, 20);
+    const badges = unreadBadges(document, BADGES, fingerprint, 20, badgeCount);
     expect(badges).toBe(`${fingerprint('Ana')}:12,${fingerprint('Cy')}:3`);
     expect(badges).not.toContain('Ana');
   });
@@ -244,16 +244,16 @@ describe('unreadBadges', () => {
   it('names a chat as the open chat’s header does, by its name’s textContent', () => {
     document.body.innerHTML = `${list(row('Ana', '12'))}<div id="main"><header><span dir="auto">Ana</span></header></div>`;
     const [open] = String(newestMessages(document, PLACES, fingerprint, replyingTo)).split(':');
-    expect(unreadBadges(document, BADGES, fingerprint, 20)).toBe(`${String(open)}:12`);
+    expect(unreadBadges(document, BADGES, fingerprint, 20, badgeCount)).toBe(`${String(open)}:12`);
   });
 
   it('counts only badges of numbers, in rows with a name, and at most `limit` of them', () => {
     const noName =
       '<div data-testid="list-item-9"><span data-testid="icon-unread-count">5</span></div>';
     document.body.innerHTML = list(row('Ana', '@'), row('Ben', '0'), row('Cy', ''), noName);
-    expect(unreadBadges(document, BADGES, fingerprint, 20)).toBe('-');
+    expect(unreadBadges(document, BADGES, fingerprint, 20, badgeCount)).toBe('-');
     document.body.innerHTML = list(row('Ana', '1', 0), row('Ben', '2', 1), row('Cy', '3', 2));
-    expect(unreadBadges(document, BADGES, fingerprint, 2).split(',')).toHaveLength(2);
+    expect(unreadBadges(document, BADGES, fingerprint, 2, badgeCount).split(',')).toHaveLength(2);
   });
 
   it('reads a badge or a name without text as empty', () => {
@@ -266,13 +266,19 @@ describe('unreadBadges', () => {
         { querySelector: () => empty },
       ],
     };
-    expect(unreadBadges(doc as never, BADGES, fingerprint, 20)).toBe('811c9dc5:4');
+    expect(unreadBadges(doc as never, BADGES, fingerprint, 20, badgeCount)).toBe('811c9dc5:4');
   });
 });
 
 describe('lookAtChats', () => {
   it('joins the open chat’s hashes, or `-` for none, and the badges', () => {
-    const probes = { newest: newestMessages, quoting: replyingTo, badges: unreadBadges, limit: 20 };
+    const probes = {
+      newest: newestMessages,
+      quoting: replyingTo,
+      badges: unreadBadges,
+      limit: 20,
+      count: badgeCount,
+    };
     const places = { ...PLACES, ...BADGES };
     document.body.innerHTML = list(row('Ana', '12'));
     expect(lookAtChats(document, places, fingerprint, probes)).toBe(`-|${fingerprint('Ana')}:12`);
@@ -294,12 +300,12 @@ describe('parseLook', () => {
         ['89abcdef', 999_999],
       ]),
     });
-    const twenty = Array.from({ length: 20 }, () => '0123abcd:1').join(',');
-    expect(parseLook(`-|${twenty}`)?.unread.get('0123abcd')).toBe(1);
+    const hundred = Array.from({ length: 100 }, () => '0123abcd:1').join(',');
+    expect(parseLook(`-|${hundred}`)?.unread.get('0123abcd')).toBe(1);
   });
 
   it('refuses anything else', () => {
-    const twentyOne = Array.from({ length: 21 }, () => '0123abcd:1').join(',');
+    const tooMany = Array.from({ length: 101 }, () => '0123abcd:1').join(',');
     const refused = [
       undefined,
       null,
@@ -315,7 +321,7 @@ describe('parseLook', () => {
       '-|0123abcd:1234567',
       '-|0123abcd:1,',
       '-|ABCDEF01:1',
-      `-|${twentyOne}`,
+      `-|${tooMany}`,
       ['-|-'],
     ];
     for (const value of refused) {

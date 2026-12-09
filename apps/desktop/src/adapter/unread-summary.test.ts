@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { LANDMARKS } from './page-state.ts';
+import { badgeCount, LANDMARKS } from './page-state.ts';
 import { parseUnreadSummary, readUnreadSummary, UNREAD_SUMMARY } from './unread-summary.ts';
 
 const PLACES = {
@@ -39,7 +39,7 @@ function placed(doc: Document, ys: readonly number[]): Document {
 describe('readUnreadSummary', () => {
   it('reads each unread chat’s name, count and preview, without the badge or the time', () => {
     const doc = page(`${row(0, 'Ana', 'Dinner tonight?', '2')}${row(1, 'Team', 'Thanks!')}`);
-    expect(readUnreadSummary(doc, PLACES, { chats: 5, name: 50, text: 50 })).toEqual([
+    expect(readUnreadSummary(doc, PLACES, { chats: 5, name: 50, text: 50 }, badgeCount)).toEqual([
       { name: 'Ana', unread: 2, messages: [{ outgoing: false, text: 'Dinner tonight?' }] },
     ]);
   });
@@ -55,7 +55,7 @@ describe('readUnreadSummary', () => {
       ),
       [300, 0, 150],
     );
-    expect(readUnreadSummary(doc, PLACES, LIMITS)).toEqual([
+    expect(readUnreadSummary(doc, PLACES, LIMITS, badgeCount)).toEqual([
       { name: 'First ch', unread: 12, messages: [{ outgoing: false, text: 'Top of the' }] },
       { name: 'Second', unread: 3, messages: [{ outgoing: false, text: 'Middle' }] },
     ]);
@@ -67,7 +67,7 @@ describe('readUnreadSummary', () => {
         .map((badge, index) => row(index, 'Chat', 'Hi', badge))
         .join(''),
     );
-    expect(readUnreadSummary(doc, PLACES, LIMITS)).toEqual([]);
+    expect(readUnreadSummary(doc, PLACES, LIMITS, badgeCount)).toEqual([]);
   });
 
   it('reads a row missing its name or preview as far as it goes', () => {
@@ -76,7 +76,7 @@ describe('readUnreadSummary', () => {
       <div data-testid="list-item-1"><div data-testid="cell-frame-title"><span title="Ana">Ana</span></div>
         <div data-testid="cell-frame-secondary"><span data-testid="icon-unread-count">1</span></div></div>
     </div>`;
-    expect(readUnreadSummary(placed(document, [0, 1]), PLACES, LIMITS)).toEqual([
+    expect(readUnreadSummary(placed(document, [0, 1]), PLACES, LIMITS, badgeCount)).toEqual([
       { name: '', unread: 4, messages: [] },
       { name: 'Ana', unread: 1, messages: [] },
     ]);
@@ -84,8 +84,8 @@ describe('readUnreadSummary', () => {
 
   it('reads nothing from rows outside the chat list, or from an empty one', () => {
     document.body.innerHTML = `<div>${row(0, 'Elsewhere', 'Hi', '1')}</div>`;
-    expect(readUnreadSummary(document, PLACES, LIMITS)).toEqual([]);
-    expect(readUnreadSummary(page(''), PLACES, LIMITS)).toEqual([]);
+    expect(readUnreadSummary(document, PLACES, LIMITS, badgeCount)).toEqual([]);
+    expect(readUnreadSummary(page(''), PLACES, LIMITS, badgeCount)).toEqual([]);
   });
 });
 

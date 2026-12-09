@@ -23,17 +23,23 @@ function fakePage() {
   };
 }
 
-/** The code a render ran in the page's adapter world. */
-function codeOf(page: ReturnType<typeof fakePage>, call = -1): string {
-  const [world, scripts] = page.executeJavaScriptInIsolatedWorld.mock.calls.at(call) ?? [];
-  expect(world).toBe(1000);
-  return scripts?.[0]?.code ?? '';
+type FakePage = ReturnType<typeof fakePage>;
+
+/** The code each render of `part` ran in the page's adapter world, oldest first. */
+function rendersOf(page: FakePage, part = 'assistant-bar'): string[] {
+  return page.executeJavaScriptInIsolatedWorld.mock.calls
+    .map(([world, scripts]) => {
+      expect(world).toBe(1000);
+      return scripts[0]?.code ?? '';
+    })
+    .filter((code) => code.includes(`[${JSON.stringify(part)}]`));
 }
 
 /** The content a render sent, read back from its code: the bar's, or the rewrite button's. */
-function contentOf(page: ReturnType<typeof fakePage>, call = -1, of = 'footer'): unknown {
-  const pattern = new RegExp(String.raw`\(document, globalThis, (\{.*?\}), \{"${of}"`);
-  return JSON.parse(pattern.exec(codeOf(page, call))?.[1] ?? 'null');
+function contentOf(page: FakePage, call = -1, of = 'footer'): unknown {
+  const part = of === 'field' ? 'rewrite-button' : 'assistant-bar';
+  const code = rendersOf(page, part).at(call) ?? '';
+  return JSON.parse(/part\((\{.*\})\); \}\)\(\)$/.exec(code)?.[1] ?? 'null');
 }
 
 function setup() {
@@ -148,10 +154,9 @@ describe('inPageAssistantBar', () => {
   it('renders the message box’s rewrite button with the bar, each on its own', () => {
     const t = setup();
     t.view.show(true);
-    const code = codeOf(t.page());
-    expect(code).toMatch(
-      /^\(\(\) => \{ try \{ \(function renderAssistantBar[\s\S]+\} catch \{[^}]*\} try \{ \(function renderComposerTool[\s\S]+\} catch \{[^}]*\} \}\)\(\)$/,
-    );
+    // One call each, so a page that cannot take one part still gets the other.
+    expect(rendersOf(t.page())).toHaveLength(1);
+    expect(rendersOf(t.page(), 'rewrite-button')).toHaveLength(1);
     expect(contentOf(t.page(), -1, 'field')).toEqual({
       visible: true,
       working: true,
@@ -197,7 +202,7 @@ describe('inPageAssistantBar', () => {
     );
     expect(contentOf(t.page(), -1, 'field')).toEqual(expect.objectContaining({ visible: false }));
     vi.advanceTimersByTime(1000);
-    expect(t.page().executeJavaScriptInIsolatedWorld).toHaveBeenCalledTimes(2);
+    expect(rendersOf(t.page())).toHaveLength(2);
     t.hint.mockReturnValue('spelling');
     t.view.show(true);
     expect(contentOf(t.page())).toMatchObject({
@@ -208,7 +213,7 @@ describe('inPageAssistantBar', () => {
     t.view.show(false);
     vi.advanceTimersByTime(3000);
     expect(contentOf(t.page())).toEqual(expect.objectContaining({ visible: false, hint: null }));
-    expect(t.page().executeJavaScriptInIsolatedWorld).toHaveBeenCalledTimes(4);
+    expect(rendersOf(t.page())).toHaveLength(4);
   });
 
   it('waits for a slow page before putting the assistant back again (#826)', async () => {
@@ -216,7 +221,7 @@ describe('inPageAssistantBar', () => {
     t.view.show(true);
     t.page().executeJavaScriptInIsolatedWorld.mockReturnValue(new Promise(() => undefined));
     await vi.advanceTimersByTimeAsync(5000);
-    expect(t.page().executeJavaScriptInIsolatedWorld).toHaveBeenCalledTimes(2);
+    expect(rendersOf(t.page())).toHaveLength(2);
   });
 
   it('takes the assistant out of a page whose account is no longer on screen', () => {
@@ -229,7 +234,7 @@ describe('inPageAssistantBar', () => {
     expect(contentOf(first)).toEqual(expect.objectContaining({ visible: false }));
     expect(contentOf(second)).toEqual(expect.objectContaining({ visible: true }));
     t.view.publish(STATE);
-    expect(first.executeJavaScriptInIsolatedWorld).toHaveBeenCalledTimes(2);
+    expect(rendersOf(first)).toHaveLength(2);
   });
 
   it('puts the assistant back every second while it shows and the window is on screen', () => {
@@ -237,14 +242,14 @@ describe('inPageAssistantBar', () => {
     t.view.show(true);
     t.view.show(true);
     vi.advanceTimersByTime(1000);
-    expect(t.page().executeJavaScriptInIsolatedWorld).toHaveBeenCalledTimes(3);
+    expect(rendersOf(t.page())).toHaveLength(3);
     t.onScreen.mockReturnValue(false);
     vi.advanceTimersByTime(3000);
-    expect(t.page().executeJavaScriptInIsolatedWorld).toHaveBeenCalledTimes(3);
+    expect(rendersOf(t.page())).toHaveLength(3);
     t.onScreen.mockReturnValue(true);
     t.view.show(false);
     vi.advanceTimersByTime(3000);
-    expect(t.page().executeJavaScriptInIsolatedWorld).toHaveBeenCalledTimes(4);
+    expect(rendersOf(t.page())).toHaveLength(4);
   });
 
   it('shrugs off a page that cannot run it, now or at once', async () => {
@@ -256,6 +261,6 @@ describe('inPageAssistantBar', () => {
     t.view.show(true);
     t.view.show(true);
     await vi.runOnlyPendingTimersAsync();
-    expect(t.page().executeJavaScriptInIsolatedWorld).toHaveBeenCalledTimes(3);
+    expect(rendersOf(t.page())).toHaveLength(3);
   });
 });

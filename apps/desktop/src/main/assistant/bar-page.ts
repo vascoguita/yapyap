@@ -1,10 +1,8 @@
-import {
-  assistantBarRender,
-  type BarContent,
-  type HintContent,
-} from '../../adapter/assistant-bar.ts';
-import { composerToolRender, type ToolContent } from '../../adapter/composer-tool.ts';
-import { runInAdapterWorld, type AdapterPage } from '../../adapter/world.ts';
+import { ASSISTANT_BAR } from '../../adapter/assistant-bar.ts';
+import type { BarContent, HintContent } from '../../adapter/assistant-bar-types.ts';
+import { COMPOSER_TOOL, type ToolContent } from '../../adapter/composer-tool.ts';
+import { renderPart } from '../../adapter/page-part.ts';
+import type { AdapterPage } from '../../adapter/world.ts';
 import type { AssistantBarState, BarSummary } from '../../shared/api/assistant-bar-api.ts';
 import { en } from '../../shared/messages/en.ts';
 import type { HintId } from '../hints/hints.ts';
@@ -130,26 +128,21 @@ function toolContentOf(state: AssistantBarState, visible: boolean): ToolContent 
 }
 
 /**
- * The bar and the message box's rewrite button, rendered in one call into
- * the page. Each is on its own, so a page that cannot take one still gets
- * the other.
+ * Renders the bar and the message box's rewrite button. Each is on its
+ * own, so a page that cannot take one still gets the other; a page that
+ * went away, or one between loads, simply has neither until the next
+ * render, and the page's text is never logged.
  */
-const renderCode = (state: AssistantBarState, visible: boolean, hint: HintContent | null): string =>
-  `(() => { try { ${assistantBarRender(contentOf(state, visible, hint))}; } catch { /* The button still shows. */ } ` +
-  `try { ${composerToolRender(toolContentOf(state, visible))}; } catch { /* The bar still shows. */ } })()`;
-
-/** A page that went away, or one between loads, simply has neither until the next render. */
 async function renderIn(
   page: AdapterPage,
   state: AssistantBarState,
   visible: boolean,
   hint: HintContent | null,
 ) {
-  try {
-    await runInAdapterWorld(page, renderCode(state, visible, hint));
-  } catch {
-    // Nothing to do: the next render tries again, and the page's text is never logged.
-  }
+  await Promise.allSettled([
+    renderPart(page, ASSISTANT_BAR, contentOf(state, visible, hint)),
+    renderPart(page, COMPOSER_TOOL, toolContentOf(state, visible)),
+  ]);
 }
 
 /**

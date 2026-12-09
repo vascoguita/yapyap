@@ -1,5 +1,6 @@
-import { chatListWidthRender, type ListContent } from '../../adapter/chat-list-width.ts';
-import { runInAdapterWorld, type AdapterPage } from '../../adapter/world.ts';
+import { CHAT_LIST_DIVIDER, type ListContent } from '../../adapter/chat-list-width.ts';
+import { renderPart } from '../../adapter/page-part.ts';
+import type { AdapterPage } from '../../adapter/world.ts';
 import { en } from '../../shared/messages/en.ts';
 import { oneAtATime } from '../support/one-at-a-time.ts';
 import type { ChatListWidths } from './widths.ts';
@@ -49,7 +50,7 @@ export function inPageChatList(port: ChatListPort): InPageChatList {
     if (active !== undefined) {
       const { account, page } = active();
       // A page that went away, or one between loads, is sized at the next render.
-      await runInAdapterWorld(page, chatListWidthRender(contentOf(port.widths.get(account)))).catch(
+      await renderPart(page, CHAT_LIST_DIVIDER, contentOf(port.widths.get(account))).catch(
         () => undefined,
       );
     }

@@ -5,7 +5,7 @@ import {
   applyChatListWidth,
   buildChatListDivider,
   chatListKey,
-  chatListWidthRender,
+  CHAT_LIST_DIVIDER,
   chooseChatListWidth,
   clampChatListWidth,
   measureChatList,
@@ -358,12 +358,12 @@ describe('chatListKey', () => {
   });
 });
 
-describe('chatListWidthRender', () => {
+describe('CHAT_LIST_DIVIDER', () => {
   const CONTENT: ListContent = { width: 320, labels: LABELS };
 
   it('sends the divider’s helpers, its place and its own styles along with the content', () => {
-    const code = chatListWidthRender(CONTENT);
-    expect(code).toMatch(/\{ build: [\s\S]+, place: [\s\S]+, key: [\s\S]+ \}\)$/);
+    const code = CHAT_LIST_DIVIDER.install(CONTENT);
+    expect(code).toMatch(/\{ build: [\s\S]+, place: [\s\S]+, key: [\s\S]+ \}\);/);
     expect(code).toContain('"store":"yapyapChatListView"');
     expect(code).toContain('"bridge":"yapyapChatList"');
     expect(code).toContain('"min":240,"max":4800,"share":0.6,"step":16');
@@ -373,18 +373,23 @@ describe('chatListWidthRender', () => {
 
   // Mutation runs instrument the functions with calls to a module-level
   // helper, so only uninstrumented source can run on its own.
-  it.skipIf(chatListWidthRender(CONTENT).includes('stryMutAct'))(
+  it.skipIf(CHAT_LIST_DIVIDER.install(CONTENT).includes('stryMutAct'))(
     'runs as standalone source text, keeping the divider in the world it runs in',
     () => {
       document.body.innerHTML = screen();
-      const code = chatListWidthRender(CONTENT);
+      const code = CHAT_LIST_DIVIDER.install(CONTENT);
       expect(code).toContain(JSON.stringify(LANDMARKS.chatColumn));
       // Only the page's document and the window's own functions are in scope, as in the adapter's isolated world.
       const world: Record<string, unknown> = { document, getComputedStyle };
       expect(runInNewContext(code, world)).toBe(true);
       expect(columnOf().style.flex).toContain('320px');
       expect(columnOf().nextElementSibling?.tagName).toBe('DIV');
-      expect(Object.keys(world)).toEqual(['document', 'getComputedStyle', 'yapyapChatListView']);
+      expect(Object.keys(world)).toEqual([
+        'document',
+        'getComputedStyle',
+        'yapyapParts',
+        'yapyapChatListView',
+      ]);
     },
   );
 });

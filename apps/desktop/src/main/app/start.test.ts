@@ -982,7 +982,7 @@ describe('startApp', () => {
     f.settings.current = spellingOff;
     await startApp(f);
     f.runtime.assistantBarView?.show(false);
-    expect(f.web.contents.executeJavaScriptInIsolatedWorld).toHaveBeenLastCalledWith(1000, [
+    expect(f.web.contents.executeJavaScriptInIsolatedWorld).toHaveBeenCalledWith(1000, [
       { code: expect.stringContaining('"action":"Choose Languages…"') as unknown },
     ]);
     const fromPage = { sender: f.web.contents, senderFrame: { url: `${WHATSAPP_ORIGIN}/` } };
@@ -992,9 +992,15 @@ describe('startApp', () => {
         '{"version":1,"never":["spelling"]}\n',
       );
     });
-    expect(f.web.contents.executeJavaScriptInIsolatedWorld).toHaveBeenLastCalledWith(1000, [
-      { code: expect.stringContaining('"visible":false,"hint":null') as unknown },
-    ]);
+    const barCodes = (
+      f.web.contents.executeJavaScriptInIsolatedWorld.mock.calls as unknown as [
+        number,
+        { code: string }[],
+      ][]
+    )
+      .map(([, [script]]) => script?.code ?? '')
+      .filter((code) => code.includes('["assistant-bar"]'));
+    expect(barCodes.at(-1)).toContain('"visible":false,"hint":null');
   });
 
   it('puts the assistant bar back only while the window is on screen', async () => {
@@ -1016,7 +1022,7 @@ describe('startApp', () => {
           number,
           { code: string }[],
         ][]
-      ).filter(([, [script]]) => script?.code.includes('yapyapAssistantBarView')).length;
+      ).filter(([, [script]]) => script?.code.includes('["assistant-bar"]')).length;
     f.window.isFocused.mockReturnValue(false);
     vi.advanceTimersByTime(1000);
     expect(barRenders()).toBe(0);
@@ -1471,7 +1477,7 @@ describe('startApp', () => {
       const [personal, work] = [pageOf(0), pageOf(1)];
       const sized = (width: string) => [
         1000,
-        [{ code: expect.stringContaining(`globalThis, {"width":${width},`) as unknown }],
+        [{ code: expect.stringContaining(`part({"width":${width},`) as unknown }],
       ];
       expect(work.executeJavaScriptInIsolatedWorld).toHaveBeenCalledWith(...sized('null'));
       accountMenu(f).switchTo(ACCOUNT);

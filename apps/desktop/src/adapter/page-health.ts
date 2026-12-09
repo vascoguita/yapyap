@@ -17,7 +17,7 @@ interface ProbedDocument {
  */
 export function probePageHealth(doc: ProbedDocument): PageHealth {
   // Declared in here: the probe runs as serialized code in another world.
-  /** html, head and body: a document with nothing in it. */
+  /** Fewer elements than this in a body without text: WhatsApp drew nothing. */
   const BARE_DOCUMENT_ELEMENTS = 3;
   const text = doc.body === null ? '' : doc.body.innerText.trim();
   const elements = doc.body === null ? 0 : doc.body.querySelectorAll('*').length;

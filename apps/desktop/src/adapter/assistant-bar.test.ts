@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+import type { Placement } from './page-part.ts';
 import { runInNewContext } from 'node:vm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -6,23 +7,20 @@ import {
   assistantBoxSquared,
   assistantQuoteLayer,
   joinAssistantBar,
-  listenToAssistantPage,
   squareAssistantBox,
   raiseAssistantQuote,
-  actOnAssistantBar,
   alignAssistantBar,
-  assistantSummaryCard,
-  assistantSummarySections,
-  closeAssistantSummary,
-  fitAssistantSummary,
-  summaryAssistantBar,
   assistantTrayBox,
+  holdAssistantBarRoom,
+} from './assistant-bar-layout.ts';
+import {
+  listenToAssistantPage,
+  actOnAssistantBar,
   assistantBarHere,
   assistantBarHidden,
-  assistantBarRender,
+  ASSISTANT_BAR,
   assistantBarRows,
   buildAssistantBar,
-  holdAssistantBarRoom,
   markAssistantBar,
   noticeAssistantBar,
   refreshAssistantBar,
@@ -32,10 +30,15 @@ import {
   tipAssistantBar,
   updateAssistantBar,
   wireAssistantBar,
-  type BarContent,
-  type BarPlacement,
-  type HintContent,
 } from './assistant-bar.ts';
+import {
+  assistantSummaryCard,
+  assistantSummarySections,
+  closeAssistantSummary,
+  fitAssistantSummary,
+  summaryAssistantBar,
+} from './assistant-summary.ts';
+import { type BarContent, type HintContent } from './assistant-bar-types.ts';
 import { edgeTurn } from '../shared/working-edge.ts';
 import { ASSISTANT_ICONS } from './assistant-look.ts';
 import { paintWhatsAppTheme, shadowPart, strokeIcon } from './page-kit.ts';
@@ -171,7 +174,7 @@ function setup() {
     setTimeout,
     requestAnimationFrame,
   };
-  const render = (content: BarContent = CONTENT): BarPlacement =>
+  const render = (content: BarContent = CONTENT): Placement =>
     renderAssistantBar(document, scope, content, PLACES, KIT);
   const stored = (): Stored => scope['bar'] as Stored;
   // The test reaches into the closed shadow root through the parts the adapter keeps.
@@ -1001,11 +1004,11 @@ describe('YapYap’s tip (#706)', () => {
   });
 });
 
-describe('assistantBarRender', () => {
+describe('ASSISTANT_BAR', () => {
   it('sends the bar’s helpers, its place, icons and its own styles along with the content', () => {
-    const code = assistantBarRender(CONTENT);
+    const code = ASSISTANT_BAR.install(CONTENT);
     expect(code).toMatch(
-      /\{ align: [\s\S]+, join: [\s\S]+, box: [\s\S]+, raise: [\s\S]+, paint: [\s\S]+, room: [\s\S]+, build: [\s\S]+, rows: [\s\S]+, node: [\s\S]+, show: [\s\S]+, wire: [\s\S]+, update: [\s\S]+, notice: [\s\S]+, icon: [\s\S]+ \}\)$/,
+      /\{ align: [\s\S]+, join: [\s\S]+, box: [\s\S]+, raise: [\s\S]+, paint: [\s\S]+, room: [\s\S]+, build: [\s\S]+, rows: [\s\S]+, node: [\s\S]+, show: [\s\S]+, wire: [\s\S]+, update: [\s\S]+, notice: [\s\S]+, icon: [\s\S]+ \}\);/,
     );
     expect(code).toContain('"store":"yapyapAssistantBarView"');
     expect(code).toContain('"bridge":"yapyapAssistantBar"');
@@ -1024,11 +1027,11 @@ describe('assistantBarRender', () => {
 
   // Mutation runs instrument the functions with calls to a module-level
   // helper, so only uninstrumented source can run on its own.
-  it.skipIf(assistantBarRender(CONTENT).includes('stryMutAct'))(
+  it.skipIf(ASSISTANT_BAR.install(CONTENT).includes('stryMutAct'))(
     'runs as standalone source text, keeping the bar in the world it runs in',
     () => {
       document.body.innerHTML = `<div id="main">${FOOTER}</div>`;
-      const code = assistantBarRender(CONTENT);
+      const code = ASSISTANT_BAR.install(CONTENT);
       expect(code).toContain(JSON.stringify(LANDMARKS.composerFooter));
       // Only the page's document and the window's own functions are in scope, as in the adapter's isolated world.
       const world: Record<string, unknown> = { document, getComputedStyle, requestAnimationFrame };
@@ -1038,6 +1041,7 @@ describe('assistantBarRender', () => {
         'document',
         'getComputedStyle',
         'requestAnimationFrame',
+        'yapyapParts',
         'yapyapAssistantBarView',
       ]);
     },
