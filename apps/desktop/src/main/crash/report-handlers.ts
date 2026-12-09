@@ -51,7 +51,7 @@ const reportText = (description: string, diagnostics: string): string =>
  * it filled in, or it is only copied, to share some other way (#693).
  * YapYap sends nothing itself; the user submits on GitHub.
  */
-export function problemReportHandlers(deps: ProblemReportDependencies): ChromeHandler[] {
+export function reportHandlers(deps: ProblemReportDependencies): ChromeHandler[] {
   return [
     {
       channel: CHROME_CHANNELS.reportDiagnostics,

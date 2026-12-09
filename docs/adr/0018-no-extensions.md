@@ -30,7 +30,7 @@ and the call recorder.
   and the extension template is gone. YapYap releases one thing: the app.
 - What the assistant shares with the removed code stays with the
   assistant: reading the open chat and the unread chats through the
-  adapter (`assistant/chat-reading.ts`), and the capped download that
+  adapter (`whatsapp-page/chat-reading.ts`), and the capped download that
   detects model servers (`assistant/capped-fetch.ts`).
 
 This supersedes ADR 0004, 0014, 0015 and 0016. Where other ADRs and the
@@ -55,3 +55,4 @@ conflict log mention extensions, they describe what YapYap used to do.
 
 - 2026-11-16 (#641): the Consequences no longer list the private model's
   engine among the renderers, since it went with #627.
+- 2026-12-09 (#831): chat reading moved to `whatsapp-page/`.

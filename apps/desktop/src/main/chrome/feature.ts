@@ -7,7 +7,7 @@ import { folderChoiceHandlers } from '../settings/folder-choice.ts';
 import { shortcutHandlers } from '../shortcuts/shortcuts-handlers.ts';
 import { customCodeHandlers } from '../custom-code/custom-code-handlers.ts';
 import type { CustomCodeController } from '../custom-code/custom-code.ts';
-import { spellingHandlers, type SpellingSources } from '../spelling/spelling-languages-handlers.ts';
+import { spellingHandlers, type SpellingSources } from '../spelling/spelling-handlers.ts';
 import { DOWNLOADS_PAGE, downloadsHandlers } from '../downloads/downloads-handlers.ts';
 import type { DownloadList } from '../downloads/download-list.ts';
 import {
@@ -26,7 +26,7 @@ import {
 import type { MenuActions } from '../app/menu.ts';
 import { pause } from '../support/pause.ts';
 import { ACCOUNTS_PAGE, accountsHandlers } from '../accounts/accounts-handlers.ts';
-import { problemReportHandlers, REPORT_PAGE } from '../crash/problem-report-handlers.ts';
+import { reportHandlers, REPORT_PAGE } from '../crash/report-handlers.ts';
 import {
   attachSidebar,
   sidebarHandlers,
@@ -43,9 +43,9 @@ import {
   type AssistantSources,
 } from '../assistant/assistant-chrome.ts';
 import type { AgentSources } from '../agents/server.ts';
-import { SETTINGS_PAGE, settingsHandlers, type SettingEffect } from '../settings/handlers.ts';
+import { SETTINGS_PAGE, settingsHandlers, type SettingEffect } from '../settings/settings-handlers.ts';
 import type { SettingsService } from '../settings/service.ts';
-import { settingsTransferHandlers, type SettingsFiles } from '../settings/transfer-handlers.ts';
+import { backupHandlers, type SettingsFiles } from '../settings/backup-handlers.ts';
 import type { ViewRegistry } from '../security/views.ts';
 import type { RendererOptions } from '../window/web-preferences.ts';
 import type { WindowOptions } from '../window/windows.ts';
@@ -262,7 +262,7 @@ function allHandlers(
   return [
     ...aboutHandlers(deps),
     ...recoveryHandlers(recoveries),
-    ...problemReportHandlers({
+    ...reportHandlers({
       diagnostics: () => currentDiagnostics(deps, accounts.current?.activeContents()),
       writeClipboard: deps.writeClipboard,
       openExternal: deps.openExternal,
@@ -275,7 +275,7 @@ function allHandlers(
       deps.settingEffects,
       deps.hiddenSettings,
     ),
-    ...settingsTransferHandlers(deps.settings, deps.settingsFiles),
+    ...backupHandlers(deps.settings, deps.settingsFiles),
     ...folderChoiceHandlers(deps.settings, deps.chooseFolder),
     ...spellingHandlers(deps.settings, deps.spelling),
     ...downloadsHandlers(deps.downloads),

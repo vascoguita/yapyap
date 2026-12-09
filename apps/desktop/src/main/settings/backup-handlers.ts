@@ -73,10 +73,7 @@ async function importFrom(
 }
 
 /** Export and import for the settings window. */
-export function settingsTransferHandlers(
-  service: SettingsService,
-  files: SettingsFiles,
-): ChromeHandler[] {
+export function backupHandlers(service: SettingsService, files: SettingsFiles): ChromeHandler[] {
   return [
     {
       channel: CHROME_CHANNELS.settingsExport,

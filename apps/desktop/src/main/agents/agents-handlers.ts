@@ -6,7 +6,7 @@ import type {
 import { AGENT_SCOPES } from '../../shared/api/agents-api.ts';
 import { CHROME_CHANNELS } from '../../shared/api/chrome-api.ts';
 import { en } from '../../shared/messages/en.ts';
-import { isChatId } from '../assistant/chats.ts';
+import { isChatId } from '../whatsapp-page/chat-id.ts';
 import { isString, noArguments, operation } from '../ipc/arguments.ts';
 import type { ChromeHandler } from '../ipc/chrome.ts';
 import type { AgentServer } from './server.ts';

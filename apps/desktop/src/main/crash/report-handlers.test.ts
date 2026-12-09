@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { problemReportHandlers } from './problem-report-handlers.ts';
+import { reportHandlers } from './report-handlers.ts';
 
 function setup() {
   const deps = {
@@ -8,7 +8,7 @@ function setup() {
     openExternal: vi.fn<(url: string) => Promise<void>>(() => Promise.resolve()),
     recordTrace: vi.fn(),
   };
-  const handlers = problemReportHandlers(deps);
+  const handlers = reportHandlers(deps);
   const handler = (channel: string) => {
     const found = handlers.find((candidate) => candidate.channel === channel);
     if (found === undefined) {
@@ -19,7 +19,7 @@ function setup() {
   return { deps, handler, call: { sender: {} } };
 }
 
-describe('problemReportHandlers', () => {
+describe('reportHandlers', () => {
   it('shows the diagnostics the report would carry', async () => {
     const t = setup();
     expect(t.handler('report:diagnostics').accepts([])).toBe(true);

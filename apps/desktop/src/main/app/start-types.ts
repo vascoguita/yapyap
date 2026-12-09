@@ -37,7 +37,7 @@ import type { Account, Accounts } from '../accounts/accounts.ts';
 import type { AccountPage, RunningAccounts } from '../accounts/running.ts';
 import type { WhatsAppIpc } from '../ipc/whatsapp.ts';
 import type { AccountNotifier, NotifierDependencies } from '../notifications/notifier.ts';
-import type { KeyContents, ReplyContents } from '../notifications/reply.ts';
+import type { KeyContents, ComposerContents } from '../whatsapp-page/composer.ts';
 import type { MainWindowOptions } from '../window/windows.ts';
 import type { LinkWindow } from './instances.ts';
 import type { UnsafeStartDependencies } from '../security/sandbox-check.ts';
@@ -120,7 +120,7 @@ export type AccountContents = WhatsAppContents &
   ThrottledContents &
   AudioPage &
   WebRtcPage &
-  ReplyContents &
+  ComposerContents &
   KeyContents &
   CoverablePage &
   ReadyPage &

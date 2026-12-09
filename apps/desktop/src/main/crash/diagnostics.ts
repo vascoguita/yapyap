@@ -11,7 +11,7 @@ import {
   describeUpdatePolicy,
   type InstallEvidence,
 } from '../updates/update-policy.ts';
-import { readPageState } from './page-state.ts';
+import { readPageState } from '../whatsapp-page/page-state.ts';
 
 export interface DiagnosticSources {
   readonly facts: () => RuntimeFacts;

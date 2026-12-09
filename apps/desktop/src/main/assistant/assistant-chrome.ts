@@ -8,7 +8,7 @@ import { assistantCore, type AssistantCore } from './core.ts';
 import type { AssistantKeys } from './keys.ts';
 import type { LocalServer } from './local-servers.ts';
 import { keptModels } from './models.ts';
-import { assistantHandlers } from './settings-handlers.ts';
+import { assistantHandlers } from './assistant-handlers.ts';
 
 /** The accounts as the assistant reaches them: the one on screen, and its open chat. */
 export interface AssistantAccounts {

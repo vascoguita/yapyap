@@ -46,8 +46,8 @@ The risks this brings in, which the design has to limit:
 The server is YapYap's own code in `apps/desktop/src/main/agents/`: the
 listener, the token store and checks, the tools, and the call queue. It
 reaches WhatsApp only through the adapter, with the same readers and
-message box steps as the assistant (`assistant/chat-reading.ts`,
-`notifications/reply.ts`). Its settings are a section of the Settings
+message box steps as the assistant (`whatsapp-page/chat-reading.ts`,
+`whatsapp-page/composer.ts`). Its settings are a section of the Settings
 page. Nothing runs in a new renderer, and nothing about the agent is
 trusted: every rule below is enforced by YapYap, on every call.
 
@@ -283,7 +283,7 @@ refuses its next request.
   `chatList`, `chatRow` and `chatTitle` landmarks, so `LANDMARKS_VERSION`
   stays. The
   fake page opens a chat when its row is pressed. Sending reuses
-  `pressEnter` from `notifications/reply.ts`. Tests never touch a real
+  `pressEnter` from `whatsapp-page/composer.ts`. Tests never touch a real
   account (rule 2).
 - ADR 0008 logs C47.
 
@@ -329,3 +329,6 @@ groups and calls, and MCP over stdio.
   listed chat. Checking whether a chat is a group was considered and
   dropped: WhatsApp shows it only by the senders' names in an open chat,
   so a group where only the user wrote looks like a contact.
+- 2026-12-09 (#831): the readers and the message box steps moved to
+  `whatsapp-page/`, which holds the main-process code that drives
+  WhatsApp's page.

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SETTING_FIELDS } from '../../shared/settings-fields.ts';
 import { fakeSettings } from '../../../test/fake-settings.ts';
 import { defaultSettings } from './decode.ts';
-import { settingsHandlers, type SettingEffect } from './handlers.ts';
+import { settingsHandlers, type SettingEffect } from './settings-handlers.ts';
 
 const HARDWARE = 'reliability.hardwareAcceleration';
 const VIDEO = 'reliability.hardwareVideoDecoding';

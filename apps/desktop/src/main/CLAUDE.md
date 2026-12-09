@@ -17,7 +17,9 @@ These add to the repository's root `CLAUDE.md`, which applies here too.
   between processes (`*-api.ts`) live in `src/shared/api/`, and the main
   process answers each in a `<name>-ipc.ts` or a handlers file.
   `src/main/` holds only `index.ts` beside its folders: lifecycle code goes
-  in `app/`, small utilities in `support/`.
+  in `app/`, small utilities in `support/`, and what drives WhatsApp's page
+  through the adapter for more than one feature (its message box, reading
+  chats, its state, chat fingerprints) in `whatsapp-page/`.
 - A setting appears in the settings window only once YapYap acts on it: add
   it to `SETTING_FIELDS` in `src/shared/settings-fields.ts` in the PR that
   implements it. The `settings:set` handler accepts only listed fields and

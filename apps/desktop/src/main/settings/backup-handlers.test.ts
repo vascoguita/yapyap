@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ChromeHandler } from '../ipc/chrome.ts';
 import { fakeSettings } from '../../../test/fake-settings.ts';
 import { defaultSettings } from './decode.ts';
-import { settingsTransferHandlers, type SettingsFiles } from './transfer-handlers.ts';
+import { backupHandlers, type SettingsFiles } from './backup-handlers.ts';
 import { exportSettings, SETTINGS_EXPORT_FORMAT } from './transfer.ts';
 
 function setup() {
@@ -14,7 +14,7 @@ function setup() {
     read: vi.fn<SettingsFiles['read']>(() => Promise.resolve('')),
     write: vi.fn<SettingsFiles['write']>(() => Promise.resolve()),
   } satisfies SettingsFiles;
-  const handlers = settingsTransferHandlers(service, files);
+  const handlers = backupHandlers(service, files);
   const find = (channel: string): ChromeHandler => {
     const handler = handlers.find((candidate) => candidate.channel === channel);
     if (handler === undefined) {
