@@ -86,6 +86,9 @@ describe('createAccountHost', () => {
       once: vi.fn((_event: 'closed', listener: () => void) => {
         closedListeners.push(listener);
       }),
+      removeListener: vi.fn((_event: 'closed', listener: () => void) => {
+        closedListeners.splice(closedListeners.indexOf(listener), 1);
+      }),
     };
     return {
       window,
@@ -97,6 +100,7 @@ describe('createAccountHost', () => {
         });
       },
       listeners: () => listeners.size,
+      closedListeners: () => closedListeners.length,
       close: () => {
         for (const listener of closedListeners) {
           listener();
@@ -207,6 +211,7 @@ describe('createAccountHost', () => {
     const views = [...f.children];
     host.close();
     expect(f.children).toHaveLength(0);
+    expect(f.closedListeners()).toBe(0);
     for (const view of views) {
       expect(view.webContents.close).toHaveBeenCalledOnce();
     }

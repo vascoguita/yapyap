@@ -53,6 +53,9 @@ describe('followZoomSetting', () => {
       on: vi.fn((event: string, listener: (...args: never[]) => void) => {
         listeners.set(event, listener);
       }),
+      once: vi.fn((event: string, listener: () => void) => {
+        listeners.set(event, listener);
+      }),
     } satisfies ZoomableContents;
     const settings = fakeSettings();
     followZoomSetting(contents, settings);
@@ -67,6 +70,14 @@ describe('followZoomSetting', () => {
     t.contents.setZoomFactor.mockClear();
     t.listeners.get('did-finish-load')?.();
     expect(t.contents.setZoomFactor).toHaveBeenCalledExactlyOnceWith(0.95);
+  });
+
+  it('stops following once the page is gone (#824)', () => {
+    const t = setup();
+    t.listeners.get('destroyed')?.();
+    t.contents.setZoomFactor.mockClear();
+    changeZoom(t.settings, 'in');
+    expect(t.contents.setZoomFactor).not.toHaveBeenCalled();
   });
 
   it('leaves a pinch or Ctrl and the wheel alone', () => {

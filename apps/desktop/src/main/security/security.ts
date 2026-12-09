@@ -41,12 +41,23 @@ export interface SecurityDependencies extends SessionGuardDependencies {
   readonly whatsAppPreload: string;
 }
 
-/** Applies the permission policy and the Chrome identity to one session. */
+/** Each secured session's permission memory, so a session is secured once (#824). */
+const secured = new WeakMap<GuardedSession, PermissionMemory>();
+
+/**
+ * Applies the permission policy and the Chrome identity to one session,
+ * once: the `session-created` hook and an account opening again both ask.
+ */
 export function secureSession(
   session: GuardedSession,
   deps: SecurityDependencies,
 ): PermissionMemory {
+  const known = secured.get(session);
+  if (known !== undefined) {
+    return known;
+  }
   const memory = guardSession(session, deps);
+  secured.set(session, memory);
   presentAsChrome(session, deps.identity);
   // Every window makes Chromium fetch a spelling dictionary for the UI
   // language from a Google CDN, which reveals that language and the user's

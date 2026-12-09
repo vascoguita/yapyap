@@ -62,6 +62,7 @@ function harness(open: AssistantAccounts | undefined = ACCOUNTS) {
       update: vi.fn(),
       onChange: (listener) => {
         settingsListeners.push(listener as () => void);
+        return () => undefined;
       },
     },
     accounts: () => accounts,

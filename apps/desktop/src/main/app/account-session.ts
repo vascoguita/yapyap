@@ -12,11 +12,14 @@ import type {
   WindowPort,
 } from './start-types.ts';
 
+/** Sessions whose downloads and spelling are already handled, as an account opens again (#824). */
+const handled = new WeakSet<object>();
+
 /**
  * Each account's session gets YapYap's guards, download handling, spelling
  * setting and proxy (the `session-created` hook also secures it, before
- * anything loads there). `proxied` resolves once the proxy is set, so loads
- * may start (#76).
+ * anything loads there), once however often the account opens. `proxied`
+ * resolves once the proxy is set, so loads may start (#76).
  */
 export function guardAccountSession<Window extends WindowPort>(
   deps: StartDependencies<Window>,
@@ -29,13 +32,16 @@ export function guardAccountSession<Window extends WindowPort>(
 } {
   const session = deps.sessionOf(partitionOf(account));
   const permissions = secureSession(session, wiring.security);
-  guardDownloads(session, {
-    ...deps.downloads,
-    notify: deps.notify,
-    warn: deps.warn,
-    options: () => deps.settings.current().downloads,
-  });
-  wiring.spelling.guard(session);
+  if (!handled.has(session)) {
+    handled.add(session);
+    guardDownloads(session, {
+      ...deps.downloads,
+      notify: deps.notify,
+      warn: deps.warn,
+      options: () => deps.settings.current().downloads,
+    });
+    wiring.spelling.guard(session);
+  }
   return { session, permissions, proxied: wiring.proxy.guard(session, account.id) };
 }
 

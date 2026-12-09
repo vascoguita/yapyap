@@ -123,8 +123,8 @@ function fakes(env: Record<string, string | undefined> = {}, argv: readonly stri
         contents: unknown,
         origin: string,
         createOverlay: (renderer: object) => unknown,
-      ) => { reconnect: () => void }
-    >(() => ({ reconnect: vi.fn() })),
+      ) => { reconnect: () => void; detach: () => void }
+    >(() => ({ reconnect: vi.fn(), detach: vi.fn() })),
     pickCaptureSource: vi.fn<(contents: object) => Promise<CaptureChoice | undefined>>(() =>
       Promise.resolve({ video: { id: 'screen:1:0', name: 'Screen' } }),
     ),
@@ -708,7 +708,7 @@ describe('startApp', () => {
     vi.useFakeTimers();
     const f = fakes();
     const reconnect = vi.fn();
-    f.runtime.attachRecovery.mockReturnValueOnce({ reconnect });
+    f.runtime.attachRecovery.mockReturnValueOnce({ reconnect, detach: vi.fn() });
     f.isOnline.mockReturnValue(false);
     await startApp(f);
     expect(f.window.setTitle).toHaveBeenCalledWith('YapYap (offline)');
@@ -1446,7 +1446,7 @@ describe('startApp', () => {
       const f = twoAccounts();
       const reconnects = [vi.fn(), vi.fn()];
       for (const reconnect of reconnects) {
-        f.runtime.attachRecovery.mockReturnValueOnce({ reconnect });
+        f.runtime.attachRecovery.mockReturnValueOnce({ reconnect, detach: vi.fn() });
       }
       f.isOnline.mockReturnValue(false);
       await startApp(f);
@@ -1522,6 +1522,15 @@ describe('startApp', () => {
       // The page loads once its session has the proxy setting.
       await vi.advanceTimersByTimeAsync(0);
       expect(f.hosts[2]?.webContents.loadURL).toHaveBeenCalledWith(WHATSAPP_ORIGIN);
+    });
+
+    it('handles a session’s downloads once, however often it is opened (#824)', async () => {
+      const f = twoAccounts();
+      await startApp(f);
+      const downloads = f.accountSession.on.mock.calls.filter(
+        ([event]) => event === 'will-download',
+      );
+      expect(downloads).toHaveLength(1);
     });
 
     it('removes an account: closes it and deletes its data, warning if that fails', async () => {

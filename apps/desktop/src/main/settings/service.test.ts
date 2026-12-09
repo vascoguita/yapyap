@@ -40,6 +40,24 @@ describe('openSettings', () => {
     first.update((current) => current);
     expect(openSettings(dir, 2).firstRun).toBe(false);
   });
+
+  it('stops telling a listener once asked, and tells the rest when one throws', () => {
+    const settings = openSettings(fresh(), 1);
+    const gone = vi.fn();
+    const broken = vi.fn(() => {
+      throw new Error('destroyed');
+    });
+    const after = vi.fn();
+    const stop = settings.onChange(gone);
+    settings.onChange(broken);
+    settings.onChange(after);
+    stop();
+    expect(() => {
+      settings.update((current) => current);
+    }).toThrow('destroyed');
+    expect(gone).not.toHaveBeenCalled();
+    expect(after).toHaveBeenCalledOnce();
+  });
 });
 
 describe('followSettings', () => {
@@ -54,5 +72,9 @@ describe('followSettings', () => {
     }));
     expect(apply).toHaveBeenCalledTimes(2);
     expect(apply).toHaveBeenLastCalledWith(settings.current());
+    const stop = followSettings(settings, apply);
+    stop();
+    settings.update((current) => current);
+    expect(apply).toHaveBeenCalledTimes(4);
   });
 });

@@ -35,12 +35,11 @@ export function diagnostics(sources: DiagnosticSources, page?: string): string {
   );
 }
 
-/** The first WhatsApp view is the one diagnostics describe until accounts arrive. */
+/** Diagnostics describing the WhatsApp page on screen; undefined before accounts open. */
 export async function currentDiagnostics(
   sources: DiagnosticSources,
-  pages: readonly AdapterPage[],
+  page: AdapterPage | undefined,
 ): Promise<string> {
-  const page = pages[0];
   const state = page === undefined ? undefined : await readPageState(page);
   return diagnostics(sources, describePageState(state));
 }
