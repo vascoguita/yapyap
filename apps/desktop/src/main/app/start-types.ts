@@ -268,6 +268,7 @@ export interface StartDependencies<Window extends WindowPort> {
     /** Creates electron-updater's updater; called only for builds that update themselves. */
     readonly updater: () => Promise<Updater>;
     readonly askToInstall: SelfUpdateDependencies['askToInstall'];
+    readonly signed: SelfUpdateDependencies['signed'];
   };
   readonly badge: {
     readonly setBadgeCount: (count: number) => boolean;

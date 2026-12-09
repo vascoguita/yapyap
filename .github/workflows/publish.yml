@@ -18,6 +18,8 @@ permissions:
 jobs:
   publish:
     name: Publish release assets
+    # For the update signing key, which deploys only from master (#822).
+    environment: signing
     runs-on: ubuntu-latest
     outputs:
       aur: ${{ steps.aur.outputs.generated }}
@@ -84,6 +86,31 @@ jobs:
       - name: Write SHA256SUMS
         working-directory: ${{ runner.temp }}/dist
         run: sha256sum -- * > SHA256SUMS
+      - name: Sign SHA256SUMS for self-updates
+        # Self-updating builds install a download only when this signature,
+        # made with a key apart from the release's files, covers its
+        # checksum (#822, ADR 0003). Checked against the key built into the
+        # app first, so a wrong secret fails here and not on users' machines.
+        working-directory: ${{ runner.temp }}/dist
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          APP_KEY: ${{ github.workspace }}/apps/desktop/src/main/updates/signed-sums.ts
+        run: |
+          if [ -z "$UPDATE_SIGNING_KEY" ]; then
+            echo "::error::UPDATE_SIGNING_KEY is missing from the signing environment: self-updating builds would refuse this release."
+            exit 1
+          fi
+          key="$RUNNER_TEMP/update-signing.pem"
+          (umask 077 && printf '%s\n' "$UPDATE_SIGNING_KEY" > "$key")
+          trap 'rm -f "$key"' EXIT
+          if ! grep -qxF "$(openssl pkey -in "$key" -pubout | sed -n 2p)" "$APP_KEY"; then
+            echo "::error::UPDATE_SIGNING_KEY does not match the public key built into YapYap (signed-sums.ts)."
+            exit 1
+          fi
+          openssl pkeyutl -sign -rawin -inkey "$key" -in SHA256SUMS | base64 -w0 > SHA256SUMS.sig
+          openssl pkey -in "$key" -pubout > "$RUNNER_TEMP/update-signing.pub"
+          base64 -d SHA256SUMS.sig > "$RUNNER_TEMP/sig.bin"
+          openssl pkeyutl -verify -rawin -pubin -inkey "$RUNNER_TEMP/update-signing.pub" -in SHA256SUMS -sigfile "$RUNNER_TEMP/sig.bin"
       - name: Attest build provenance
         id: attest
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2

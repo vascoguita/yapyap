@@ -75,6 +75,8 @@ jobs:
       attestations: write
       artifact-metadata: write
     uses: ./.github/workflows/publish.yml
+    # The update signing key is a secret of the signing environment (#822).
+    secrets: inherit
     with:
       tag: ${{ needs.tag.outputs.tag }}
 

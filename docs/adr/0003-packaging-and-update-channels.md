@@ -71,6 +71,18 @@ build ad hoc. The diagnostics in Report a Problem show the policy and channel.
 ### Verification
 
 - electron-updater verifies the SHA-512 of each artifact against `latest*.yml`.
+- `latest*.yml` comes from the same GitHub release as the artifact, so on
+  its own it proves nothing against someone who can write release files
+  (#822). Each release therefore also carries `SHA256SUMS.sig`, an Ed25519
+  signature of its `SHA256SUMS` made with a key that lives only in the
+  `signing` environment. Before offering to install a download, YapYap
+  checks that signature with the public key built into it
+  (`updates/signed-sums.ts`), and that `SHA256SUMS` lists the download's
+  SHA-256 under a file of that version. Anything else is never installed.
+  The release workflow checks the secret against the built-in key before
+  signing, so a mismatch fails the release, not the users' updates.
+  Signing `SHA256SUMS` rather than each `latest*.yml` covers every format
+  with one signature and binds the downloaded file itself.
 - On Windows it verifies the Authenticode publisher (`publisherName`) when
   the build is signed. On macOS Squirrel.Mac verifies the code signature.
 - Update metadata is served only over HTTPS from GitHub Releases. Downgrades

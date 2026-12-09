@@ -190,12 +190,12 @@ pull request can read it, and only in the jobs that name the environment.
 A branch pushed to this repository cannot, even one that changes a
 workflow. Store each with `gh secret set <NAME> --env <environment> --repo vascoguita/yapyap`:
 
-| Environment  | Secrets                                                                           | Jobs                                                    |
-| ------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `signing`    | `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_*`, `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD` | Packaging, only for releases and betas                  |
-| `packages`   | `PACKAGES_SIGNING_KEY`, `CLOUDFLARE_API_TOKEN`, `AUR_SSH_KEY`                     | Deploying the package repositories, publishing to AUR   |
-| `automation` | `AUTOMATION_APP_PRIVATE_KEY`                                                      | release-please, Renovate, proposing the casks and Scoop |
-| `winget`     | `WINGET_TOKEN`                                                                    | Proposing to winget                                     |
+| Environment  | Secrets                                                                                                 | Jobs                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `signing`    | `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_*`, `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD`, `UPDATE_SIGNING_KEY` | Packaging and publishing, only for releases and betas   |
+| `packages`   | `PACKAGES_SIGNING_KEY`, `CLOUDFLARE_API_TOKEN`, `AUR_SSH_KEY`                                           | Deploying the package repositories, publishing to AUR   |
+| `automation` | `AUTOMATION_APP_PRIVATE_KEY`                                                                            | release-please, Renovate, proposing the casks and Scoop |
+| `winget`     | `WINGET_TOKEN`                                                                                          | Proposing to winget                                     |
 
 `SONAR_TOKEN` stays a repository secret, as every pull request's analysis
 needs it. Pull requests package without the `signing` environment, so they
@@ -211,6 +211,7 @@ environment.
 | `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`                      | macOS notarization with an App Store Connect team API key (the `.p8` file's text, its key ID and the issuer ID); preferred over the Apple ID secrets (#400)                                        | The Apple ID secrets are used, if set                                                                                      |
 | `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`                   | macOS notarization with an Apple ID, when no API key is set                                                                                                                                        | Not notarized: Gatekeeper warns on first launch                                                                            |
 | `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD`                                       | Windows Authenticode signing                                                                                                                                                                       | Unsigned installers (SmartScreen warning)                                                                                  |
+| `UPDATE_SIGNING_KEY` (secret)                                                | Signing each release's `SHA256SUMS` for self-updates (see [Update signing key](#update-signing-key))                                                                                               | The release fails: self-updating builds would refuse it                                                                    |
 | `AUR_SSH_KEY`                                                                | Publishing `yapyap-bin` to the AUR                                                                                                                                                                 | PKGBUILD attached to the release only                                                                                      |
 | `PACKAGES_SIGNING_KEY` (secret)                                              | Signing the apt and dnf repositories at `packages.guita.org` (see [Package repository key](#package-repository-key))                                                                               | The repositories are not deployed                                                                                          |
 | `CLOUDFLARE_API_TOKEN` (secret), `CLOUDFLARE_ACCOUNT_ID` (variable)          | Deploying `packages.guita.org` to the `yapyap-packages` Cloudflare Pages project (a token with Pages Write only)                                                                                   | The repositories are not deployed                                                                                          |
@@ -242,6 +243,25 @@ by GitHub. To set it up:
 
 To rotate the key, generate a new one, store it, then delete the old one in
 the app's settings.
+
+### Update signing key
+
+Self-updating builds install a download only when an Ed25519 signature of
+the release's `SHA256SUMS` covers it (#822, ADR 0003). Only the maintainer
+holds the private key; create it on your own computer, never in CI:
+
+```sh
+openssl genpkey -algorithm ed25519 -out update-signing.pem
+gh secret set UPDATE_SIGNING_KEY --env signing --repo vascoguita/yapyap < update-signing.pem
+openssl pkey -in update-signing.pem -pubout
+```
+
+Put the public key it prints into `UPDATE_PUBLIC_KEYS` in
+`apps/desktop/src/main/updates/signed-sums.ts`, and keep `update-signing.pem`
+offline. Rotating the key takes two releases, so every installed build
+can follow: first add the new public key beside the old one and release,
+still signed with the old key; then set the new secret, remove the old
+public key and release again.
 
 ### Package repository key
 

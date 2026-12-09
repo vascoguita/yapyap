@@ -7,7 +7,8 @@ seriously and handle them privately.
 
 Only the latest release receives security fixes. The AppImage, the Windows
 installer and the signed macOS app, Homebrew's included, download each
-release in the background and install it when you agree to restart. The
+release in the background and install it when you agree to restart, and
+only once its checksum matches the release's signed `SHA256SUMS`. The
 Windows portable build tells you when a release is out. The apt, dnf and
 pacman repositories update with the rest of your system. A Flatpak bundle,
 or a DEB, RPM or PKGBUILD installed without the repository, is updated by
