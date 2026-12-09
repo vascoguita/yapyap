@@ -24,14 +24,18 @@ const accountMenuOf = () => ({
   replaceDraft: vi.fn(() => Promise.resolve(true)),
   readDraft: vi.fn(() => Promise.resolve(null)),
   agentPage: vi.fn(() => undefined),
-  switchTo: vi.fn(),
   add: vi.fn(),
-  privacyScreen: false,
-  togglePrivacyScreen: vi.fn(),
   update: vi.fn(() => true),
   remove: vi.fn(() => Promise.resolve(true)),
   permissions: vi.fn((): readonly string[] | undefined => undefined),
   forgetPermissions: vi.fn(),
+});
+
+/** What the tray and the menu both do, as the accounts give it. */
+const actionsOf = () => ({
+  switchAccount: vi.fn(),
+  privacyScreen: () => false,
+  togglePrivacyScreen: vi.fn(),
 });
 
 /** A chrome page that may call `channel`, as only such a page can (#828). */
@@ -596,32 +600,32 @@ describe('createChromeFeature', () => {
       session,
     };
     runtime.attachRecovery(contents, 'https://web.whatsapp.com', vi.fn());
-    runtime.setAccountMenu({
-      entries: [
-        {
-          id: 'a',
-          name: 'WhatsApp',
-          color: 'green',
-          enabled: true,
-          muted: false,
-          proxy: '',
-          active: true,
-        },
-      ],
-      activeContents: () => contents,
-      readActiveChat: vi.fn(() => Promise.resolve(null)),
-      replaceDraft: vi.fn(() => Promise.resolve(true)),
-      readDraft: vi.fn(() => Promise.resolve(null)),
-      agentPage: vi.fn(() => undefined),
-      switchTo: vi.fn(),
-      add: vi.fn(),
-      privacyScreen: false,
-      togglePrivacyScreen: vi.fn(),
-      update: vi.fn(() => true),
-      remove: vi.fn(() => Promise.resolve(true)),
-      permissions: vi.fn((): readonly string[] | undefined => undefined),
-      forgetPermissions: vi.fn(),
-    });
+    runtime.setAccounts(
+      {
+        entries: [
+          {
+            id: 'a',
+            name: 'WhatsApp',
+            color: 'green',
+            enabled: true,
+            muted: false,
+            proxy: '',
+            active: true,
+          },
+        ],
+        activeContents: () => contents,
+        readActiveChat: vi.fn(() => Promise.resolve(null)),
+        replaceDraft: vi.fn(() => Promise.resolve(true)),
+        readDraft: vi.fn(() => Promise.resolve(null)),
+        agentPage: vi.fn(() => undefined),
+        add: vi.fn(),
+        update: vi.fn(() => true),
+        remove: vi.fn(() => Promise.resolve(true)),
+        permissions: vi.fn((): readonly string[] | undefined => undefined),
+        forgetPermissions: vi.fn(),
+      },
+      actionsOf(),
+    );
     t.clickItem('Reload');
     await new Promise((resolve) => setTimeout(resolve));
     expect(contents.loadURL).toHaveBeenCalledOnce();
@@ -678,10 +682,7 @@ describe('createChromeFeature', () => {
       replaceDraft: vi.fn(() => Promise.resolve(true)),
       readDraft: vi.fn(() => Promise.resolve(null)),
       agentPage: vi.fn(() => undefined),
-      switchTo: vi.fn(),
       add: vi.fn(),
-      privacyScreen: false,
-      togglePrivacyScreen: vi.fn(),
       update: vi.fn(() => true),
       remove: vi.fn(() => Promise.resolve(true)),
       permissions: vi.fn((): readonly string[] | undefined => undefined),
@@ -689,7 +690,8 @@ describe('createChromeFeature', () => {
     };
     t.clickItem('Manage Accounts…');
     expect(await t.call('agents:view')).toMatchObject({ accounts: [] });
-    runtime.setAccountMenu(menu);
+    const actions = actionsOf();
+    runtime.setAccounts(menu, actions);
     expect(await t.call('agents:view')).toMatchObject({
       address: null,
       accounts: [
@@ -700,7 +702,7 @@ describe('createChromeFeature', () => {
     expect(await t.call('agents:open-chat', undefined, 'a')).toBeNull();
     expect(menu.agentPage).toHaveBeenCalledWith('a');
     t.clickItem('Personal');
-    expect(menu.switchTo).toHaveBeenCalledWith('a');
+    expect(actions.switchAccount).toHaveBeenCalledWith('a');
     t.clickItem('Add Account');
     expect(menu.add).toHaveBeenCalledOnce();
     t.deps.confirmRemoveAccount.mockResolvedValueOnce(false);
@@ -835,22 +837,22 @@ describe('createChromeFeature', () => {
         active: true,
       },
     ];
-    runtime.setAccountMenu({
-      entries,
-      activeContents: () => NO_PAGE,
-      readActiveChat: vi.fn(() => Promise.resolve(null)),
-      replaceDraft: vi.fn(() => Promise.resolve(true)),
-      readDraft: vi.fn(() => Promise.resolve(null)),
-      agentPage: vi.fn(() => undefined),
-      switchTo: vi.fn(),
-      add: vi.fn(),
-      privacyScreen: false,
-      togglePrivacyScreen: vi.fn(),
-      update: vi.fn(() => true),
-      remove: vi.fn(() => Promise.resolve(true)),
-      permissions: vi.fn((): readonly string[] | undefined => undefined),
-      forgetPermissions: vi.fn(),
-    });
+    runtime.setAccounts(
+      {
+        entries,
+        activeContents: () => NO_PAGE,
+        readActiveChat: vi.fn(() => Promise.resolve(null)),
+        replaceDraft: vi.fn(() => Promise.resolve(true)),
+        readDraft: vi.fn(() => Promise.resolve(null)),
+        agentPage: vi.fn(() => undefined),
+        add: vi.fn(),
+        update: vi.fn(() => true),
+        remove: vi.fn(() => Promise.resolve(true)),
+        permissions: vi.fn((): readonly string[] | undefined => undefined),
+        forgetPermissions: vi.fn(),
+      },
+      actionsOf(),
+    );
     expect(t.call('accounts:list')).toHaveProperty('accounts', entries);
     expect(scopes().map((scope) => scope.id)).toEqual(['all', 'a']);
   });
@@ -858,41 +860,41 @@ describe('createChromeFeature', () => {
   it('asks nothing when no account is on screen to remove', () => {
     const t = setup();
     const runtime = t.feature.afterReady(t.views, vi.fn(), 'hardware accelerated');
-    runtime.setAccountMenu({
-      entries: [
-        {
-          id: 'a',
-          name: 'Personal',
-          color: 'green',
-          enabled: true,
-          muted: false,
-          proxy: '',
-          active: false,
-        },
-        {
-          id: 'b',
-          name: 'Work',
-          color: 'blue',
-          enabled: true,
-          muted: false,
-          proxy: '',
-          active: false,
-        },
-      ],
-      activeContents: () => NO_PAGE,
-      readActiveChat: vi.fn(() => Promise.resolve(null)),
-      replaceDraft: vi.fn(() => Promise.resolve(true)),
-      readDraft: vi.fn(() => Promise.resolve(null)),
-      agentPage: vi.fn(() => undefined),
-      switchTo: vi.fn(),
-      add: vi.fn(),
-      privacyScreen: false,
-      togglePrivacyScreen: vi.fn(),
-      update: vi.fn(() => true),
-      remove: vi.fn(() => Promise.resolve(true)),
-      permissions: vi.fn((): readonly string[] | undefined => undefined),
-      forgetPermissions: vi.fn(),
-    });
+    runtime.setAccounts(
+      {
+        entries: [
+          {
+            id: 'a',
+            name: 'Personal',
+            color: 'green',
+            enabled: true,
+            muted: false,
+            proxy: '',
+            active: false,
+          },
+          {
+            id: 'b',
+            name: 'Work',
+            color: 'blue',
+            enabled: true,
+            muted: false,
+            proxy: '',
+            active: false,
+          },
+        ],
+        activeContents: () => NO_PAGE,
+        readActiveChat: vi.fn(() => Promise.resolve(null)),
+        replaceDraft: vi.fn(() => Promise.resolve(true)),
+        readDraft: vi.fn(() => Promise.resolve(null)),
+        agentPage: vi.fn(() => undefined),
+        add: vi.fn(),
+        update: vi.fn(() => true),
+        remove: vi.fn(() => Promise.resolve(true)),
+        permissions: vi.fn((): readonly string[] | undefined => undefined),
+        forgetPermissions: vi.fn(),
+      },
+      actionsOf(),
+    );
     t.clickItem('Remove Account…');
     expect(t.deps.confirmRemoveAccount).not.toHaveBeenCalled();
   });
@@ -911,21 +913,21 @@ describe('createChromeFeature', () => {
       replaceDraft: vi.fn(() => Promise.resolve(true)),
       readDraft: vi.fn(() => Promise.resolve(null)),
       agentPage: vi.fn(() => undefined),
-      switchTo: vi.fn(),
       add: vi.fn(),
-      privacyScreen: false,
-      togglePrivacyScreen: vi.fn(),
       update: vi.fn(() => true),
       remove: vi.fn(() => Promise.resolve(true)),
       permissions: vi.fn((): readonly string[] | undefined => undefined),
       forgetPermissions: vi.fn(),
     };
-    runtime.setAccountMenu(menu);
+    runtime.setAccounts(menu, actionsOf());
     t.clickItem('Mute This Account');
-    runtime.setAccountMenu({ ...menu, entries: [{ ...work, color: 'pink', active: true }] });
+    runtime.setAccounts(
+      { ...menu, entries: [{ ...work, color: 'pink', active: true }] },
+      actionsOf(),
+    );
     t.clickItem('Mute This Account');
     expect(menu.update).not.toHaveBeenCalled();
-    runtime.setAccountMenu({ ...menu, entries: [{ ...work, active: true }] });
+    runtime.setAccounts({ ...menu, entries: [{ ...work, active: true }] }, actionsOf());
     t.clickItem('Mute This Account');
     expect(menu.update).toHaveBeenCalledExactlyOnceWith('b', {
       name: 'Work',
@@ -989,7 +991,7 @@ describe('createChromeFeature', () => {
         clearStorageData: vi.fn(() => Promise.resolve()),
       },
     };
-    runtime.setAccountMenu({ ...accountMenuOf(), activeContents: () => contents });
+    runtime.setAccounts({ ...accountMenuOf(), activeContents: () => contents }, actionsOf());
     openReport(t);
     await expect(t.call('report:diagnostics')).resolves.toContain(
       '\nWhatsApp view=chats, chat_open=true (landmarks v15)\n\nRecent log:',

@@ -3,8 +3,6 @@ import { buildAboutInfo, formatTechnicalDetails, type RuntimeFacts } from '../ab
 import { ABOUT_PAGE, aboutHandlers } from '../about/about-handlers.ts';
 import { currentDiagnostics } from '../crash/diagnostics.ts';
 import { recoveryHandlers } from '../recovery/recovery-handlers.ts';
-import type { AdapterPage } from '../../adapter/world.ts';
-import type { ReadChat } from '../../adapter/active-chat.ts';
 import { folderChoiceHandlers } from '../settings/folder-choice.ts';
 import { shortcutHandlers } from '../shortcuts/shortcuts-handlers.ts';
 import { customCodeHandlers } from '../custom-code/custom-code-handlers.ts';
@@ -27,11 +25,7 @@ import {
 } from '../capture/picker.ts';
 import type { MenuActions } from '../app/menu.ts';
 import { pause } from '../support/pause.ts';
-import {
-  ACCOUNTS_PAGE,
-  accountsHandlers,
-  type AccountManager,
-} from '../accounts/accounts-handlers.ts';
+import { ACCOUNTS_PAGE, accountsHandlers } from '../accounts/accounts-handlers.ts';
 import { problemReportHandlers, REPORT_PAGE } from '../crash/problem-report-handlers.ts';
 import {
   attachSidebar,
@@ -49,7 +43,6 @@ import {
   type AssistantSources,
 } from '../assistant/assistant-chrome.ts';
 import type { AgentSources } from '../agents/server.ts';
-import type { AgentPage } from '../agents/tool-steps.ts';
 import { SETTINGS_PAGE, settingsHandlers, type SettingEffect } from '../settings/handlers.ts';
 import type { SettingsService } from '../settings/service.ts';
 import { settingsTransferHandlers, type SettingsFiles } from '../settings/transfer-handlers.ts';
@@ -66,7 +59,9 @@ import {
   type ChromeWindowDependencies,
   type ChromeWindowPort,
 } from './window-opener.ts';
-import { accountMenuSetter } from '../app/menu-actions.ts';
+import { accountsSetter } from '../app/menu-actions.ts';
+import type { AppActions } from '../app/app-actions.ts';
+import type { OpenAccounts } from '../accounts/open-accounts-port.ts';
 import { recoveryAttacher } from '../recovery/attach-recovery.ts';
 import { agentsOf } from '../agents/agents-chrome.ts';
 
@@ -157,7 +152,7 @@ export interface ChromeRuntime {
   /** The About window's technical details, for crash reports. */
   readonly technicalDetails: () => string;
   /** Lists the accounts in the Account menu, whose actions apply to the active one. */
-  readonly setAccountMenu: (menu: AccountMenu) => void;
+  readonly setAccounts: (accounts: OpenAccounts, actions: AppActions) => void;
   readonly openSettings: () => void;
   /** Settings at its Assistant page, for the assistant's own buttons. */
   readonly openAssistantSettings: () => void;
@@ -175,26 +170,11 @@ export interface ChromeRuntime {
   readonly attachAssistantBar: AssistantChrome['attachBar'];
 }
 
-/** The accounts as the menu and the Accounts window need them. */
-export interface AccountMenu extends AccountManager {
-  /** The active account's WhatsApp, which Clear Cache and Reset Session act on, and reports describe. */
-  readonly activeContents: () => AdapterPage;
-  /** The active account's open chat, with its last `messages` messages; null when none is open. */
-  readonly readActiveChat: (messages: number) => Promise<ReadChat | null>;
-  /** Replaces the active account's draft; false when no chat is open. */
-  readonly replaceDraft: (text: string) => Promise<boolean>;
-  /** The active account's draft; null when no chat is open. */
-  readonly readDraft: () => Promise<string | null>;
-  /** An account's WhatsApp as AI agents reach it (ADR 0019); undefined while it is off. */
-  readonly agentPage: (id: string) => AgentPage | undefined;
-  readonly switchTo: (id: string) => void;
-  readonly privacyScreen: boolean;
-  readonly togglePrivacyScreen: () => void;
-}
-
 /** The accounts once they are open; replaced whenever they change. */
 export interface AccountsSlot {
-  current?: AccountMenu;
+  current?: OpenAccounts;
+  /** What the menu does as the tray does, given with the accounts. */
+  actions?: AppActions;
 }
 
 export interface ChromeFeature {
@@ -415,7 +395,7 @@ function startChrome(
     attachRecovery: recoveryAttacher(withGraphics, renderer, views, warn, recoveries),
     pickCaptureSource: picker.pick,
     technicalDetails: () => formatTechnicalDetails(buildAboutInfo(withGraphics.facts())),
-    setAccountMenu: accountMenuSetter(withGraphics, slots, openers, standby.assistant, warn),
+    setAccounts: accountsSetter(withGraphics, slots, openers, standby.assistant, warn),
     openSettings: openers.openSettings,
     openAssistantSettings: standby.openAssistantSettings,
     openWelcome: plainOpener(windows, WELCOME_PAGE),

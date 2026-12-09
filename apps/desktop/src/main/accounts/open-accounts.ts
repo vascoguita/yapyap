@@ -1,10 +1,10 @@
 import { unreadInTitle } from '../../adapter/page-state.ts';
 import { accountAvatars, type AccountAvatars } from './avatars.ts';
-import type { AccountMenu } from '../chrome/feature.ts';
+import type { OpenAccounts } from './open-accounts-port.ts';
+import { appActions } from '../app/app-actions.ts';
 import { watchConnectivity } from '../connectivity/connectivity.ts';
 import { PRODUCT_NAME } from '../identity/product.ts';
 import { followZoomSetting } from '../appearance/zoom.ts';
-import type { PrivacyScreen } from '../privacy/privacy-screen.ts';
 import { followHiddenReadsSetting } from '../privacy/hidden-reads.ts';
 import { watchMemory } from '../recovery/memory-watchdog.ts';
 import { accountSignals, type AccountSignals } from './account-signals.ts';
@@ -26,9 +26,9 @@ import type {
 import { notifyFor } from '../notifications/account-notifications.ts';
 import { pageOf, summaries } from './account-summaries.ts';
 import {
-  type AccountIndicators,
   accountIndicators,
-  keepQuiet,
+  privacyScreenOf,
+  type AccountIndicators,
 } from '../tray/account-indicators.ts';
 
 /** Its memory, its zoom and hidden reads, and its title, which carries the unread count. */
@@ -119,16 +119,13 @@ async function forgetAccount<Window extends WindowPort>(
 /** A failed page load needs no handling here: the recovery monitor reports it. */
 const reportedElsewhere = (): undefined => undefined;
 
-/** What the Account menu shows and does. */
-function accountMenu(
+/** The accounts as they are now, for the menu, YapYap's windows, the assistant and AI agents. */
+function openAccountsNow(
   running: RunningAccounts<OpenedAccount>,
   warn: (message: string) => void,
-  privacy: PrivacyScreen,
   origin: string,
-): AccountMenu {
+): OpenAccounts {
   return {
-    privacyScreen: privacy.covered(),
-    togglePrivacyScreen: privacy.toggle,
     entries: summaries(running),
     activeContents: () => running.active().page.contents,
     readActiveChat: (messages) => readOpenChat(running.active().page.contents, messages),
@@ -138,7 +135,6 @@ function accountMenu(
       const page = pageOf(running, id);
       return page && agentPageOf(page.contents, origin);
     },
-    switchTo: running.switchTo,
     add: running.add,
     update: running.update,
     permissions: (id) => pageOf(running, id)?.permissions.allowed(),
@@ -199,28 +195,13 @@ export function openAccounts<Window extends WindowPort>(
   wiring: OpeningWiring<Window>,
 ): RunningAccounts<OpenedAccount> {
   const { deps, chrome, window } = wiring;
-  const menuChanged = (): void => {
-    chrome.setAccountMenu(accountMenu(running, deps.warn, indicators.privacy, wiring.origin));
-  };
-  const indicators: AccountIndicators = accountIndicators(
-    wiring,
-    () => running,
-    () => signals,
-    () => avatars,
-    menuChanged,
-  );
-  const signals: AccountSignals = windowSignals(deps, window, indicators.setUnread);
-  const avatars: AccountAvatars = avatarsFor(deps, wiring.origin, indicators);
-  const changed = (): void => {
-    signals.activate(running.active().account.id);
-    wiring.chatList.refresh();
-    menuChanged();
-    indicators.refresh();
-    keepQuiet(deps, running, indicators.visibility);
-  };
+  const indicators = accountIndicators(wiring);
+  const signals = windowSignals(deps, window, indicators.setUnread);
+  const avatars = avatarsFor(deps, wiring.origin, indicators);
   wiring.proxy.useAccounts(deps.accounts.accounts);
   const running: RunningAccounts<OpenedAccount> = runAccounts({
     accounts: deps.accounts,
+    // An account's notifications reach the others, so its views get them all, read on use.
     open: (account) =>
       openAccount({ ...wiring, signals, avatars, running: () => running }, account),
     save: (accounts) => {
@@ -229,10 +210,20 @@ export function openAccounts<Window extends WindowPort>(
     },
     forget: (account) => forgetAccount(deps, signals, avatars, account),
     newId: deps.newAccountId,
-    onChange: changed,
+    onChange: indicators.accountsChanged,
   });
-  changed();
-  followChanges(deps, signals, running, changed);
+  const privacy = privacyScreenOf(deps, window, running, indicators.screenChanged);
+  const actions = appActions(running.switchTo, privacy);
+  indicators.follow({
+    running,
+    signals,
+    avatars,
+    actions,
+    showInMenu: () => {
+      chrome.setAccounts(openAccountsNow(running, deps.warn, wiring.origin), actions);
+    },
+  });
+  followChanges(deps, signals, running, indicators.accountsChanged);
   return running;
 }
 

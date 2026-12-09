@@ -256,10 +256,18 @@ const assistantFetch = confinedFetch(
   assistantReach,
 );
 
-const chrome = createChromeFeature({
+/** What YapYap's own windows and the rest of the app both reach, given to each the same. */
+const services = {
   notify,
   customCode,
   settings,
+  ipc: ipcMain,
+  platform: process.platform,
+  openExternal: (url: string) => shell.openExternal(url),
+};
+
+const chrome = createChromeFeature({
+  ...services,
   chooseFolder,
   installEvidence,
   settingEffects: { 'general.autostart': applyAutostart(autostart, warn) },
@@ -268,7 +276,6 @@ const chrome = createChromeFeature({
     protocol.registerSchemesAsPrivileged([...schemes]);
   },
   chromeProtocol: () => session.fromPartition(CHROME_PARTITION).protocol,
-  ipc: ipcMain,
   createWindow: (options, renderer) => createSecureWindow(options, renderer),
   setMenu: (template) => {
     Menu.setApplicationMenu(Menu.buildFromTemplate(template));
@@ -288,7 +295,6 @@ const chrome = createChromeFeature({
       warn,
     });
   },
-  openExternal: (url) => shell.openExternal(url),
   facts: () => ({
     version: app.getVersion(),
     channel: installChannel(),
@@ -297,7 +303,6 @@ const chrome = createChromeFeature({
     release: release(),
     arch: process.arch,
   }),
-  platform: process.platform,
   developerTools: developerToolsAllowed(process.argv, app.isPackaged),
   rendererRoot: join(import.meta.dirname, '..', 'renderer'),
   preloadPath: join(import.meta.dirname, '..', 'preload', 'chrome.cjs'),
@@ -351,15 +356,13 @@ const chrome = createChromeFeature({
 // entry module has finished evaluating.
 void startAppReporting(
   {
+    ...services,
     app,
     dock: app.dock,
     autostart,
     chrome,
-    settings,
     nativeTheme,
-    notify,
     warn,
-    customCode,
     secrets,
     createWindow: (options) => createMainWindow(options),
     createAccountHost: (window, renderer) => createAccountHost(window, renderer),
@@ -378,7 +381,6 @@ void startAppReporting(
         }),
       isSupported: () => Notification.isSupported(),
     },
-    ipc: ipcMain,
     chatListWidths: chatListWidths(textFileAt(CHAT_LIST_STATE), warn),
     forgetAccountElsewhere: (account) => {
       assistantChats.forgetAccount(account);
@@ -393,13 +395,11 @@ void startAppReporting(
     capture: (pickInApp, wayland) =>
       electronCapture(process.platform, wayland, process.getSystemVersion(), pickInApp),
     chromeVersion: process.versions.chrome,
-    platform: process.platform,
     env: process.env,
     argv: process.argv,
     headless,
     wasOpenedAtLogin: () => app.getLoginItemSettings().wasOpenedAtLogin,
     terminal,
-    openExternal: (url) => shell.openExternal(url),
     isOnline: () => net.isOnline(),
     avatarImage: (bytes) => shrinkAvatar(nativeImage.createFromBuffer(Buffer.from(bytes))),
     gpuCrashLog: textFileAt(GPU_CRASH_LOG),

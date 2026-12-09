@@ -6,8 +6,10 @@ import type { AssistantChrome } from '../assistant/assistant-chrome.ts';
 import { setDoNotDisturb } from '../notifications/quiet.ts';
 import type { SettingsService } from '../settings/service.ts';
 import type { Settings } from '../settings/schema.ts';
+import type { OpenAccounts } from '../accounts/open-accounts-port.ts';
+import type { AppActions } from './app-actions.ts';
 import type {
-  AccountMenu,
+  AccountsSlot,
   ChromeDependencies,
   ChromeFeatureDependencies,
   ChromeOpeners,
@@ -21,7 +23,7 @@ const ignore = (): void => undefined;
 function accountActions(
   deps: ChromeFeatureDependencies,
   recoveries: ReadonlyMap<object, Recovery>,
-  menu: AccountMenu | undefined,
+  menu: OpenAccounts | undefined,
   warn: (message: string) => void,
 ): Pick<MenuActions, 'reload' | 'clearCache' | 'logOut' | 'removeAccount'> {
   const failed = (): void => {
@@ -58,7 +60,7 @@ function accountActions(
 /** Do not disturb, kept in the settings, and muting the account on screen. */
 function quietActions(
   settings: SettingsService,
-  menu: AccountMenu | undefined,
+  menu: OpenAccounts | undefined,
 ): Pick<MenuActions, 'doNotDisturb' | 'setDoNotDisturb' | 'setMuted'> {
   return {
     doNotDisturb: settings.current().general.doNotDisturb,
@@ -76,13 +78,14 @@ function quietActions(
 }
 
 /** The accounts and the privacy screen, which do nothing until the accounts are open. */
-function menuAccounts(
-  menu: AccountMenu | undefined,
-): Pick<
+function menuAccounts({
+  current: menu,
+  actions,
+}: AccountsSlot): Pick<
   MenuActions,
   'accounts' | 'switchAccount' | 'addAccount' | 'privacyScreen' | 'togglePrivacyScreen'
 > {
-  if (menu === undefined) {
+  if (menu === undefined || actions === undefined) {
     return {
       accounts: [],
       switchAccount: ignore,
@@ -93,10 +96,10 @@ function menuAccounts(
   }
   return {
     accounts: menu.entries,
-    switchAccount: menu.switchTo,
+    switchAccount: actions.switchAccount,
     addAccount: menu.add,
-    privacyScreen: menu.privacyScreen,
-    togglePrivacyScreen: menu.togglePrivacyScreen,
+    privacyScreen: actions.privacyScreen(),
+    togglePrivacyScreen: actions.togglePrivacyScreen,
   };
 }
 
@@ -108,12 +111,12 @@ function menuActionsOf(
   slots: Pick<ChromeSlots, 'recoveries'>,
   openers: ChromeOpeners,
   warn: (message: string) => void,
-): (menu: AccountMenu | undefined) => MenuActions {
-  return (menu) => ({
-    ...menuAccounts(menu),
+): (accounts: AccountsSlot) => MenuActions {
+  return (accounts) => ({
+    ...menuAccounts(accounts),
     ...openers,
-    ...accountActions(deps, slots.recoveries, menu, warn),
-    ...quietActions(deps.settings, menu),
+    ...accountActions(deps, slots.recoveries, accounts.current, warn),
+    ...quietActions(deps.settings, accounts.current),
     zoom: (step) => {
       changeZoom(deps.settings, step);
     },
@@ -138,27 +141,29 @@ function onShortcutChange(settings: SettingsService, rebuild: () => void): void 
  * Sets the application menu now, without accounts, and again whenever the
  * accounts or a shortcut change; returns how to give it the accounts.
  */
-export function accountMenuSetter(
+export function accountsSetter(
   deps: ChromeDependencies,
   slots: Pick<ChromeSlots, 'recoveries' | 'accounts'>,
   openers: ChromeOpeners,
   assistant: MenuAssistant,
   warn: (message: string) => void,
-): (menu: AccountMenu) => void {
-  const actions = menuActionsOf(deps, slots, openers, warn);
-  const set = (menu: AccountMenu | undefined): void => {
+): (accounts: OpenAccounts, actions: AppActions) => void {
+  const actionsOf = menuActionsOf(deps, slots, openers, warn);
+  const set = (): void => {
     deps.setMenu(
-      buildMenuTemplate(deps.platform, actions(menu), deps.settings.current().shortcuts.custom),
+      buildMenuTemplate(
+        deps.platform,
+        actionsOf(slots.accounts),
+        deps.settings.current().shortcuts.custom,
+      ),
     );
   };
-  const rebuild = (): void => {
-    set(slots.accounts.current);
-  };
-  set(undefined);
-  onShortcutChange(deps.settings, rebuild);
-  return (menu) => {
-    slots.accounts.current = menu;
-    set(menu);
+  set();
+  onShortcutChange(deps.settings, set);
+  return (accounts, actions) => {
+    slots.accounts.current = accounts;
+    slots.accounts.actions = actions;
+    set();
     // Each account has its own allowed chats and its own open chat.
     assistant.refreshBar();
   };
