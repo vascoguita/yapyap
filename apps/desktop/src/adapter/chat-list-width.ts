@@ -1,3 +1,4 @@
+import { pagePart } from './page-part.ts';
 import {
   CHAT_LIST_BRIDGE,
   MAX_CHAT_LIST_WIDTH,
@@ -460,19 +461,21 @@ const PLACES: ListPlaces = {
   step: 16,
 };
 
-/** The render as code for `executeJavaScriptInIsolatedWorld`, with the content as JSON. */
-export function chatListWidthRender(content: ListContent): string {
-  const kit = [
-    `build: ${buildChatListDivider.toString()}`,
-    `place: ${placeChatListDivider.toString()}`,
-    `apply: ${applyChatListWidth.toString()}`,
-    `drag: ${wireChatListDrag.toString()}`,
-    `keys: ${wireChatListKeys.toString()}`,
-    `choose: ${chooseChatListWidth.toString()}`,
-    `size: ${sizeChatList.toString()}`,
-    `measure: ${measureChatList.toString()}`,
-    `clamp: ${clampChatListWidth.toString()}`,
-    `key: ${chatListKey.toString()}`,
-  ].join(', ');
-  return `(${renderChatListWidth.toString()})(document, globalThis, ${JSON.stringify(content)}, ${JSON.stringify(PLACES)}, { ${kit} })`;
-}
+/** The chat list divider, as it goes into WhatsApp's page (#833). */
+export const CHAT_LIST_DIVIDER = pagePart<ListContent>(
+  'chat-list-divider',
+  renderChatListWidth,
+  PLACES,
+  {
+    build: buildChatListDivider,
+    place: placeChatListDivider,
+    apply: applyChatListWidth,
+    drag: wireChatListDrag,
+    keys: wireChatListKeys,
+    choose: chooseChatListWidth,
+    size: sizeChatList,
+    measure: measureChatList,
+    clamp: clampChatListWidth,
+    key: chatListKey,
+  },
+);

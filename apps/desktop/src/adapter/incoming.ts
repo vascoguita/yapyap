@@ -1,4 +1,4 @@
-import { LANDMARKS } from './page-state.ts';
+import { badgeCount, LANDMARKS } from './page-state.ts';
 
 /** A message's text, or an emoji in it, which a reply may hold in the message it quotes. */
 interface IncomingText {
@@ -134,8 +134,13 @@ export function newestMessages(
   return `${hash(name.textContent ?? '')}:${theirs}:${newest(rows.filter(own))}:${whose}:${draft}:${saying}:${quote}`;
 }
 
-/** The most chat list rows whose badges a look hands over. */
-const MAX_BADGES = 20;
+/**
+ * The most chat list rows whose badges a look hands over. The list keeps
+ * only the rows near the screen in the page, in no set order, so the limit
+ * stays above how many it keeps: with a lower one, the chat the user opens
+ * next could be left out, and its unread count with it (#833).
+ */
+const MAX_BADGES = 100;
 
 /**
  * The unread counts the chat list's badges show, at most `limit` of them,
@@ -153,12 +158,14 @@ export function unreadBadges(
   places: BadgePlaces,
   hash: (text: string) => string,
   limit: number,
+  count: typeof badgeCount,
 ): string {
   const pairs = Array.from(doc.querySelectorAll(places.chatRow)).flatMap((row) => {
-    const digits = (row.querySelector(places.unreadCount)?.textContent ?? '').trim();
+    const unread = count(row, places.unreadCount);
     const title = row.querySelector(places.chatTitle);
-    const unread = /^[1-9]\d{0,5}$/.test(digits) && title !== null;
-    return unread ? [`${hash(title.textContent ?? '')}:${digits}`] : [];
+    return unread > 0 && title !== null
+      ? [`${hash(title.textContent ?? '')}:${String(unread)}`]
+      : [];
   });
   return pairs.length === 0 ? '-' : pairs.slice(0, limit).join(',');
 }
@@ -177,10 +184,11 @@ export function lookAtChats(
     readonly quoting: typeof replyingTo;
     readonly badges: typeof unreadBadges;
     readonly limit: number;
+    readonly count: typeof badgeCount;
   },
 ): string {
   const open = probes.newest(doc, places, hash, probes.quoting) ?? '-';
-  return `${open}|${probes.badges(doc, places, hash, probes.limit)}`;
+  return `${open}|${probes.badges(doc, places, hash, probes.limit, probes.count)}`;
 }
 
 const LOOK_PLACES: IncomingPlaces & BadgePlaces = {
@@ -199,7 +207,7 @@ const LOOK_PLACES: IncomingPlaces & BadgePlaces = {
 };
 
 /** The look as code for `executeJavaScriptInIsolatedWorld`, with the fingerprint and the probes it joins beside it. */
-export const NEWEST_MESSAGES = `(${lookAtChats.toString()})(document, ${JSON.stringify(LOOK_PLACES)}, ${fingerprint.toString()}, { newest: ${newestMessages.toString()}, quoting: ${replyingTo.toString()}, badges: ${unreadBadges.toString()}, limit: ${String(MAX_BADGES)} })`;
+export const NEWEST_MESSAGES = `(${lookAtChats.toString()})(document, ${JSON.stringify(LOOK_PLACES)}, ${fingerprint.toString()}, { newest: ${newestMessages.toString()}, quoting: ${replyingTo.toString()}, badges: ${unreadBadges.toString()}, limit: ${String(MAX_BADGES)}, count: ${badgeCount.toString()} })`;
 
 /** What the probe saw, as hashes: the open chat, and its newest messages from each side. */
 export interface Newest {

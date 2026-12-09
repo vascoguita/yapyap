@@ -1,3 +1,4 @@
+import { pagePart, type Placement } from './page-part.ts';
 import { ASSISTANT_BAR_BRIDGE } from '../shared/api/assistant-bar-api.ts';
 import { edgeTurn, WORKING_EDGE } from '../shared/working-edge.ts';
 import { ASSISTANT_ICONS, ASSISTANT_THEME } from './assistant-look.ts';
@@ -158,7 +159,6 @@ export interface ToolKit {
 }
 
 /** Where a render left the button. */
-type ToolPlacement = 'away' | 'kept' | 'placed';
 
 /**
  * Keeps the rewrite button in WhatsApp's message box, right before its
@@ -175,7 +175,7 @@ export function renderComposerTool(
   content: ToolContent,
   places: ToolPlaces,
   kit: ToolKit,
-): ToolPlacement {
+): Placement {
   const spot = content.visible ? kit.slot(doc, places) : null;
   const kept = scope[places.store] as ToolStore | undefined;
   if (spot === null) {
@@ -552,21 +552,18 @@ const PLACES: ToolPlaces = {
   },
 };
 
-/** The render as code for `executeJavaScriptInIsolatedWorld`, with the content as JSON. */
-export function composerToolRender(content: ToolContent): string {
-  const kit = [
-    `slot: ${findComposerSlot.toString()}`,
-    `paint: ${paintWhatsAppTheme.toString()}`,
-    `build: ${buildComposerTool.toString()}`,
-    `node: ${shadowPart.toString()}`,
-    `show: ${showComposerTool.toString()}`,
-    `wire: ${wireComposerTool.toString()}`,
-    `place: ${placeComposerMenu.toString()}`,
-    `keys: ${composerToolKeys.toString()}`,
-    `update: ${updateComposerTool.toString()}`,
-    `item: ${composerToolItem.toString()}`,
-    `icon: ${strokeIcon.toString()}`,
-    `turn: ${edgeTurn.toString()}`,
-  ].join(', ');
-  return `(${renderComposerTool.toString()})(document, globalThis, ${JSON.stringify(content)}, ${JSON.stringify(PLACES)}, { ${kit} })`;
-}
+/** The rewrite button, as it goes into WhatsApp's page (#833). */
+export const COMPOSER_TOOL = pagePart<ToolContent>('rewrite-button', renderComposerTool, PLACES, {
+  slot: findComposerSlot,
+  paint: paintWhatsAppTheme,
+  build: buildComposerTool,
+  node: shadowPart,
+  show: showComposerTool,
+  wire: wireComposerTool,
+  place: placeComposerMenu,
+  keys: composerToolKeys,
+  update: updateComposerTool,
+  item: composerToolItem,
+  icon: strokeIcon,
+  turn: edgeTurn,
+});

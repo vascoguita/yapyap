@@ -1,15 +1,11 @@
 import { Type } from 'typebox';
 import { Value } from 'typebox/value';
-import { LANDMARKS } from './page-state.ts';
+import { badgeCount, LANDMARKS, MAX_NAME, MAX_UNREAD } from './page-state.ts';
 
 /** The most chats the assistant receives, from the top of the list. */
 const MAX_CHATS = 20;
-/** Longest chat name the assistant receives. */
-const MAX_NAME = 256;
 /** Longest last-message preview the assistant receives; a longer one is cut. */
 const MAX_TEXT = 1024;
-/** The highest count a badge can show that the reader accepts, as the page title's count. */
-const MAX_UNREAD = 999_999;
 
 interface Part {
   readonly textContent: string | null;
@@ -18,7 +14,7 @@ interface Part {
 }
 
 interface Row {
-  querySelector(selectors: string): unknown;
+  querySelector(selectors: string): Part | null;
   getBoundingClientRect(): { readonly y: number };
 }
 
@@ -55,6 +51,7 @@ export function readUnreadSummary(
   doc: SummaryDocument,
   places: SummaryPlaces,
   limits: SummaryLimits,
+  count: typeof badgeCount,
 ): unknown {
   const textOf = (part: unknown, length: number): string => {
     if (part === null) {
@@ -66,15 +63,14 @@ export function readUnreadSummary(
     }
     return String(copy.textContent).replace(/\s+/g, ' ').trim().slice(0, length);
   };
-  const countOf = (row: Row): number => {
-    const badge = row.querySelector(places.unreadCount) as Part | null;
-    const digits = String(badge?.textContent).trim();
-    return /^\d{1,6}$/.test(digits) ? Number(digits) : 0;
-  };
   // The list is virtualized and reuses its rows, so their order in the page
   // is not the order on screen; their position is.
   const unread = (Array.from(doc.querySelectorAll(places.chat)) as Row[])
-    .map((row) => ({ row, unread: countOf(row), y: row.getBoundingClientRect().y }))
+    .map((row) => ({
+      row,
+      unread: count(row, places.unreadCount),
+      y: row.getBoundingClientRect().y,
+    }))
     .filter((chat) => chat.unread > 0)
     .sort((one, other) => one.y - other.y)
     .slice(0, limits.chats);
@@ -99,7 +95,7 @@ const PLACES: SummaryPlaces = {
 const LIMITS: SummaryLimits = { chats: MAX_CHATS, name: MAX_NAME, text: MAX_TEXT };
 
 /** The reader as code for `executeJavaScriptInIsolatedWorld`. */
-export const UNREAD_SUMMARY = `(${readUnreadSummary.toString()})(document, ${JSON.stringify(PLACES)}, ${JSON.stringify(LIMITS)})`;
+export const UNREAD_SUMMARY = `(${readUnreadSummary.toString()})(document, ${JSON.stringify(PLACES)}, ${JSON.stringify(LIMITS)}, ${badgeCount.toString()})`;
 
 const UnreadSummarySchema = Type.Array(
   Type.Object(

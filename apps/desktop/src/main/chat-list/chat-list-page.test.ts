@@ -25,7 +25,7 @@ function setup() {
 
 const sized = (width: string) => [
   1000,
-  [{ code: expect.stringContaining(`globalThis, {"width":${width},`) as unknown }],
+  [{ code: expect.stringContaining(`part({"width":${width},`) as unknown }],
 ];
 
 describe('inPageChatList', () => {

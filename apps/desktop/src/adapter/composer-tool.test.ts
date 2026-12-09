@@ -7,7 +7,7 @@ import {
   buildComposerTool,
   composerToolItem,
   composerToolKeys,
-  composerToolRender,
+  COMPOSER_TOOL,
   findComposerSlot,
   placeComposerMenu,
   renderComposerTool,
@@ -578,11 +578,11 @@ describe('placeComposerMenu', () => {
   });
 });
 
-describe('composerToolRender', () => {
+describe('COMPOSER_TOOL', () => {
   it('sends the button’s helpers, its place, icons and styles along with the content', () => {
-    const code = composerToolRender(CONTENT);
+    const code = COMPOSER_TOOL.install(CONTENT);
     expect(code).toMatch(
-      /\{ slot: [\s\S]+, paint: [\s\S]+, build: [\s\S]+, node: [\s\S]+, show: [\s\S]+, wire: [\s\S]+, place: [\s\S]+, keys: [\s\S]+, update: [\s\S]+, item: [\s\S]+, icon: function strokeIcon[\s\S]+ \}\)$/,
+      /\{ slot: [\s\S]+, paint: [\s\S]+, build: [\s\S]+, node: [\s\S]+, show: [\s\S]+, wire: [\s\S]+, place: [\s\S]+, keys: [\s\S]+, update: [\s\S]+, item: [\s\S]+, icon: function strokeIcon[\s\S]+ \}\);/,
     );
     expect(code).toContain(`"field":${JSON.stringify(LANDMARKS.composer)}`);
     expect(code).toContain(`"footer":${JSON.stringify(LANDMARKS.composerFooter)}`);
@@ -613,17 +613,18 @@ describe('composerToolRender', () => {
 
   // Mutation runs instrument the functions with calls to a module-level
   // helper, so only uninstrumented source can run on its own.
-  it.skipIf(composerToolRender(CONTENT).includes('stryMutAct'))(
+  it.skipIf(COMPOSER_TOOL.install(CONTENT).includes('stryMutAct'))(
     'runs as standalone source text, keeping the button in the world it runs in',
     () => {
       document.body.innerHTML = `<div id="main"><footer>${ROW}</footer></div>`;
       // Only the page's document and the window's own functions are in scope, as in the adapter's isolated world.
       const world: Record<string, unknown> = { document, getComputedStyle };
-      expect(runInNewContext(composerToolRender(CONTENT), world)).toBe('placed');
+      expect(runInNewContext(COMPOSER_TOOL.install(CONTENT), world)).toBe('placed');
       expect(mic()?.previousElementSibling?.tagName).toBe('DIV');
       expect(Object.keys(world)).toEqual([
         'document',
         'getComputedStyle',
+        'yapyapParts',
         'yapyapComposerToolView',
       ]);
     },
