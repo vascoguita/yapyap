@@ -393,8 +393,3 @@
     order: 2;
   }
 }
-
-/* A tall settings window whose interesting part is its lower half. */
-.landing .feature-shot.cropped.from-bottom {
-  object-position: bottom;
-}

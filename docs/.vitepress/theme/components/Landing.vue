@@ -215,26 +215,25 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
     <section class="feature">
       <div class="feature-text">
         <p class="kicker">AI agents</p>
-        <h2>Your AI agent, only where you say.</h2>
+        <h2>Let your AI agent answer for you.</h2>
         <p>
-          Connect Claude Code or any agent that speaks MCP. It can catch you up on unread chats,
-          read a conversation and write a draft for you to check, all on your own computer.
+          Boarding in five minutes? Ask Claude to tell everyone who is waiting on you. AI agents
+          connect to YapYap over MCP, on your own computer, and do only what you allow.
         </p>
         <ul>
+          <li>Works with Claude Code, or any other agent that speaks MCP</li>
+          <li>A token for each agent: which accounts, which chats, what it may do, for how long</li>
+          <li>It sends only if you allow it, and only to people you list by number</li>
           <li>Off until you turn it on, and nothing on the network can reach it</li>
-          <li>A token for each agent: which accounts, which chats, for how long</li>
-          <li>
-            Read only, or read and draft; it sends only if you tick that, to the chats you list
-          </li>
         </ul>
         <a class="more" href="/guide/ai-agents">Connect an AI agent</a>
       </div>
       <img
-        class="feature-shot cropped from-bottom"
-        :src="shot('guide/agent-token')"
-        width="1640"
-        height="2000"
-        alt="Settings, at Agents: a new token named Claude Code for the Personal account, allowed to see unread chats, read messages and write drafts, but not to send."
+        class="feature-shot"
+        :src="shot('agent-claude')"
+        width="1610"
+        height="1320"
+        alt="Claude, asked to reply to everyone waiting on WhatsApp before boarding, used YapYap to message Mum, Priya and Tomás, and sums up what each wanted."
       />
     </section>
 
