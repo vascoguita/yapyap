@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.0.0](https://github.com/vascoguita/yapyap/compare/v0.3.3...v1.0.0) (2026-12-10)
+
+
+### Features
+
+* **updates:** install only updates whose release signed their checksum ([#845](https://github.com/vascoguita/yapyap/issues/845)) ([f10cb69](https://github.com/vascoguita/yapyap/commit/f10cb69273928bf5a58b6ab99c909aa06fb0338f)), closes [#822](https://github.com/vascoguita/yapyap/issues/822)
+
+
+### Bug Fixes
+
+* **accounts:** forget a removed account's assistant chats and tokens ([#840](https://github.com/vascoguita/yapyap/issues/840)) ([622a8d7](https://github.com/vascoguita/yapyap/commit/622a8d7b1eca423d9bf7f01c31209e336ca5bffd)), closes [#825](https://github.com/vascoguita/yapyap/issues/825)
+* **adapter:** open a chat by pressing its row's cell, as WhatsApp listens ([#849](https://github.com/vascoguita/yapyap/issues/849)) ([fc39868](https://github.com/vascoguita/yapyap/commit/fc39868cfd2acd2f8de509f4f076566ebfc91a2b)), closes [#848](https://github.com/vascoguita/yapyap/issues/848), [#829](https://github.com/vascoguita/yapyap/issues/829)
+* **agents:** refuse look-alike chats and send only by number ([#835](https://github.com/vascoguita/yapyap/issues/835)) ([aece6ab](https://github.com/vascoguita/yapyap/commit/aece6ab60cdbe9855fe456ad692d035b694ecf77)), closes [#820](https://github.com/vascoguita/yapyap/issues/820)
+* **app:** end listeners and guards with what they serve ([#841](https://github.com/vascoguita/yapyap/issues/841)) ([4cc65c6](https://github.com/vascoguita/yapyap/commit/4cc65c663b6cc25abeaff7ebcb0b43064235a241)), closes [#824](https://github.com/vascoguita/yapyap/issues/824)
+* **app:** start past locked folders and keep probes from piling up ([#842](https://github.com/vascoguita/yapyap/issues/842)) ([d2c6587](https://github.com/vascoguita/yapyap/commit/d2c6587affe863b0988bf87b93131c4bda0b857e)), closes [#826](https://github.com/vascoguita/yapyap/issues/826)
+* **downloads:** poll slowly while nothing downloads, and size in the catalog's units ([c425689](https://github.com/vascoguita/yapyap/commit/c4256898f5f90d9f05aaa7d18ac4d46ec8aaaa0c)), closes [#832](https://github.com/vascoguita/yapyap/issues/832)
+* **renderer:** show failures and keep unsaved edits in chrome windows ([#844](https://github.com/vascoguita/yapyap/issues/844)) ([95ee412](https://github.com/vascoguita/yapyap/commit/95ee41282adbc48c0454e31986a65474e97f28a0)), closes [#827](https://github.com/vascoguita/yapyap/issues/827)
+* **security:** give each chrome page only its own API ([#839](https://github.com/vascoguita/yapyap/issues/839)) ([e5fe944](https://github.com/vascoguita/yapyap/commit/e5fe9443e9b520469286b275236f8e6246963daf)), closes [#828](https://github.com/vascoguita/yapyap/issues/828)
+* **security:** harden the lockout, links, avatars, switches and files ([#837](https://github.com/vascoguita/yapyap/issues/837)) ([2dbc479](https://github.com/vascoguita/yapyap/commit/2dbc479a64a3cd2e75317852dfc53716b6818a0f)), closes [#823](https://github.com/vascoguita/yapyap/issues/823)
+* **settings:** keep the proxy and downloads folder out of imports ([#836](https://github.com/vascoguita/yapyap/issues/836)) ([8bfa193](https://github.com/vascoguita/yapyap/commit/8bfa1934f8da03b5d298162ed491cdc17ac51dc4)), closes [#821](https://github.com/vascoguita/yapyap/issues/821)
+
+
+### Miscellaneous
+
+* release 1.0.0 ([dcd5dec](https://github.com/vascoguita/yapyap/commit/dcd5decb2850f26ac1b14f6cc7a336e4292aeb50)), closes [#118](https://github.com/vascoguita/yapyap/issues/118)
+
 ## [0.3.3](https://github.com/vascoguita/yapyap/compare/v0.3.2...v0.3.3) (2026-12-08)
 
 
