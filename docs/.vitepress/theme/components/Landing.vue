@@ -53,9 +53,9 @@ const everyday: readonly Highlight[] = [
     link: '/guide/calls',
   },
   {
-    title: 'AI agents, on your terms',
-    text: 'If you allow it, AI agents on your computer can read chats, write drafts and send, each only in the chats its token lists.',
-    link: '/guide/ai-agents',
+    title: 'Your own CSS and JavaScript',
+    text: 'Restyle WhatsApp, previewed as you type, for every account or just one. Light, dark, or your system’s theme too.',
+    link: '/guide/custom-code',
   },
   {
     title: 'Runs on a server',
@@ -83,7 +83,7 @@ const everyday: readonly Highlight[] = [
 const comparison: readonly string[] = [
   'A desktop app for Linux, as well as Windows and macOS',
   'A built-in AI assistant with the model you choose, even one on your own computer',
-  'Your own CSS and JavaScript',
+  'AI agents that work in the chats you allow, over MCP',
   'Open source',
 ];
 
@@ -153,16 +153,15 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
         <p class="kicker">AI Assistant</p>
         <h2>Never stuck for words again.</h2>
         <p>
-          Get reply ideas as messages arrive, and put one in the message box with a click. Turn a
-          rushed draft into something polished, shorter, gentler or more formal, and catch up on a
-          busy group in a few lines. Bring Claude, OpenAI, or a model that runs on your own machine
-          and never leaves it.
+          Get reply ideas as messages arrive, and put one in the message box with a click. Catch up
+          on a busy group in a few lines. Bring Claude, OpenAI, or a model that runs on your own
+          machine and never leaves it.
         </p>
         <ul>
           <li>Built in: set it up once in Settings, no install</li>
           <li>Works with Claude, OpenAI, or your own model server, such as Ollama</li>
           <li>Works only in the chats you choose, and never sends a message for you</li>
-          <li>Suggestions and rewrites right in the message box</li>
+          <li>Suggested replies right above the message box</li>
           <li>A summary of a busy chat’s unread messages, at the top of the chat</li>
         </ul>
         <a class="more" href="/guide/ai-assistant">Set up the AI assistant</a>
@@ -183,6 +182,60 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
           alt="Three suggested replies above the message box: Amazing, thanks Inês!, See you at 10! and I’ll bring snacks."
         />
       </div>
+    </section>
+
+    <section class="feature reverse">
+      <div class="feature-text">
+        <p class="kicker">Rewrite</p>
+        <h2>Say it just right, in one click.</h2>
+        <p>
+          Type it the way it comes to you, then let the assistant fix it before you send. The button
+          beside the message box rewrites your draft in place, and one more click undoes it.
+        </p>
+        <ul>
+          <li><strong>Polish</strong> fixes mistakes and keeps your words</li>
+          <li>
+            <strong>Shorten</strong> it, or <strong>Elaborate</strong> with what the chat says
+          </li>
+          <li>
+            <strong>Soften</strong> for a friendlier tone, <strong>Formalize</strong> for work
+          </li>
+        </ul>
+        <a class="more" href="/guide/ai-rewrite">Rewrite your first draft</a>
+      </div>
+      <img
+        class="feature-shot"
+        :src="shot('guide/rewrite-menu')"
+        width="1472"
+        height="920"
+        alt="The rewrite menu open above the message box: Polish, Shorten, Elaborate, Soften and Formalize, for a draft about booking a fado place."
+      />
+    </section>
+
+    <section class="feature">
+      <div class="feature-text">
+        <p class="kicker">AI agents</p>
+        <h2>Your AI agent, only where you say.</h2>
+        <p>
+          Connect Claude Code or any agent that speaks MCP. It can catch you up on unread chats,
+          read a conversation and write a draft for you to check, all on your own computer.
+        </p>
+        <ul>
+          <li>Off until you turn it on, and nothing on the network can reach it</li>
+          <li>A token for each agent: which accounts, which chats, for how long</li>
+          <li>
+            Read only, or read and draft; it sends only if you tick that, to the chats you list
+          </li>
+        </ul>
+        <a class="more" href="/guide/ai-agents">Connect an AI agent</a>
+      </div>
+      <img
+        class="feature-shot cropped from-bottom"
+        :src="shot('guide/agent-token')"
+        width="1640"
+        height="2000"
+        alt="Settings, at Agents: a new token named Claude Code for the Personal account, allowed to see unread chats, read messages and write drafts, but not to send."
+      />
     </section>
 
     <section class="feature reverse">
@@ -211,30 +264,6 @@ const faqs: readonly { readonly question: string; readonly answer: string }[] = 
     </section>
 
     <section class="feature">
-      <div class="feature-text">
-        <p class="kicker">Make it yours</p>
-        <h2>WhatsApp, the way you like it.</h2>
-        <p>
-          Restyle WhatsApp with your own CSS, add your own JavaScript, and put every action on the
-          keys you want. For all accounts at once, or one account at a time.
-        </p>
-        <ul>
-          <li>Your own CSS, previewed as you type, and your own JavaScript</li>
-          <li>Every keyboard shortcut yours to change</li>
-          <li>Light, dark, or whatever your system uses</li>
-        </ul>
-        <a class="more" href="/guide/custom-code">Add your own CSS and JavaScript</a>
-      </div>
-      <img
-        class="feature-shot cropped"
-        :src="shot('guide/settings-custom-code')"
-        width="1640"
-        height="1230"
-        alt="Settings, at Custom code: a switch to use custom CSS and JavaScript, and a box for each."
-      />
-    </section>
-
-    <section class="feature reverse">
       <div class="feature-text">
         <p class="kicker">Privacy</p>
         <h2>Zero tracking. Zero compromise.</h2>
