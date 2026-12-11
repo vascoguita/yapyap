@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/vascoguita/yapyap/compare/v1.0.0...v1.0.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **docs:** refresh the download links once a release is published ([#860](https://github.com/vascoguita/yapyap/issues/860)) ([7143d44](https://github.com/vascoguita/yapyap/commit/7143d448cf230498fc1314d9ab8136d4a30b4daf)), closes [#859](https://github.com/vascoguita/yapyap/issues/859)
+
 ## [1.0.0](https://github.com/vascoguita/yapyap/compare/v0.3.3...v1.0.0) (2026-12-10)
 
 
