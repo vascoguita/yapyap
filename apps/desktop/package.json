@@ -1,6 +1,6 @@
 {
   "name": "@yapyap/desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Unofficial WhatsApp desktop app with an AI writing assistant",
   "license": "MIT",
