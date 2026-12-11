@@ -92,6 +92,21 @@ jobs:
     with:
       tag: ${{ needs.release-please.outputs.tag_name }}
 
+  # The site's download button links the installers through latest.json,
+  # which the Docs build writes. The Docs run for the release commit starts
+  # before Publish uploads them, so it found none (#859), and the next build
+  # was the nightly one. GITHUB_TOKEN may start a workflow_dispatch run.
+  site:
+    name: Refresh the website's download links
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run docs.yml --repo "$GITHUB_REPOSITORY" --ref master
+
   repository:
     name: Package repositories
     needs: publish

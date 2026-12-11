@@ -13,9 +13,12 @@ interface Latest {
 }
 
 const INSTALL = '/guide/install';
+// Without a direct link the button points at the list of every download, not
+// at the install page itself, where it sits and a click would do nothing.
+const ALL_FORMATS = `${INSTALL}#all-formats`;
 
 const system = ref<System>('other');
-const href = ref(INSTALL);
+const href = ref(ALL_FORMATS);
 const label = ref('Download YapYap');
 const detail = ref('Free for Linux, Windows and macOS');
 
