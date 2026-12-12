@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NO_KEY } from './models.ts';
-import { chosenProvider, currentSetup, providerFor, type SetupInputs } from './setup.ts';
+import {
+  chosenProvider,
+  currentSetup,
+  providerChosen,
+  providerFor,
+  type SetupInputs,
+} from './setup.ts';
 
 const SETTINGS: SetupInputs['settings'] = {
   enabled: true,
@@ -36,6 +42,15 @@ describe('chosenProvider', () => {
     expect(chosenProvider({ ...SETTINGS, provider: 'openai' })).toBe('openai');
     expect(chosenProvider({ ...SETTINGS, provider: 'server' })).toBe('server');
     expect(chosenProvider(SETTINGS)).toBeUndefined();
+  });
+});
+
+describe('providerChosen', () => {
+  it('holds once the user chose a service, or a model server with an address, keys or not', () => {
+    expect(providerChosen(SETTINGS)).toBe(false);
+    expect(providerChosen({ ...SETTINGS, provider: 'server' })).toBe(false);
+    expect(providerChosen({ ...SETTINGS, provider: 'server', server: SERVER })).toBe(true);
+    expect(providerChosen({ ...SETTINGS, provider: 'anthropic' })).toBe(true);
   });
 });
 

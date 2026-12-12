@@ -41,17 +41,23 @@ export function chosenProvider(settings: AssistantSettings): ProviderId | undefi
   return settings.provider === 'none' ? undefined : settings.provider;
 }
 
+/**
+ * Whether the user chose who answers: a service, or a model server with an
+ * address. Until they do, the assistant stays out of WhatsApp's page, so
+ * Polish never shows only to say it is not set up.
+ */
+export function providerChosen(settings: AssistantSettings): boolean {
+  const provider = chosenProvider(settings);
+  return provider !== undefined && (provider !== 'server' || isModelServer(settings.server));
+}
+
 /** What the provider still needs before it can be asked anything, its list of models included. */
 function missingFor(provider: ProviderId | undefined, inputs: SetupInputs): Missing {
-  switch (provider) {
-    case undefined:
-      return 'setup';
-    case 'server':
-      // A key is up to the server: most at home take none.
-      return isModelServer(inputs.settings.server) ? '' : 'setup';
-    default:
-      return inputs.keys[provider] === undefined ? 'key' : '';
+  if (provider === undefined || !providerChosen(inputs.settings)) {
+    return 'setup';
   }
+  // A model server's key is up to the server: most at home take none.
+  return provider === 'server' || inputs.keys[provider] !== undefined ? '' : 'key';
 }
 
 /**

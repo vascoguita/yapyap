@@ -444,17 +444,26 @@ test('says the assistant is off in a chat the user did not add, and opens its se
   ).toBeVisible();
 });
 
-test('says what is missing before the assistant is set up, and opens its settings from the menu', async ({
+test('keeps Polish away until a provider is chosen, then says what is missing and opens its settings', async ({
   app,
   window,
 }) => {
   await expect(window.getByTestId('fake-whatsapp')).toBeVisible();
   await standInKeyring(app);
+  await focusMain(app);
   await window.getByTestId('composer').click();
   await window.keyboard.type('running late');
+  // The bar renders about once a second: two renders, and still no Polish.
+  await window.waitForTimeout(2500);
+  expect(await toolNames(app)).toEqual([]);
+  const settings = await openAssistantSettings(app);
+  await settings.getByRole('radio', { name: 'Claude (Anthropic)' }).check();
+  await expect(settings.locator('#provider-anthropic-pill')).toHaveText('Needs key');
+  await settings.close();
+  await focusMain(app);
   await clickInTool(app, window, 'Polish');
   await expect(async () => {
-    expect(await barNotice(app)).toBe('Set up the AI assistant to start: choose a provider.');
+    expect(await barNotice(app)).toBe('Paste your API key for Claude (Anthropic) to start.');
   }).toPass();
   await clickInTool(app, window, 'Choose how to rewrite');
   await clickInTool(app, window, 'AI Assistant settings');

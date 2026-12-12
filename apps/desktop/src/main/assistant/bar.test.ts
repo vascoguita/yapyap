@@ -343,6 +343,19 @@ describe('createAssistantBar: the rewrite button', () => {
     expect(t.deps.show).toHaveBeenLastCalledWith(false);
   });
 
+  it('stays out of the page until a provider is chosen, so Polish never shows only to say so', async () => {
+    const t = harness();
+    t.set({ provider: 'none' });
+    await t.bar.refresh();
+    expect(t.deps.show).toHaveBeenLastCalledWith(false);
+    t.set({ provider: 'server' });
+    await t.bar.refresh();
+    expect(t.deps.show).toHaveBeenLastCalledWith(false);
+    t.set({ server: 'http://localhost:11434/v1' });
+    await t.bar.refresh();
+    expect(t.deps.show).toHaveBeenLastCalledWith(true);
+  });
+
   it('closes a notice, and presses only the button the notice shows', async () => {
     const t = harness();
     await t.bar.button('undo');

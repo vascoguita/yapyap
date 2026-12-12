@@ -59,7 +59,7 @@ In **Settings → AI Assistant**:
 
 | Option                             | What it does                                                        | Default           |
 | ---------------------------------- | ------------------------------------------------------------------- | ----------------- |
-| **Show the AI assistant in chats** | Shows the rewrite button in the message box while you type          | On                |
+| **Show the AI assistant in chats** | Once a provider is chosen, shows the rewrite button while you type  | On                |
 | **Messages it reads**              | How many of the chat's latest messages it reads to fit your text in | 50                |
 | **Where the AI assistant works**   | **Only chosen chats** or **All chats**                              | Only chosen chats |
 

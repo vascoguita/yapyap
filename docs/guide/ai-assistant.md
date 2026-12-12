@@ -203,7 +203,7 @@ All in **Settings → AI Assistant**, in the order shown there:
 | **Provider**                             | Where the AI assistant runs: **Claude (Anthropic)**, **OpenAI** or **Model server**             | None chosen (off)  |
 | **API key**                              | Your key for the chosen provider. Optional for a model server                                   | None               |
 | **Model**                                | Which of the provider's models writes                                                           | Auto (recommended) |
-| **Show the AI assistant in chats**       | Shows the rewrite button in the message box while you type, and suggested replies above it      | On                 |
+| **Show the AI assistant in chats**       | Once a provider is chosen, shows the rewrite button while you type, and suggested replies above | On                 |
 | **Suggest replies**                      | [Suggested replies](/guide/ai-replies) each time you open a chat or something new appears in it | On                 |
 | **Summarize unread messages**            | A [summary](/guide/ai-summaries) when you open a chat with many unread messages                 | On                 |
 | **Unread messages that start a summary** | How many unread messages a chat needs for a summary, from 2 to 200                              | 10                 |
@@ -221,7 +221,6 @@ message box, say what is wrong. Above the message box, a button such as
 
 | Message                                                     | What to do                                                                                                 |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| "Set up the AI assistant to start: choose a provider."      | Choose a provider in **Settings → AI Assistant**.                                                          |
 | "Paste your API key for … to start."                        | Paste your key into **API key**, then **Save Key**.                                                        |
 | "… did not accept your key."                                | The key is wrong or was deleted. Create a new one, paste it, then **Test** it.                             |
 | "… is busy, or your quota is used up. Try again later."     | Wait a little. If it lasts, check your account and credit on the provider's website.                       |
@@ -235,8 +234,8 @@ message box, say what is wrong. Above the message box, a button such as
 
 **No suggestions and no rewrite button.** Open a chat: the suggestions sit
 above its message box, and the rewrite button appears once you type. Check
-that **Show the AI assistant in chats** is on, and that the chat is one
-the AI assistant works in.
+that a **Provider** is chosen, that **Show the AI assistant in chats** is
+on, and that the chat is one the AI assistant works in.
 
 ## Good to know
 

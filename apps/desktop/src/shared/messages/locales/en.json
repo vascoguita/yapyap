@@ -150,7 +150,7 @@
       "assistant": {
         "enabled": {
           "label": "Show the AI assistant in chats",
-          "description": "Shows Polish in the message box while you type, and reply suggestions right above it."
+          "description": "Once a provider is chosen, shows Polish in the message box while you type, and reply suggestions right above it."
         },
         "provider": {
           "label": "Provider",

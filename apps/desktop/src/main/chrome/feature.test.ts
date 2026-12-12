@@ -798,7 +798,8 @@ describe('createChromeFeature', () => {
     });
     runtime.attachAssistantBar(create);
     expect(create).toHaveBeenCalledOnce();
-    expect(view.show).toHaveBeenLastCalledWith(true);
+    // The default settings choose no provider, so the assistant stays out of the page.
+    expect(view.show).toHaveBeenLastCalledWith(false);
     t.clickAbout();
     await expect(t.call('assistant:view')).resolves.toMatchObject({ inUse: null });
   });

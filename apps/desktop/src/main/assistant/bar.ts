@@ -18,7 +18,7 @@ import {
   rewritePrompt,
   type PolishStyle,
 } from './rewrites.ts';
-import type { Setup } from './setup.ts';
+import { providerChosen, type Setup } from './setup.ts';
 import { summaryIn, summaryPrompt } from './summaries.ts';
 
 /** What the assistant needs of the account on screen; nothing here sends a message. */
@@ -647,7 +647,7 @@ async function summarizeAgain(bar: BarContext): Promise<void> {
 /** What the assistant does with the user's clicks, and with the open chat as it changes. */
 export interface AssistantBar {
   readonly state: () => AssistantBarState;
-  /** Shows or hides the assistant as the settings say, with the model in use and how the setup stands. */
+  /** Shows the assistant once it is on and has a provider, with the model in use and how the setup stands. */
   readonly refresh: () => Promise<void>;
   /** Rewrites the draft in place in one of the rewrite button's ways, and keeps that way. */
   readonly polish: (value: string) => Promise<void>;
@@ -800,7 +800,8 @@ export function createAssistantBar(deps: BarDependencies): AssistantBar {
   return {
     state: () => shownOf(bar.state),
     refresh: async () => {
-      deps.show(deps.settings.current().assistant.enabled);
+      const assistant = deps.settings.current().assistant;
+      deps.show(assistant.enabled && providerChosen(assistant));
       await refresh(bar);
     },
     polish: (value) => polish(bar, value),

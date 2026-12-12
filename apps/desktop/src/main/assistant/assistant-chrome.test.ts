@@ -98,7 +98,7 @@ describe('createAssistantChrome', () => {
     vi.useRealTimers();
   });
 
-  it('shows the assistant once it has a view, as the settings change, and names the model', async () => {
+  it('shows or hides the assistant once it has a view, as the settings change, and names the model', async () => {
     const t = harness();
     const view = { show: vi.fn(), publish: vi.fn() };
     t.chrome.attachBar(() => view);
@@ -107,7 +107,8 @@ describe('createAssistantChrome', () => {
         expect.objectContaining({ model: 'not set up yet', notice: null }),
       );
     });
-    expect(view.show).toHaveBeenCalledWith(true);
+    // No provider is chosen yet, so the assistant stays out of the page.
+    expect(view.show).toHaveBeenCalledWith(false);
     t.settingsChanged();
     t.chrome.refreshBar();
     await vi.waitFor(() => {
