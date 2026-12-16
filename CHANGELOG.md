@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0](https://github.com/vascoguita/yapyap/compare/v1.0.0...v1.1.0) (2026-12-16)
+
+
+### Features
+
+* **packaging:** host a Flatpak repository on packages.guita.org ([#867](https://github.com/vascoguita/yapyap/issues/867)) ([8891974](https://github.com/vascoguita/yapyap/commit/8891974840c6f9f2de28a23913ad8806961203c0)), closes [#866](https://github.com/vascoguita/yapyap/issues/866)
+
+
+### Bug Fixes
+
+* **docs:** refresh the download links once a release is published ([#860](https://github.com/vascoguita/yapyap/issues/860)) ([7143d44](https://github.com/vascoguita/yapyap/commit/7143d448cf230498fc1314d9ab8136d4a30b4daf)), closes [#859](https://github.com/vascoguita/yapyap/issues/859)
+
 ## [1.0.0](https://github.com/vascoguita/yapyap/compare/v0.3.3...v1.0.0) (2026-12-10)
 
 
