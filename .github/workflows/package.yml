@@ -219,8 +219,23 @@ jobs:
         run: |
           flatpak-builder-lint --exceptions --user-exceptions packaging/flatpak/lint-exceptions.json \
             repo "$RUNNER_TEMP/repo"
+      - name: Copy the objects too large for packages.guita.org
+        # The package site serves the Flatpak repository, but no file over
+        # 25 MiB; it redirects these objects to their copies on the release (#866).
+        run: |
+          imported="$RUNNER_TEMP/imported"
+          bash packaging/repository/flatpak-objects.sh import "yapyap-$ARCH.flatpak" "$imported"
+          bash packaging/repository/flatpak-objects.sh large "$imported" | while read -r object; do
+            checksum=$(basename "$(dirname "$object")")$(basename "$object" .filez)
+            cp "$object" "yapyap-$ARCH-flatpak-$checksum.filez"
+          done
+          ls yapyap-"$ARCH"-flatpak-*.filez
+        env:
+          ARCH: ${{ matrix.arch }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packages-flatpak-${{ matrix.arch }}
-          path: yapyap-${{ matrix.arch }}.flatpak
+          path: |
+            yapyap-${{ matrix.arch }}.flatpak
+            yapyap-${{ matrix.arch }}-flatpak-*.filez
           retention-days: 7

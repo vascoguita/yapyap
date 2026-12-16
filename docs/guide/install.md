@@ -80,14 +80,30 @@ one to roll back.
 
 ## Flatpak and AppImage {#flatpak-and-appimage}
 
-Both are on each [release](https://github.com/vascoguita/yapyap/releases/latest),
-for x86_64 and arm64, and run on most Linux distributions.
+Both run on most Linux distributions, on x86_64 and arm64.
 
-- **Flatpak:** download `yapyap-x86_64.flatpak` or `yapyap-aarch64.flatpak`,
-  then run `flatpak install --user yapyap-x86_64.flatpak`. Flatpak fetches
-  the runtime from Flathub. The bundle doesn’t update itself: install each
-  release the same way, until YapYap is on Flathub.
-- **AppImage:** download `YapYap-<version>-linux-x86_64.AppImage` or
+- **Flatpak:** add YapYap’s Flatpak repository once, and `flatpak update`,
+  GNOME Software or Discover keep YapYap up to date:
+
+  ```sh
+  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+  flatpak remote-add --user --if-not-exists yapyap https://packages.guita.org/yapyap.flatpakrepo
+  flatpak install --user yapyap org.guita.YapYap
+  ```
+
+  Or open [`yapyap.flatpakref`](https://packages.guita.org/yapyap.flatpakref)
+  with GNOME Software or Discover, which does all three steps. The runtime
+  comes from Flathub, and the repository is signed with the same key as the
+  Linux repositories. For betas, install `org.guita.YapYap//beta` instead (or
+  open [`yapyap-beta.flatpakref`](https://packages.guita.org/yapyap-beta.flatpakref));
+  it moves to each release once it is newer. To go back, install
+  `org.guita.YapYap//stable` and uninstall `org.guita.YapYap//beta`. Each
+  release also has a bundle, `yapyap-x86_64.flatpak` or
+  `yapyap-aarch64.flatpak`, to install with `flatpak install --user`; a
+  bundle doesn’t update itself.
+
+- **AppImage:** from a [release](https://github.com/vascoguita/yapyap/releases/latest),
+  download `YapYap-<version>-linux-x86_64.AppImage` or
   `…-linux-arm64.AppImage`, make it executable with `chmod +x`, and open it.
   It updates itself. On Ubuntu 24.04 and later, read
   [the AppImage won’t start](./troubleshooting#sandbox) first.
@@ -132,20 +148,20 @@ will install YapYap, and `YapYap.YapYap.Beta` its betas.
 
 YapYap is available in these formats:
 
-| Platform       | Format                           | Updates                                  |
-| -------------- | -------------------------------- | ---------------------------------------- |
-| Linux          | Flatpak bundle (x86_64, aarch64) | Download each release; Flathub is coming |
-| Linux          | AppImage (x86_64, arm64)         | Built-in updater                         |
-| Debian, Ubuntu | The apt repository, or a DEB     | Through apt; a DEB alone, by hand        |
-| Fedora         | The dnf repository, or an RPM    | Through dnf; an RPM alone, by hand       |
-| openSUSE       | RPM                              | Download each release                    |
-| Arch Linux     | The pacman repository (x86_64)   | Through pacman                           |
-| Arch Linux     | PKGBUILD (x86_64, aarch64)       | Build each release                       |
-| Windows        | Installer (x64, arm64)           | Built-in updater                         |
-| Windows        | Portable (x64, arm64)            | Notifies you of new versions             |
-| Windows        | Scoop; winget (coming)           | Through Scoop or winget                  |
-| macOS          | Universal DMG                    | Built-in updater                         |
-| macOS          | Homebrew cask                    | Built-in updater                         |
+| Platform       | Format                          | Updates                                  |
+| -------------- | ------------------------------- | ---------------------------------------- |
+| Linux          | Flatpak repository, or a bundle | Through Flatpak; a bundle alone, by hand |
+| Linux          | AppImage (x86_64, arm64)        | Built-in updater                         |
+| Debian, Ubuntu | The apt repository, or a DEB    | Through apt; a DEB alone, by hand        |
+| Fedora         | The dnf repository, or an RPM   | Through dnf; an RPM alone, by hand       |
+| openSUSE       | RPM                             | Download each release                    |
+| Arch Linux     | The pacman repository (x86_64)  | Through pacman                           |
+| Arch Linux     | PKGBUILD (x86_64, aarch64)      | Build each release                       |
+| Windows        | Installer (x64, arm64)          | Built-in updater                         |
+| Windows        | Portable (x64, arm64)           | Notifies you of new versions             |
+| Windows        | Scoop; winget (coming)          | Through Scoop or winget                  |
+| macOS          | Universal DMG                   | Built-in updater                         |
+| macOS          | Homebrew cask                   | Built-in updater                         |
 
 Releases are published on
 [GitHub](https://github.com/vascoguita/yapyap/releases).
@@ -256,6 +272,8 @@ sudo pacman -R yapyap-bin
 
 ```sh [Flatpak]
 flatpak uninstall org.guita.YapYap
+# If you added YapYap’s Flatpak repository:
+flatpak remote-delete --user yapyap
 ```
 
 ```sh [Homebrew]
