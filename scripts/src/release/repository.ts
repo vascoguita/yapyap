@@ -17,14 +17,14 @@ export const CHANNELS: readonly Channel[] = ['stable', 'beta'];
 type Listed = Readonly<Record<Channel, readonly RepositoryRelease[]>>;
 
 /** Where the repositories are served, and where their packages really live. */
-const REPOSITORY_URL = 'https://packages.guita.org';
+export const REPOSITORY_URL = 'https://packages.guita.org';
 
 /** How many versions each channel lists, so users can still pin or roll back. */
 const KEPT_VERSIONS = 5;
 
 const PACKAGE = /^[\w.~-]+\.(deb|rpm|pkg\.tar\.zst)$/;
 const PACMAN = '.pkg.tar.zst';
-const TAG = /^v\d+\.\d+\.\d+(-[\w.]+)?$/;
+export const TAG = /^v\d+\.\d+\.\d+(-[\w.]+)?$/;
 
 /** A package file and the release it belongs to. */
 export interface PoolFile {

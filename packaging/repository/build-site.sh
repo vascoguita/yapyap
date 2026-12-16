@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Builds and signs the package site's indexes in Debian and Arch Linux
-# containers, so the host needs none of the packaging tools (#344, #350).
+# Builds and signs the package site's indexes and its Flatpak repository in
+# Debian and Arch Linux containers, so the host needs none of the packaging
+# tools (#344, #350, #866).
 # The release workflow and test.sh both run it.
 #
 # Usage: build-site.sh <site directory> <GNUPGHOME holding the signing key>
@@ -28,10 +29,11 @@ fi
   -e GNUPGHOME=/gnupg -e OWNER="$owner" docker.io/library/debian:13 bash -c '
     set -euo pipefail
     apt-get update -qq
-    DEBIAN_FRONTEND=noninteractive apt-get install -qq -y apt-utils createrepo-c gpg >/dev/null
+    DEBIAN_FRONTEND=noninteractive apt-get install -qq -y apt-utils createrepo-c flatpak gpg ostree >/dev/null
     REPOSITORY_KEY=$(gpg --batch --list-secret-keys --with-colons | awk -F: "/^fpr/ { print \$10; exit }")
     export REPOSITORY_KEY
     bash /scripts/index.sh /site
+    bash /scripts/index-flatpak.sh /site
     if [[ -n $OWNER ]]; then chown -R "$OWNER" /site; fi'
 
 # repo-add comes with pacman, so the pacman repositories are built on Arch

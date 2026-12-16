@@ -41,9 +41,10 @@ it with your package manager:
 
 - **Debian, Ubuntu, Fedora and Arch Linux:** add the apt, dnf or pacman
   repository at `packages.guita.org`.
+- **Any Linux:** add the Flatpak repository at `packages.guita.org`, or
+  download the AppImage from a release.
 - **Windows:** `scoop install yapyap/yapyap` from YapYap's Scoop bucket.
 - **macOS:** `brew install --cask yapyap` from YapYap's Homebrew tap.
-- **Any Linux:** the Flatpak or the AppImage from a release.
 
 The [install guide](https://yapyap.guita.org/guide/install) has the commands
 for each, then [get started](https://yapyap.guita.org/guide/get-started) in

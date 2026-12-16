@@ -43,6 +43,8 @@ const PACKAGING = [
   'scripts/src/bin/aur.ts',
   'scripts/src/bin/distribution.ts',
   'scripts/src/bin/package.ts',
+  // The package site's plan and deploy, which the repository test covers.
+  'scripts/src/bin/package-repository.ts',
   'scripts/src/bin/stamp-metainfo.ts',
   'scripts/src/bin/verify-fuses.ts',
   '.github/workflows/package.yml',
@@ -50,6 +52,7 @@ const PACKAGING = [
   '.github/workflows/release.yml',
   '.github/workflows/beta.yml',
   '.github/workflows/distribute.yml',
+  '.github/workflows/repository.yml',
   // The setup every packaging and smoke job runs.
   '.github/actions/**',
 ];

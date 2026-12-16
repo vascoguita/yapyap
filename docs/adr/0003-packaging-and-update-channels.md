@@ -16,7 +16,7 @@ Updates are a code-delivery channel, so they must be verified.
 
 | OS      | Format                                   | Arch            | Built by                       | Updates                                         |
 | ------- | ---------------------------------------- | --------------- | ------------------------------ | ----------------------------------------------- |
-| Linux   | Flatpak (Electron BaseApp 26.08 + zypak) | x86_64, aarch64 | flatpak-builder                | System (Flathub / `flatpak update`)             |
+| Linux   | Flatpak (Electron BaseApp 26.08 + zypak) | x86_64, aarch64 | flatpak-builder                | System (`flatpak update`)                       |
 | Linux   | AppImage                                 | x86_64, aarch64 | electron-builder               | **Self-update** (electron-updater)              |
 | Linux   | DEB                                      | x64, arm64      | electron-builder               | System (apt)                                    |
 | Linux   | RPM                                      | x86_64, aarch64 | electron-builder               | System (dnf/zypper)                             |
@@ -40,6 +40,23 @@ the AUR would get; betas get a pacman version such as `0.1.0beta.1`, which
 sorts before `0.1.0`. Pages applies redirects before its own files, so each
 pacman package, which shares a folder with the database and signatures, has
 a redirect rule of its own.
+
+The same site hosts a Flatpak repository (#866, amended 2026-12-16), so
+Flatpak users get updates whether or not Flathub accepts YapYap (#119). It
+is an OSTree repository signed with the same key, with one branch per
+channel, `stable` and `beta`, each holding only its newest release, since
+Flatpak installs the newest commit anyway. The deploy builds it from the
+releases' Flatpak bundles, so the commits are the ones the smoke tests
+installed. Pages serves no file over 25 MiB, and Electron's binary is an
+OSTree object of about 100 MB, so the Flatpak job uploads every object over
+20 MiB to the release beside the bundle (`yapyap-<arch>-flatpak-<checksum>.filez`),
+and the site redirects that object's path to the copy. OSTree checks each
+object against its checksum, so a copy is as safe as the site's own. The
+site also serves a `404.html`: without one, Pages answers unknown paths with
+the index page and a 200, which OSTree would take for the file it asked for.
+The repository holds no static deltas, whose parts would be over the limit
+too. `yapyap.flatpakrepo` adds the remote, and `yapyap.flatpakref` and
+`yapyap-beta.flatpakref` install from it in one step.
 
 Linux arm64 artifacts are built natively on `ubuntu-24.04-arm` runners.
 Windows arm64 is cross-built on x64.

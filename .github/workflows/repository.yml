@@ -1,9 +1,10 @@
 name: Package repositories
 
-# Rebuilds and deploys the apt, dnf and pacman repositories at
-# packages.guita.org (#344, #350) once a release's or beta's packages are on
-# GitHub. The site holds only the signed indexes and signatures; every
-# package download is redirected to GitHub Releases.
+# Rebuilds and deploys the apt, dnf, pacman and Flatpak repositories at
+# packages.guita.org (#344, #350, #866) once a release's or beta's packages
+# are on GitHub. The site holds only the signed indexes and signatures, and
+# the Flatpak repository's small objects; every package download, and each
+# Flatpak object over Pages' size limit, is redirected to GitHub Releases.
 on:
   workflow_call:
   workflow_dispatch:
@@ -70,8 +71,11 @@ jobs:
         if: steps.ready.outputs.ready == 'true'
         run: |
           sudo chown -R "$USER" "$SITE"
-          rm -rf "$SITE/.plan" "$SITE/pool" "$SITE"/rpm/*/pool "$SITE"/arch/*/x86_64/*.pkg.tar.zst
+          bash packaging/repository/prune-site.sh "$SITE"
           cp packaging/repository/index.html "$SITE/index.html"
+          # Without a 404 page, Pages answers every unknown path with the
+          # index and a 200, which OSTree would read as the file it asked for.
+          cp packaging/repository/index.html "$SITE/404.html"
           find "$SITE" -type f | sort
       - name: Deploy to Cloudflare Pages
         if: steps.ready.outputs.ready == 'true'
@@ -86,7 +90,7 @@ jobs:
           npm ci --prefix "$tools" --ignore-scripts --no-audit --no-fund
           "$tools/node_modules/.bin/wrangler" pages deploy "$SITE" \
             --project-name yapyap-packages --branch main --commit-dirty=true
-      - name: Check apt, dnf and pacman find YapYap there, without downloading it
+      - name: Check apt, dnf, pacman and Flatpak find YapYap there, without downloading it
         if: steps.ready.outputs.ready == 'true'
         run: |
           sleep 30
@@ -116,3 +120,13 @@ jobs:
             # -dd: the package alone, without the files of its dependencies.
             file=$(pacman -Sddp --print-format "%f" yapyap-bin)
             curl -sI "https://packages.guita.org/arch/beta/x86_64/$file" | grep -qi "^location: https://github.com/vascoguita/yapyap/releases/download/"'
+          # Releases from before #866 have no Flatpak repository to check.
+          if [[ -f $SITE/yapyap.flatpakrepo ]]; then
+            docker run --rm docker.io/library/debian:13 bash -c '
+              set -e
+              apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -qq -y ca-certificates curl flatpak >/dev/null
+              flatpak remote-add --user yapyap https://packages.guita.org/yapyap.flatpakrepo
+              flatpak remote-ls --user --columns=ref yapyap | grep -qx "app/org.guita.YapYap/x86_64/beta"'
+            object=$(awk '/^\/flatpak\/objects\// { print $1; exit }' "$SITE/_redirects")
+            curl -sI "https://packages.guita.org$object" | grep -qi "^location: https://github.com/vascoguita/yapyap/releases/download/"
+          fi

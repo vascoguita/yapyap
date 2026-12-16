@@ -36,6 +36,8 @@ describe('changeScope', () => {
     'scripts/src/bin/package.ts',
     'scripts/src/bin/distribution.ts',
     '.github/workflows/distribute.yml',
+    '.github/workflows/repository.yml',
+    'scripts/src/bin/package-repository.ts',
     '.github/workflows/smoke.yml',
     '.github/actions/setup/action.yml',
   ])('runs the full packaging matrix, macOS included, when %s changed', (file) => {

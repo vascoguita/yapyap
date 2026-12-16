@@ -11,8 +11,9 @@ step links to a page with all the details, for when you want them.
 2. Pick your system: Linux, Windows or macOS.
 3. Download YapYap and install it as you install other apps.
 
-On Linux, the [package repositories](/guide/install#linux-repositories) keep
-YapYap up to date with the rest of your system.
+On Linux, the [package repositories](/guide/install#linux-repositories) and
+the [Flatpak repository](/guide/install#flatpak-and-appimage) keep YapYap up
+to date with the rest of your system.
 
 ## 2. Link your phone
 
