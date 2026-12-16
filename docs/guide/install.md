@@ -227,9 +227,10 @@ before everyone gets the update. Betas are pre-releases on the
   version: you keep the beta until the next release.
 - **Flatpak, DEB, RPM and Arch Linux:** these get updates from your system,
   so the setting isn't there. Use the beta repository (see
-  [Linux repositories](#linux-repositories)), or download the beta's
-  package from its pre-release and install it by hand; the next release
-  replaces it.
+  [Linux repositories](#linux-repositories)) or the Flatpak repository's
+  `beta` branch (see [Flatpak](#flatpak-and-appimage)), or download the
+  beta's package from its pre-release and install it by hand; the next
+  release replaces it.
 
 Found a problem? Choose **Help → Report a Problem…**, whose diagnostics
 name the beta you run, or [open an issue](https://github.com/vascoguita/yapyap/issues/new/choose)

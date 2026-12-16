@@ -15,12 +15,12 @@ lists what each version changed.
 
 ## How YapYap updates
 
-| You installed                                            | How you get updates                                                   |
-| -------------------------------------------------------- | --------------------------------------------------------------------- |
-| The AppImage, the Windows installer, or the macOS app    | YapYap downloads each new version and asks before it installs it.     |
-| The Windows portable version                             | YapYap tells you when a new version is out. You download it yourself. |
-| From the apt, dnf or pacman repository                   | Your system updates YapYap along with your other apps.                |
-| The Flatpak, or a DEB or RPM file without the repository | YapYap never checks. Download and install each new version yourself.  |
+| You installed                                                 | How you get updates                                                   |
+| ------------------------------------------------------------- | --------------------------------------------------------------------- |
+| The AppImage, the Windows installer, or the macOS app         | YapYap downloads each new version and asks before it installs it.     |
+| The Windows portable version                                  | YapYap tells you when a new version is out. You download it yourself. |
+| From the apt, dnf, pacman or Flatpak repository               | Your system updates YapYap along with your other apps.                |
+| A Flatpak bundle, or a DEB or RPM file without the repository | YapYap never checks. Download and install each new version yourself.  |
 
 Installed with Homebrew? Homebrew installs the same macOS app, which updates
 itself as above. See [Install](/guide/install) for every way to install
@@ -67,8 +67,9 @@ macOS app:
 
 YapYap then offers each beta the way it offers new versions. On the
 Flatpak, DEB, RPM and Arch Linux packages, your system brings updates, so
-the setting is not there. Use the beta repository instead, as
-[Install](/guide/install#betas) explains.
+the setting is not there. Use the beta repository or the Flatpak
+repository's `beta` branch instead, as [Install](/guide/install#betas)
+explains.
 
 ## Stop getting betas
 
