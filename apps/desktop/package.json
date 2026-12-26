@@ -17,27 +17,27 @@
     "screenshots": "playwright test --project=screenshots"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.1",
     "@testing-library/preact": "3.2.6",
     "axe-core": "4.14.1",
-    "electron": "45.6.1",
+    "electron": "45.8.2",
     "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
-    "fast-check": "4.11.0",
+    "fast-check": "4.11.1",
     "happy-dom": "21.0.4",
-    "vite": "8.4.1"
+    "vite": "8.4.5"
   },
   "productName": "YapYap",
   "desktopName": "org.guita.YapYap.desktop",
   "main": "./out/main/index.js",
   "homepage": "https://yapyap.guita.org/",
   "dependencies": {
-    "@anthropic-ai/sdk": "1.17.0",
-    "@modelcontextprotocol/server": "2.4.0",
+    "@anthropic-ai/sdk": "1.25.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "electron-updater": "6.8.11",
-    "openai": "7.69.0",
-    "preact": "11.2.0",
-    "typebox": "1.4.8",
+    "openai": "7.82.1",
+    "preact": "11.3.0",
+    "typebox": "1.4.12",
     "zod": "4.6.7"
   }
 }
