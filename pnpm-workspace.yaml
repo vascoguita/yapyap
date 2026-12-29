@@ -52,6 +52,10 @@ overrides:
   # adds the default export that `import plist from 'plist'` needs. Remove
   # both once they depend on plist 5 themselves.
   plist@3: 5.2.2
+  # semver before 7.8.6 has a denial-of-service advisory in range parsing
+  # (GHSA-rfgr-cjwv-66j6), and electron-updater and app-builder-lib still ask
+  # for ~7.7.3. Remove once both allow 7.8.6 or later.
+  semver@~7.7.3: 7.8.6
   # YapYap builds no Squirrel.Windows installer (NSIS instead), and this
   # optional peer of electron-builder only brings an old glob and rimraf.
   electron-builder-squirrel-windows: '-'
