@@ -57,4 +57,4 @@ overrides:
   electron-builder-squirrel-windows: '-'
 
 patchedDependencies:
-  plist@5.1.2: patches/plist@5.1.2.patch
+  plist@5: patches/plist@5.patch

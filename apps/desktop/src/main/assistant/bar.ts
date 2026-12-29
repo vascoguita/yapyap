@@ -282,7 +282,7 @@ function forget(bar: BarContext, writing: boolean): void {
 /** Puts back the draft a rewrite replaced, while its chat is still open. */
 async function undo(bar: BarContext): Promise<void> {
   const open = await bar.deps.accounts.readActiveChat(1);
-  if (open !== null && open.name === bar.chat) {
+  if (open?.name === bar.chat) {
     await bar.deps.accounts.replaceDraft(bar.kept);
   }
   update(bar, { notice: null });
