@@ -16,6 +16,5 @@
       "project": ["src/**/*.ts"]
     }
   },
-  "ignoreDependencies": ["@stryker-mutator/command-runner"],
   "ignoreBinaries": ["ffmpeg"]
 }
