@@ -45,7 +45,7 @@ overrides:
   # other dependent, pipes into extract() but runs only to rebuild native
   # modules, and YapYap has none. Remove once app-builder-lib and node-gyp
   # depend on tar 8 or later.
-  tar@7: 8.2.1
+  tar@7: 8.2.2
   # plist 3 has an advisory (CVE-2026-124078) fixed only in plist 5, which
   # electron-builder, @electron/osx-sign and @electron/universal still pin as
   # ^3. They call only parse() and build(), which plist 5 keeps; its patch
