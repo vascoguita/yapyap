@@ -37,6 +37,10 @@ modules:
       - type: script
         dest-filename: yapyap.sh
         commands:
+          # Chromium hands the tray icon to the desktop as a file in its
+          # temporary folder. The desktop cannot see the sandbox's /tmp, but
+          # this folder has the same path on both sides (#880).
+          - export TMPDIR="$XDG_RUNTIME_DIR/app/$FLATPAK_ID"
           # zypak lets Chromium's sandbox work inside the Flatpak sandbox.
           - exec zypak-wrapper /app/main/yapyap "$@"
     build-commands:
