@@ -247,7 +247,7 @@ describe('AssistantSection', () => {
     t.assistant.saveKey.mockResolvedValueOnce(false);
     fireEvent.input(await screen.findByLabelText('API key'), { target: { value: 'sk-openai' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save Key' }));
-    expect(await screen.findByText(/cannot keep the key safely/)).toBeTruthy();
+    expect(await screen.findByText(/cannot reach a keychain/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Get a key from OpenAI' })).toBeTruthy();
   });
 

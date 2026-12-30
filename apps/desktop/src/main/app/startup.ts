@@ -14,7 +14,7 @@ import { resolveWhatsAppOrigin } from './whatsapp-origin.ts';
 import { en } from '../../shared/messages/en.ts';
 import { followGlobalShortcuts, toggleWindow } from '../shortcuts/global-shortcuts.ts';
 import { createProxyLogin } from '../network/proxy-login.ts';
-import { useCameraPortal } from '../permissions/camera-portal.ts';
+import { useFlatpakPortals } from './flatpak-portals.ts';
 import { headlessCanStart, useHeadlessDisplay } from '../headless/headless.ts';
 import type { ChromeRuntime } from '../chrome/feature.ts';
 import type { StartDependencies, WindowPort } from './start-types.ts';
@@ -60,7 +60,7 @@ export function beforeReady<Window extends WindowPort>(
   });
   installSecurity(app, security);
   applyResourceLimits(app.commandLine, deps.settings.current().reliability);
-  useCameraPortal(app.commandLine, deps.env);
+  useFlatpakPortals(app.commandLine, deps.env);
   deps.chrome.beforeReady();
   // Windows groups notifications and taskbar entries by this ID.
   app.setAppUserModelId(APP_ID);
