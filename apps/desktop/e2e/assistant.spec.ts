@@ -343,8 +343,9 @@ test('rewrites the draft in place from the message box, puts it back on Undo, an
   await expect(window.getByTestId('fake-whatsapp')).toBeVisible();
   const settings = await readyClaude(
     app,
-    claudeAnswer('“I am running a little late, sorry!”'),
-    claudeAnswer('So sorry, I am running a bit late!'),
+    CLAUDE_ANSWER,
+    { when: 'the Polish way', body: claudeAnswer('“I am running a little late, sorry!”') },
+    { when: 'the Soften way', body: claudeAnswer('So sorry, I am running a bit late!') },
   );
   await allowAllChats(settings);
   await focusMain(app);
@@ -401,7 +402,9 @@ test('rewrites the draft in place from the message box, puts it back on Undo, an
   }).toPass();
   await clickInTool(app, window, 'Soften');
   await expect(composer).toHaveText('So sorry, I am running a bit late!');
-  expect((await claudeRequests(app))[1]).toContain('gentler and friendlier');
+  expect(
+    (await claudeRequests(app)).filter((body) => body.includes('the Soften way')),
+  ).toHaveLength(1);
   await expect(async () => {
     expect(await barNotice(app)).toBe('Softened. Edit it or send as is.');
     // The button itself now rewrites in that way.
