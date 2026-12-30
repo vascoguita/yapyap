@@ -762,12 +762,12 @@ describe('startApp', () => {
     );
   });
 
-  it('reaches the camera through the portal inside Flatpak, before ready', async () => {
+  it('reaches the camera and the keychain through portals inside Flatpak, before ready', async () => {
     const f = fakes({ FLATPAK_ID: 'org.guita.YapYap' });
     await startApp(f);
     expect(f.app.commandLine.appendSwitch).toHaveBeenCalledWith(
       'enable-features',
-      'WebRtcPipeWireCamera',
+      'WebRtcPipeWireCamera,SecretPortalKeyProviderUseForEncryption',
     );
   });
 

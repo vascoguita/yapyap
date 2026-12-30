@@ -28,8 +28,9 @@ browser. YapYap does not read, copy or upload them.
 - **Passwords stay encrypted.** A proxy password you ask YapYap to remember
   is encrypted with your system's keychain (Keychain on macOS, DPAPI on
   Windows, the Secret Service or KWallet on Linux) and kept in
-  `secrets.json`, never in the settings or the logs. Without a keychain,
-  YapYap keeps nothing and asks each time.
+  `secrets.json`, never in the settings or the logs. The Flatpak asks the
+  desktop's Secret portal for a key of its own, so it cannot read your other
+  passwords. Without a keychain, YapYap keeps nothing and asks each time.
 - **The AI assistant sends only what you ask it to, where you chose.** It
   reads a chat only after you allow it there, and sends its latest
   messages and the chat's name, with their times and senders' names but

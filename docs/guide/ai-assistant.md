@@ -65,8 +65,9 @@ The line at the top of the page now says "Ready. Using Claude
 YapYap keeps the key encrypted by your system's keychain (Keychain on
 macOS, Credential Manager on Windows, the Secret Service on Linux), never
 in its settings. It never shows the key again: **Replace** puts in
-another, and **Remove** deletes it. If your system has no keychain, YapYap
-says it cannot keep the key safely, and does not save it.
+another, and **Remove** deletes it. If YapYap cannot reach a keychain, it
+says it cannot keep the key safely, and does not save it. The Flatpak
+reaches it through your desktop's Secret portal, which GNOME offers.
 :::
 
 ## Set it up with a model server

@@ -534,7 +534,7 @@
         "saved": "A key is saved, encrypted by your system.",
         "testing": "Testing…",
         "works": "The key works.",
-        "cannotKeep": "This system cannot keep the key safely, so it was not saved. Set up your system’s keychain, then try again.",
+        "cannotKeep": "YapYap cannot reach a keychain to keep the key safely, so it was not saved. Check that your system’s keychain is set up and unlocked, then try again.",
         "empty": "Paste a key first.",
         "saveFailed": "Could not save the key. Try again."
       },
