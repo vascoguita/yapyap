@@ -36,8 +36,10 @@ overrides:
   # and ESLint depend on these versions themselves.
   app-builder-lib>@electron/asar: 4.3.4
   app-builder-lib>@electron/universal: 3.0.6
-  # asar 4's glob 13 has its own advisory (GHSA-3g3m-2fjr-6pw4), fixed in 14.
-  '@electron/asar>glob': 14.0.9
+  # asar 4's glob 13 has its own advisory (GHSA-3g3m-2fjr-6pw4), and 14 has
+  # another (GHSA-ph72-6qx5-m2gq), fixed only in 15.0.5. asar calls only
+  # glob(), which 15 keeps.
+  '@electron/asar>glob': 15.0.20
   filelist@1: 2.0.2
   minimatch@<11.0.25: 11.0.31
   # electron-builder pulls in tar 7, whose sync stream extraction hangs on a
