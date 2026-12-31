@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.1.0](https://github.com/vascoguita/yapyap/compare/v1.0.0...v1.1.0) (2026-12-31)
+
+
+### Features
+
+* **packaging:** host a Flatpak repository on packages.guita.org ([#867](https://github.com/vascoguita/yapyap/issues/867)) ([8891974](https://github.com/vascoguita/yapyap/commit/8891974840c6f9f2de28a23913ad8806961203c0))
+
+
+### Bug Fixes
+
+* **deps:** move glob past its advisory ([#887](https://github.com/vascoguita/yapyap/issues/887)) ([f2118a7](https://github.com/vascoguita/yapyap/commit/f2118a7b3c0aa003e9532c776b39fee9c2cac2d4))
+* **deps:** move js-yaml and ws past their advisories ([#885](https://github.com/vascoguita/yapyap/issues/885)) ([849c164](https://github.com/vascoguita/yapyap/commit/849c164a6ad8cb13756503dcaff8b181c31a6c8f))
+* **deps:** move semver past its range parsing advisory ([#874](https://github.com/vascoguita/yapyap/issues/874)) ([8577e0c](https://github.com/vascoguita/yapyap/commit/8577e0ca26e0972bb3217bcb2e398afae1f45103))
+* **docs:** refresh the download links once a release is published ([#860](https://github.com/vascoguita/yapyap/issues/860)) ([7143d44](https://github.com/vascoguita/yapyap/commit/7143d448cf230498fc1314d9ab8136d4a30b4daf))
+* keep keys and passwords in the Flatpak ([#879](https://github.com/vascoguita/yapyap/issues/879)) ([67781bd](https://github.com/vascoguita/yapyap/commit/67781bd002dfd76ed37c1f8010f3e3c842da32a8))
+* **packaging:** show the tray icon in the Flatpak ([#881](https://github.com/vascoguita/yapyap/issues/881)) ([c653306](https://github.com/vascoguita/yapyap/commit/c653306e1fc0aeacd85eb9d7acbfeecea8252a60))
+
 ## [1.0.0](https://github.com/vascoguita/yapyap/compare/v0.3.3...v1.0.0) (2026-12-10)
 
 
